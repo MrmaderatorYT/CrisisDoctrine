@@ -1,0 +1,76 @@
+package com.ccs.crisisdoctrine.engine;
+
+import com.ccs.crisisdoctrine.model.InsurgentCell;
+import com.ccs.crisisdoctrine.model.Region;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Builds the opening scenario: the fictional republic of Veridia, six regions with a
+ * mature insurgency in the Azar Highlands and a budding one in the Dust Basin.
+ * Adjacency is a symmetric graph — every edge is declared on both regions.
+ */
+public final class WorldFactory {
+
+    private WorldFactory() {
+        // Static factory.
+    }
+
+    public static List<Region> createInitialWorld() {
+        List<Region> world = new ArrayList<>();
+
+        Region capital = new Region("verhava", "region_verhava",
+                Arrays.asList("kestrel_coast", "north_reaches", "azar_highlands", "dust_basin", "port_meridian"));
+        setMetrics(capital, 78, 5, 70, 45, 60, 330, 95);
+        world.add(capital);
+
+        Region azar = new Region("azar_highlands", "region_azar_highlands",
+                Arrays.asList("north_reaches", "verhava", "dust_basin"));
+        setMetrics(azar, 50, 55, 25, 60, 35, 130, 120);
+        azar.setInsurgentCell(new InsurgentCell(120, 60.0));
+        world.add(azar);
+
+        Region kestrel = new Region("kestrel_coast", "region_kestrel_coast",
+                Arrays.asList("verhava", "north_reaches", "port_meridian"));
+        setMetrics(kestrel, 66, 5, 55, 35, 55, 200, 70);
+        world.add(kestrel);
+
+        Region north = new Region("north_reaches", "region_north_reaches",
+                Arrays.asList("kestrel_coast", "verhava", "azar_highlands"));
+        setMetrics(north, 60, 10, 35, 40, 50, 155, 80);
+        north.setInsurgentCell(new InsurgentCell(15, 10.0));
+        world.add(north);
+
+        Region port = new Region("port_meridian", "region_port_meridian",
+                Arrays.asList("kestrel_coast", "verhava", "dust_basin"));
+        setMetrics(port, 58, 8, 60, 50, 48, 290, 90);
+        world.add(port);
+
+        Region dust = new Region("dust_basin", "region_dust_basin",
+                Arrays.asList("azar_highlands", "verhava", "port_meridian"));
+        setMetrics(dust, 50, 25, 30, 55, 40, 310, 100);
+        dust.setInsurgentCell(new InsurgentCell(40, 25.0));
+        world.add(dust);
+
+        return world;
+    }
+
+    private static void setMetrics(Region region,
+                                   double stability,
+                                   double insurgentPresence,
+                                   double infrastructure,
+                                   double corruption,
+                                   double populationSupport,
+                                   double resourceOutput,
+                                   double budgetPerTick) {
+        region.setStability(stability);
+        region.setInsurgentPresence(insurgentPresence);
+        region.setInfrastructure(infrastructure);
+        region.setCorruption(corruption);
+        region.setPopulationSupport(populationSupport);
+        region.setResourceOutput(resourceOutput);
+        region.setBudgetPerTick(budgetPerTick);
+    }
+}

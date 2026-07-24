@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Overlays -->
+    <color name="metrics_bar_background">#E6141E24</color>
+
+    <!-- Journal entry accents -->
+    <color name="log_negative">#FFC62828</color>
+    <color name="log_positive">#FF2E7D32</color>
+    <color name="log_order">#FF1565C0</color>
+    <color name="log_dilemma">#FFB07D1F</color>
+    <color name="region_selected_gold">#FFF5D76E</color>
+</resources>

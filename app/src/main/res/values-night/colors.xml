@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Journal accents, brightened for dark surfaces (M3 dark readability). -->
+    <color name="log_negative">#FFEF6E62</color>
+    <color name="log_positive">#FF8FD08A</color>
+    <color name="log_order">#FF8AB8F0</color>
+    <color name="log_dilemma">#FFE3B655</color>
+</resources>

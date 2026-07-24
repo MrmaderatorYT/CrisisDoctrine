@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Day separator of the campaign journal. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/txt_log_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:paddingTop="14dp"
+    android:paddingBottom="6dp"
+    android:textAppearance="?attr/textAppearanceTitleMedium"
+    tools:text="— Day 12 —" />

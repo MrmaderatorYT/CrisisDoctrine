@@ -1,0 +1,1073 @@
+package com.ccs.crisisdoctrine.engine;
+
+import com.ccs.crisisdoctrine.model.Advisor;
+import com.ccs.crisisdoctrine.model.AdvisorArchetype;
+import com.ccs.crisisdoctrine.model.Army;
+import com.ccs.crisisdoctrine.model.Difficulty;
+import com.ccs.crisisdoctrine.model.DilemmaType;
+import com.ccs.crisisdoctrine.model.GameCommand;
+import com.ccs.crisisdoctrine.model.GameState;
+import com.ccs.crisisdoctrine.model.GameStatus;
+import com.ccs.crisisdoctrine.model.InsurgentCell;
+import com.ccs.crisisdoctrine.model.LogEntry;
+import com.ccs.crisisdoctrine.model.PendingDilemma;
+import com.ccs.crisisdoctrine.model.PendingPerkOffer;
+import com.ccs.crisisdoctrine.model.Perk;
+import com.ccs.crisisdoctrine.model.PolicyDecision;
+import com.ccs.crisisdoctrine.model.Region;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * The turn-based simulation core of the text RPG.
+ *
+ * <p>One turn = one in-game day. Between days the player spends the advisor's action
+ * points on orders, which resolve immediately ({@link #requestOrder}); then
+ * {@link #requestNextDay()} advances the world: economy, a possible random event,
+ * insurgency dynamics, stability, advisor drift, and win/loss evaluation. Every step
+ * emits {@link LogEntry} narrative events, published inside the {@link GameState}
+ * snapshot that follows it.</p>
+ *
+ * <h2>Thread-safety model (single-writer principle)</h2>
+ * <ul>
+ *   <li>All mutable world state is touched <b>only</b> by the single-threaded
+ *       {@link #simulationExecutor}. Public {@code request*} methods post work to it
+ *       and return immediately, so heavy turns can never freeze the UI thread; the
+ *       executor's queue serializes the orders.</li>
+ *   <li>Inbound data crosses the boundary as immutable {@link GameCommand}s captured
+ *       by the posted closures.</li>
+ *   <li>Outbound, the engine publishes immutable deep-copy {@link GameState}
+ *       snapshots via {@link Listener#onGameStateUpdated}, always on the simulation
+ *       thread; the ViewModel bridges to the main thread with
+ *       {@code LiveData.postValue()}.</li>
+ * </ul>
+ *
+ * <p>Zero Android imports — the whole campaign can be played headlessly from JUnit
+ * (pass a fixed seed for deterministic random events).</p>
+ */
+public final class GameEngine {
+
+    /** Receives one immutable snapshot per step, on the simulation thread. */
+    public interface Listener {
+        void onGameStateUpdated(GameState state);
+
+        /**
+         * A simulation step died and the engine has stopped accepting work. Default no-op so
+         * this stays a functional interface and existing method-reference listeners still bind.
+         */
+        default void onSimulationFaulted() {
+        }
+    }
+
+    /** One scheduled consequence of an earlier choice; fires when its day arrives. */
+    public static final class DelayedEvent {
+        private final long dueDay;
+        private final LogEntry.Kind kind;
+        private final String regionId;
+
+        public DelayedEvent(long dueDay, LogEntry.Kind kind, String regionId) {
+            this.dueDay = dueDay;
+            this.kind = kind;
+            this.regionId = regionId;
+        }
+
+        public long getDueDay() {
+            return dueDay;
+        }
+
+        public LogEntry.Kind getKind() {
+            return kind;
+        }
+
+        public String getRegionId() {
+            return regionId;
+        }
+    }
+
+    private static final Logger LOG = Logger.getLogger(GameEngine.class.getName());
+
+    private static final int STARTING_RESERVE_ARMIES = 2;
+    private static final double STARTING_ADVISOR_STAT = 50.0;
+
+    // --- Delayed consequences of dilemma choices ---
+    private static final double TRUCE_BREAK_CHANCE = 0.35;
+    private static final double KIDNAP_REPEAT_CHANCE = 0.5;
+    private static final double REFUGEE_BACKLASH_CHANCE = 0.6;
+
+    private static final double SWEEP_FIGHTER_KILL_RATIO = 0.4;
+    private static final double INFRASTRUCTURE_BUDGET_BONUS = 15.0;
+    private static final double ARMY_XP_GAIN_PER_COMBAT_TICK = 0.01;
+    private static final double INSURGENT_FUNDING_DECAY = 1.5;
+    private static final double INSURGENT_FUNDING_PER_PRESENCE = 0.3;
+
+    // --- Narration thresholds ---
+    private static final double INSURGENCY_RISE_THRESHOLD = 60.0;
+    private static final double INSURGENCY_FALL_THRESHOLD = 30.0;
+    private static final double STABILITY_COLLAPSE_THRESHOLD = 25.0;
+    private static final double STABILITY_RECOVERED_THRESHOLD = 70.0;
+
+    // --- Advisor dynamics ---
+    private static final double AUTHORITY_PER_STABILIZED_REGION = 3.0;
+    private static final double AUTHORITY_PER_COLLAPSED_REGION = -4.0;
+    private static final double RESOLVE_PER_STABILIZED_REGION = 3.0;
+    private static final double RESOLVE_PER_COLLAPSED_REGION = -3.0;
+    private static final double TRUST_DRIFT_RATE = 0.1;
+
+    // --- Dilemmas ---
+    private static final double DAILY_DILEMMA_CHANCE = 0.3;
+    private static final long DILEMMA_COOLDOWN_DAYS = 3;
+    private static final double TRUCE_MIN_PRESENCE = 40.0;
+    private static final double TRUCE_PRESENCE_CUT = -20.0;
+    private static final double TRUCE_FIGHTER_KEEP_RATIO = 0.7;
+    private static final int HOSTAGE_FIGHTERS_KILLED = 20;
+    private static final double FOREIGN_AID_MONEY = 250.0;
+    private static final double FOREIGN_AID_CORRUPTION = 8.0;
+    private static final double REFUGEE_SUPPORT_BONUS = 8.0;
+    private static final double REFUGEE_SUPPORT_PENALTY = -6.0;
+
+    // --- Advisor progression (XP awards) ---
+    private static final int XP_PER_DAY = 3;
+    private static final int XP_PER_ORDER = 2;
+    private static final int XP_PER_DILEMMA = 15;
+    private static final int XP_REGION_STABILIZED = 40;
+    private static final int XP_INSURGENCY_BROKEN = 25;
+
+    // --- Perk effects ---
+    private static final double LOGISTICIAN_INCOME_MULTIPLIER = 1.15;
+    private static final double COMMANDER_SUPPRESSION_MULTIPLIER = 1.25;
+    private static final double REFORMER_EFFECT_MULTIPLIER = 1.5;
+    private static final double ORATOR_TRUST_MULTIPLIER = 1.5;
+
+    // --- Campaign timeline ---
+    private static final long OFFENSIVE_DAY = 10;
+    private static final double OFFENSIVE_PRESENCE_SPIKE = 15.0;
+    private static final int OFFENSIVE_FIGHTER_REINFORCEMENTS = 30;
+    private static final long ELECTIONS_DAY = 25;
+    private static final int ELECTIONS_STABILITY_BAR = 55;
+    private static final long ATTRITION_DAY = 50;
+    private static final double ATTRITION_FUNDING_PER_DAY = 2.0;
+
+    // --- Random events ---
+    private static final double DAILY_EVENT_CHANCE = 0.4;
+    private static final double SCANDAL_CORRUPTION = 6.0;
+    private static final double SCANDAL_AUTHORITY = -2.0;
+    private static final double AID_SUPPORT = 6.0;
+    private static final double AMBUSH_RESOLVE = -2.0;
+    private static final double EVENT_FUNDING_BOOST = 30.0;
+    private static final int DEFECTION_FIGHTERS = 15;
+    private static final double DEFECTION_RESOLVE = 2.0;
+
+    // --- Win / loss ---
+    private static final double VICTORY_MAX_INSURGENCY = 5.0;
+    private static final double VICTORY_MIN_AVG_STABILITY = 60.0;
+    private static final long VICTORY_MIN_DAY = 5;
+    private static final double DEFEAT_AVG_STABILITY = 15.0;
+    private static final int DEFEAT_OVERRUN_REGIONS = 3;
+    private static final double DEFEAT_OVERRUN_PRESENCE = 90.0;
+
+    private final ExecutorService simulationExecutor =
+            Executors.newSingleThreadExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "crisis-simulation");
+                thread.setDaemon(true);
+                return thread;
+            });
+
+    /** World state below: simulation thread only. LinkedHashMap keeps a stable region order. */
+    private final Map<String, Region> regions = new LinkedHashMap<>();
+    private final Advisor advisor;
+    private final AdvisorArchetype archetype;
+    private final Difficulty difficulty;
+    private final Random random;
+    private final List<DelayedEvent> delayedEvents = new ArrayList<>();
+
+    private long day = 0L;
+    private double treasury;
+    private int armiesInReserve = STARTING_RESERVE_ARMIES;
+    private int nextArmyOrdinal = 1;
+    private int actionPointsLeft;
+    private GameStatus status = GameStatus.RUNNING;
+    private PendingDilemma pendingDilemma;
+    private long lastDilemmaDay = -DILEMMA_COOLDOWN_DAYS;
+    private PendingPerkOffer pendingPerkOffer;
+    private boolean attritionActive;
+    private boolean deployQuoteTold;
+    private boolean treasuryQuoteTold;
+
+    private volatile Listener listener;
+
+    /** Set once a simulation step dies; every later request is refused rather than run blind. */
+    private final AtomicBoolean faulted = new AtomicBoolean(false);
+
+    /** Autosave hook: receives the encoded campaign after every snapshot, on the sim thread. */
+    private volatile Consumer<String> saveSink;
+
+    public GameEngine(List<Region> initialRegions) {
+        this(initialRegions, System.nanoTime());
+    }
+
+    /** Seeded constructor for deterministic tests; balanced stats, normal difficulty. */
+    public GameEngine(List<Region> initialRegions, long randomSeed) {
+        this(initialRegions, randomSeed,
+                new Advisor(STARTING_ADVISOR_STAT, STARTING_ADVISOR_STAT, STARTING_ADVISOR_STAT),
+                null, Difficulty.ADVISOR, Difficulty.ADVISOR.getStartingTreasury());
+    }
+
+    /** New-campaign constructor: archetype stats, difficulty treasury and pressure. */
+    public GameEngine(List<Region> initialRegions, long randomSeed,
+                      AdvisorArchetype archetype, Difficulty difficulty) {
+        this(initialRegions, randomSeed,
+                new Advisor(archetype.getAuthority(), archetype.getTrust(), archetype.getResolve()),
+                archetype, difficulty,
+                difficulty.getStartingTreasury() + archetype.getTreasuryBonus());
+    }
+
+    private GameEngine(List<Region> initialRegions, long randomSeed, Advisor advisor,
+                       AdvisorArchetype archetype, Difficulty difficulty, double treasury) {
+        for (Region region : initialRegions) {
+            regions.put(region.getId(), region);
+        }
+        this.random = new Random(randomSeed);
+        this.advisor = advisor;
+        this.archetype = archetype;
+        this.difficulty = difficulty;
+        this.treasury = treasury;
+        this.actionPointsLeft = advisor.getOrdersPerDay();
+    }
+
+    /** Rebuilds an engine from an autosave produced by the save sink. */
+    public static GameEngine fromSave(String saveData) {
+        CampaignCodec.RestoredCampaign saved = CampaignCodec.decode(saveData);
+        GameEngine engine = new GameEngine(WorldFactory.createInitialWorld(), System.nanoTime(),
+                saved.advisor, saved.archetype, saved.difficulty, saved.treasury);
+        engine.day = saved.day;
+        engine.armiesInReserve = saved.armiesInReserve;
+        engine.nextArmyOrdinal = saved.nextArmyOrdinal;
+        engine.actionPointsLeft = saved.actionPointsLeft;
+        engine.status = saved.status;
+        engine.lastDilemmaDay = saved.lastDilemmaDay;
+        engine.attritionActive = saved.attritionActive;
+        engine.deployQuoteTold = saved.deployQuoteTold;
+        engine.treasuryQuoteTold = saved.treasuryQuoteTold;
+        engine.delayedEvents.addAll(saved.delayedEvents);
+        CampaignCodec.applyRegionStates(saved, engine.regions);
+        if (saved.pendingDilemmaType != null) {
+            Region region = engine.regions.get(saved.pendingDilemmaRegionId);
+            if (region != null) {
+                engine.pendingDilemma = new PendingDilemma(
+                        saved.pendingDilemmaType, region.getId(), region.getNameKey());
+            }
+        }
+        engine.pendingPerkOffer = saved.pendingPerkOffer;
+        return engine;
+    }
+
+    /** Publishes a "campaign resumed" entry plus the restored snapshot. */
+    public void startRestored() {
+        runOnSimulationThread(() -> {
+            List<LogEntry> events = new ArrayList<>();
+            events.add(entry(LogEntry.Kind.CAMPAIGN_RESUMED, String.valueOf(day)));
+            publishSnapshot(events);
+        });
+    }
+
+    public void setSaveSink(Consumer<String> saveSink) {
+        this.saveSink = saveSink;
+    }
+
+    // ------------------------------------------------------------------
+    // Public API — callable from any thread; work happens on the sim thread
+    // ------------------------------------------------------------------
+
+    public void setListener(Listener listener) {
+        this.listener = listener;
+    }
+
+    /** Publishes the opening scene and the initial snapshot. */
+    public void start() {
+        runOnSimulationThread(() -> {
+            List<LogEntry> events = new ArrayList<>();
+            events.add(new LogEntry(LogEntry.Kind.INTRO_ARRIVAL, day));
+            events.add(new LogEntry(LogEntry.Kind.INTRO_BRIEFING, day));
+            publishSnapshot(events);
+        });
+    }
+
+    /** Spends one action point to resolve the order immediately (RPG-style feedback). */
+    public void requestOrder(GameCommand command) {
+        runOnSimulationThread(() -> resolveOrder(command));
+    }
+
+    /** Ends the planning phase and advances the world by one day. */
+    public void requestNextDay() {
+        runOnSimulationThread(this::advanceDay);
+    }
+
+    /** Answers the pending story dilemma with option 0 or 1. */
+    public void resolveDilemma(int optionIndex) {
+        runOnSimulationThread(() -> applyDilemmaChoice(optionIndex));
+    }
+
+    /** Claims the pending level-up reward: picks perk option 0 or 1. */
+    public void resolvePerkChoice(int optionIndex) {
+        runOnSimulationThread(() -> applyPerkChoice(optionIndex));
+    }
+
+    /** Stops the simulation thread permanently. Called from ViewModel.onCleared(). */
+    public void shutdown() {
+        simulationExecutor.shutdownNow();
+    }
+
+    /**
+     * Whether a simulation step has died. Once set, the world may be half-advanced and no
+     * further step is trusted; the UI surfaces this instead of leaving the player tapping a
+     * button that silently does nothing.
+     */
+    public boolean isFaulted() {
+        return faulted.get();
+    }
+
+    private void runOnSimulationThread(Runnable task) {
+        if (simulationExecutor.isShutdown() || faulted.get()) {
+            return;
+        }
+        simulationExecutor.execute(() -> {
+            try {
+                task.run();
+            } catch (Throwable t) {
+                // Catching Throwable, not RuntimeException: an Error here would otherwise kill the
+                // worker thread while isShutdown() still reports false, so every later request
+                // would be dropped without a trace.
+                faulted.set(true);
+                LOG.log(Level.SEVERE, "Simulation step failed", t);
+                Listener currentListener = listener;
+                if (currentListener != null) {
+                    currentListener.onSimulationFaulted();
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Orders — simulation thread only
+    // ------------------------------------------------------------------
+
+    private void resolveOrder(GameCommand command) {
+        if (status.isGameOver() || actionPointsLeft <= 0
+                || pendingDilemma != null || pendingPerkOffer != null) {
+            return; // The story waits for an answer before taking new orders.
+        }
+        Region region = regions.get(command.getTargetRegionId());
+        PolicyDecision decision = command.getDecision();
+        if (region == null || !isOrderValid(decision, region)) {
+            LOG.info("Rejected order " + command);
+            return;
+        }
+
+        List<LogEntry> events = new ArrayList<>(1);
+        switch (decision) {
+            case DEPLOY_ARMY:
+                armiesInReserve--;
+                region.setGarrison(new Army("army-" + nextArmyOrdinal++, Army.DEFAULT_UNIT_COUNT, 0.0));
+                events.add(entry(LogEntry.Kind.ORDER_DEPLOY, region.getNameKey()));
+                if (!deployQuoteTold) {
+                    deployQuoteTold = true;
+                    events.add(entry(LogEntry.Kind.QUOTE, "speaker_cmd", "quote_cmd_deploy"));
+                }
+                break;
+            case WITHDRAW_ARMY:
+                region.setGarrison(null);
+                armiesInReserve++;
+                events.add(entry(LogEntry.Kind.ORDER_WITHDRAW, region.getNameKey()));
+                break;
+            case COUNTER_INSURGENCY_SWEEP:
+                InsurgentCell cell = region.getInsurgentCell();
+                int killed = (int) Math.round(cell.getFighters() * SWEEP_FIGHTER_KILL_RATIO);
+                cell.setFighters(cell.getFighters() - killed);
+                events.add(entry(LogEntry.Kind.ORDER_SWEEP, region.getNameKey(), String.valueOf(killed)));
+                break;
+            case FUND_INFRASTRUCTURE:
+                region.setBudgetPerTick(region.getBudgetPerTick() + INFRASTRUCTURE_BUDGET_BONUS);
+                events.add(entry(LogEntry.Kind.ORDER_INFRA, region.getNameKey()));
+                break;
+            case ANTI_CORRUPTION_CAMPAIGN:
+                events.add(entry(LogEntry.Kind.ORDER_ANTICORR, region.getNameKey()));
+                break;
+            case HEARTS_AND_MINDS:
+            default:
+                events.add(entry(LogEntry.Kind.ORDER_HEARTS, region.getNameKey()));
+                break;
+        }
+
+        treasury -= decision.getTreasuryCost();
+        actionPointsLeft--;
+        applyImmediateEffects(decision, region);
+        advisor.changeAuthority(decision.getAuthorityDelta());
+        changeAdvisorTrust(decision.getTrustDelta());
+        advisor.addExperience(XP_PER_ORDER);
+        publishSnapshot(events);
+    }
+
+    /** All advisor trust changes route through here so the Orator perk can amplify gains. */
+    private void changeAdvisorTrust(double delta) {
+        if (delta > 0 && advisor.hasPerk(Perk.ORATOR)) {
+            delta *= ORATOR_TRUST_MULTIPLIER;
+        }
+        advisor.changeTrust(delta);
+    }
+
+    /** Reformer strengthens development orders; Orator strengthens outreach. */
+    private double policyEffectScale(PolicyDecision decision) {
+        boolean reformerOrder = decision == PolicyDecision.ANTI_CORRUPTION_CAMPAIGN
+                || decision == PolicyDecision.FUND_INFRASTRUCTURE;
+        if (reformerOrder && advisor.hasPerk(Perk.REFORMER)) {
+            return REFORMER_EFFECT_MULTIPLIER;
+        }
+        if (decision == PolicyDecision.HEARTS_AND_MINDS && advisor.hasPerk(Perk.ORATOR)) {
+            return ORATOR_TRUST_MULTIPLIER;
+        }
+        return 1.0;
+    }
+
+    private double effectiveSuppression(Region region) {
+        if (!region.hasGarrison()) {
+            return 0.0;
+        }
+        double suppression = region.getGarrison().getSuppressionPower();
+        return advisor.hasPerk(Perk.FIELD_COMMANDER)
+                ? suppression * COMMANDER_SUPPRESSION_MULTIPLIER : suppression;
+    }
+
+    /** Mirrors the checks the UI uses to enable buttons; the engine stays authoritative. */
+    private boolean isOrderValid(PolicyDecision decision, Region region) {
+        if (treasury < decision.getTreasuryCost() || !decision.isUnlockedFor(advisor)) {
+            return false;
+        }
+        if (decision == PolicyDecision.DEPLOY_ARMY) {
+            return armiesInReserve > 0 && !region.hasGarrison();
+        }
+        if (decision == PolicyDecision.WITHDRAW_ARMY) {
+            return region.hasGarrison();
+        }
+        return true;
+    }
+
+    private void applyImmediateEffects(PolicyDecision decision, Region region) {
+        double scale = policyEffectScale(decision);
+        region.setStability(region.getStability() + decision.getStabilityDelta() * scale);
+        region.setInsurgentPresence(
+                region.getInsurgentPresence() + decision.getInsurgencyDelta() * scale);
+        region.setInfrastructure(
+                region.getInfrastructure() + decision.getInfrastructureDelta() * scale);
+        region.setCorruption(region.getCorruption() + decision.getCorruptionDelta() * scale);
+        region.setPopulationSupport(
+                region.getPopulationSupport() + decision.getSupportDelta() * scale);
+    }
+
+    // ------------------------------------------------------------------
+    // Day pipeline — simulation thread only
+    // ------------------------------------------------------------------
+
+    private void advanceDay() {
+        if (status.isGameOver() || pendingDilemma != null || pendingPerkOffer != null) {
+            return; // A modal choice blocks the day until answered.
+        }
+        day++;
+        List<LogEntry> events = new ArrayList<>();
+        events.add(entry(LogEntry.Kind.DAY_HEADER, String.valueOf(day)));
+
+        // Remember morning values to narrate threshold crossings in the evening.
+        Map<String, double[]> morning = new HashMap<>();
+        for (Region region : regions.values()) {
+            morning.put(region.getId(),
+                    new double[] {region.getStability(), region.getInsurgentPresence()});
+        }
+
+        processDelayedConsequences(events);
+        runEconomyPhase(events);
+        runTimelinePhase(events);
+        maybeRunRandomEvent(events);
+        runInsurgencyPhase(events);
+        runStabilityPhase();
+        narrateCrossingsAndDriftAdvisor(morning, events);
+        advisor.addExperience(XP_PER_DAY);
+        evaluateEnding(events);
+        maybeSpawnDilemma(events);
+        maybeOfferPerk(events);
+
+        actionPointsLeft = advisor.getOrdersPerDay();
+        publishSnapshot(events);
+    }
+
+    /** Fires the delayed consequences of earlier dilemma choices whose day has come. */
+    private void processDelayedConsequences(List<LogEntry> events) {
+        for (int i = delayedEvents.size() - 1; i >= 0; i--) {
+            DelayedEvent delayed = delayedEvents.get(i);
+            if (delayed.getDueDay() > day) {
+                continue;
+            }
+            delayedEvents.remove(i);
+            Region region = regions.get(delayed.getRegionId());
+            if (region == null) {
+                continue;
+            }
+            switch (delayed.getKind()) {
+                case TRUCE_BROKEN:
+                    region.setInsurgentPresence(region.getInsurgentPresence() + 15.0);
+                    region.getInsurgentCell().setFighters(
+                            region.getInsurgentCell().getFighters() + 40);
+                    advisor.changeAuthority(-3.0);
+                    break;
+                case TRUCE_HELD:
+                    region.setInsurgentPresence(region.getInsurgentPresence() - 5.0);
+                    changeAdvisorTrust(4.0);
+                    break;
+                case KIDNAP_WAVE:
+                    changeAdvisorTrust(-4.0);
+                    region.getInsurgentCell().setFunding(
+                            region.getInsurgentCell().getFunding() + 15.0);
+                    break;
+                case AID_STRINGS:
+                    region.setCorruption(region.getCorruption() + 5.0);
+                    advisor.changeAuthority(-3.0);
+                    break;
+                case REFUGEE_BACKLASH:
+                    region.setPopulationSupport(region.getPopulationSupport() - 5.0);
+                    region.setInsurgentPresence(region.getInsurgentPresence() + 3.0);
+                    break;
+                case REFUGEE_GRATITUDE:
+                default:
+                    region.setPopulationSupport(region.getPopulationSupport() + 5.0);
+                    changeAdvisorTrust(3.0);
+                    break;
+            }
+            events.add(entry(delayed.getKind(), region.getNameKey()));
+        }
+    }
+
+    private void scheduleDelayed(LogEntry.Kind kind, String regionId, int minDays, int extraDays) {
+        long dueDay = day + minDays + (extraDays > 0 ? random.nextInt(extraDays) : 0);
+        delayedEvents.add(new DelayedEvent(dueDay, kind, regionId));
+    }
+
+    /** Scripted campaign beats: a tension curve on top of the systemic simulation. */
+    private void runTimelinePhase(List<LogEntry> events) {
+        if (day == OFFENSIVE_DAY) {
+            Region first = pickMostInsurgentRegion(new ArrayList<>(regions.values()));
+            Region second = null;
+            for (Region region : regions.values()) {
+                if (region == first) {
+                    continue;
+                }
+                if (second == null || region.getInsurgentPresence() > second.getInsurgentPresence()) {
+                    second = region;
+                }
+            }
+            List<Region> targets = second == null
+                    ? Arrays.asList(first) : Arrays.asList(first, second);
+            for (Region target : targets) {
+                target.setInsurgentPresence(target.getInsurgentPresence() + OFFENSIVE_PRESENCE_SPIKE);
+                InsurgentCell cell = target.getInsurgentCell();
+                cell.setFighters(cell.getFighters() + OFFENSIVE_FIGHTER_REINFORCEMENTS);
+            }
+            events.add(entry(LogEntry.Kind.SCRIPT_OFFENSIVE,
+                    first.getNameKey(), second == null ? first.getNameKey() : second.getNameKey()));
+            events.add(entry(LogEntry.Kind.QUOTE, "speaker_def", "quote_def_offensive"));
+        } else if (day == ELECTIONS_DAY) {
+            double stabilitySum = 0.0;
+            for (Region region : regions.values()) {
+                stabilitySum += region.getStability();
+            }
+            int nationalStability = (int) Math.round(stabilitySum / Math.max(1, regions.size()));
+            if (nationalStability >= ELECTIONS_STABILITY_BAR) {
+                advisor.changeAuthority(10.0);
+                changeAdvisorTrust(5.0);
+                events.add(entry(LogEntry.Kind.SCRIPT_ELECTIONS_WON));
+                events.add(entry(LogEntry.Kind.QUOTE, "speaker_press", "quote_press_won"));
+            } else {
+                advisor.changeAuthority(-10.0);
+                changeAdvisorTrust(-3.0);
+                events.add(entry(LogEntry.Kind.SCRIPT_ELECTIONS_LOST));
+                events.add(entry(LogEntry.Kind.QUOTE, "speaker_press", "quote_press_lost"));
+            }
+        } else if (day == ATTRITION_DAY) {
+            attritionActive = true;
+            events.add(entry(LogEntry.Kind.SCRIPT_ATTRITION));
+        }
+    }
+
+    /** Converts banked level-ups into a two-perk offer (one per day, never over a dilemma). */
+    private void maybeOfferPerk(List<LogEntry> events) {
+        if (status.isGameOver() || pendingDilemma != null || pendingPerkOffer != null
+                || advisor.getPendingPerkPoints() <= 0) {
+            return;
+        }
+        List<Perk> unowned = new ArrayList<>();
+        for (Perk perk : Perk.values()) {
+            if (!advisor.hasPerk(perk)) {
+                unowned.add(perk);
+            }
+        }
+        if (unowned.isEmpty()) {
+            return;
+        }
+        if (unowned.size() == 1) {
+            advisor.grantPerk(unowned.get(0));
+            advisor.consumePerkPoint();
+            events.add(entry(LogEntry.Kind.PERK_GAINED, unowned.get(0).getNameKey()));
+            return;
+        }
+        Perk first = unowned.remove(random.nextInt(unowned.size()));
+        Perk second = unowned.remove(random.nextInt(unowned.size()));
+        pendingPerkOffer = new PendingPerkOffer(first, second, advisor.getLevel());
+        events.add(entry(LogEntry.Kind.LEVEL_UP, String.valueOf(advisor.getLevel())));
+    }
+
+    private void applyPerkChoice(int optionIndex) {
+        if (pendingPerkOffer == null || status.isGameOver()
+                || optionIndex < 0 || optionIndex > 1) {
+            return;
+        }
+        Perk chosen = pendingPerkOffer.getOption(optionIndex);
+        advisor.grantPerk(chosen);
+        advisor.consumePerkPoint();
+        pendingPerkOffer = null;
+
+        List<LogEntry> events = new ArrayList<>(1);
+        events.add(entry(LogEntry.Kind.PERK_GAINED, chosen.getNameKey()));
+        publishSnapshot(events);
+    }
+
+    // ------------------------------------------------------------------
+    // Dilemmas — simulation thread only
+    // ------------------------------------------------------------------
+
+    private void maybeSpawnDilemma(List<LogEntry> events) {
+        if (status.isGameOver() || pendingDilemma != null
+                || day - lastDilemmaDay < DILEMMA_COOLDOWN_DAYS
+                || random.nextDouble() >= DAILY_DILEMMA_CHANCE) {
+            return;
+        }
+        List<Region> all = new ArrayList<>(regions.values());
+        List<PendingDilemma> candidates = new ArrayList<>();
+
+        Region hottest = pickMostInsurgentRegion(all);
+        if (hottest.getInsurgentPresence() >= TRUCE_MIN_PRESENCE) {
+            candidates.add(new PendingDilemma(
+                    DilemmaType.TRUCE_OFFER, hottest.getId(), hottest.getNameKey()));
+        }
+        Region garrisoned = pickGarrisonedRegion(all);
+        if (garrisoned != null) {
+            candidates.add(new PendingDilemma(
+                    DilemmaType.HOSTAGE_CRISIS, garrisoned.getId(), garrisoned.getNameKey()));
+        }
+        Region aidTarget = regions.containsKey("verhava") ? regions.get("verhava") : all.get(0);
+        candidates.add(new PendingDilemma(
+                DilemmaType.FOREIGN_AID, aidTarget.getId(), aidTarget.getNameKey()));
+        Region weakest = all.get(0);
+        for (Region region : all) {
+            if (region.getStability() < weakest.getStability()) {
+                weakest = region;
+            }
+        }
+        candidates.add(new PendingDilemma(
+                DilemmaType.REFUGEE_WAVE, weakest.getId(), weakest.getNameKey()));
+
+        pendingDilemma = candidates.get(random.nextInt(candidates.size()));
+        lastDilemmaDay = day;
+        events.add(entry(promptKind(pendingDilemma.getType()), pendingDilemma.getRegionNameKey()));
+    }
+
+    private static LogEntry.Kind promptKind(DilemmaType type) {
+        switch (type) {
+            case TRUCE_OFFER:
+                return LogEntry.Kind.DILEMMA_TRUCE_PROMPT;
+            case HOSTAGE_CRISIS:
+                return LogEntry.Kind.DILEMMA_HOSTAGE_PROMPT;
+            case FOREIGN_AID:
+                return LogEntry.Kind.DILEMMA_AID_PROMPT;
+            case REFUGEE_WAVE:
+            default:
+                return LogEntry.Kind.DILEMMA_REFUGEE_PROMPT;
+        }
+    }
+
+    private void applyDilemmaChoice(int optionIndex) {
+        if (pendingDilemma == null || status.isGameOver()
+                || optionIndex < 0 || optionIndex >= DilemmaType.OPTION_COUNT) {
+            return;
+        }
+        DilemmaType type = pendingDilemma.getType();
+        if (treasury < type.getOptionCost(optionIndex)) {
+            return; // UI disables unaffordable options; the engine stays authoritative.
+        }
+        Region region = regions.get(pendingDilemma.getRegionId());
+        if (region == null) {
+            pendingDilemma = null;
+            return;
+        }
+        treasury -= type.getOptionCost(optionIndex);
+
+        List<LogEntry> events = new ArrayList<>(1);
+        InsurgentCell cell = region.getInsurgentCell();
+        switch (type) {
+            case TRUCE_OFFER:
+                if (optionIndex == 0) {
+                    region.setInsurgentPresence(region.getInsurgentPresence() + TRUCE_PRESENCE_CUT);
+                    cell.setFighters((int) Math.round(cell.getFighters() * TRUCE_FIGHTER_KEEP_RATIO));
+                    changeAdvisorTrust(5.0);
+                    advisor.changeAuthority(-5.0);
+                    events.add(entry(LogEntry.Kind.DILEMMA_TRUCE_ACCEPTED, region.getNameKey()));
+                    // The truce echoes later: it either collapses or visibly holds.
+                    if (random.nextDouble() < TRUCE_BREAK_CHANCE) {
+                        scheduleDelayed(LogEntry.Kind.TRUCE_BROKEN, region.getId(), 5, 5);
+                    } else {
+                        scheduleDelayed(LogEntry.Kind.TRUCE_HELD, region.getId(), 7, 3);
+                    }
+                } else {
+                    advisor.changeAuthority(3.0);
+                    advisor.changeResolve(2.0);
+                    region.setInsurgentPresence(region.getInsurgentPresence() + 5.0);
+                    events.add(entry(LogEntry.Kind.DILEMMA_TRUCE_REFUSED, region.getNameKey()));
+                }
+                break;
+            case HOSTAGE_CRISIS:
+                if (optionIndex == 0) {
+                    cell.setFighters(cell.getFighters() - HOSTAGE_FIGHTERS_KILLED);
+                    region.setPopulationSupport(region.getPopulationSupport() - 8.0);
+                    changeAdvisorTrust(-5.0);
+                    advisor.changeAuthority(3.0);
+                    events.add(entry(LogEntry.Kind.DILEMMA_HOSTAGE_STORMED, region.getNameKey()));
+                } else {
+                    changeAdvisorTrust(4.0);
+                    cell.setFunding(cell.getFunding() + 20.0);
+                    events.add(entry(LogEntry.Kind.DILEMMA_HOSTAGE_PAID, region.getNameKey()));
+                    // Paying once teaches the wrong lesson.
+                    if (random.nextDouble() < KIDNAP_REPEAT_CHANCE) {
+                        scheduleDelayed(LogEntry.Kind.KIDNAP_WAVE, region.getId(), 4, 5);
+                    }
+                }
+                break;
+            case FOREIGN_AID:
+                if (optionIndex == 0) {
+                    treasury += FOREIGN_AID_MONEY;
+                    region.setCorruption(region.getCorruption() + FOREIGN_AID_CORRUPTION);
+                    events.add(entry(LogEntry.Kind.DILEMMA_AID_ACCEPTED, region.getNameKey()));
+                    events.add(entry(LogEntry.Kind.QUOTE, "speaker_fin", "quote_fin_aid"));
+                    scheduleDelayed(LogEntry.Kind.AID_STRINGS, region.getId(), 7, 0);
+                } else {
+                    advisor.changeAuthority(2.0);
+                    changeAdvisorTrust(2.0);
+                    events.add(entry(LogEntry.Kind.DILEMMA_AID_DECLINED, region.getNameKey()));
+                }
+                break;
+            case REFUGEE_WAVE:
+            default:
+                if (optionIndex == 0) {
+                    region.setPopulationSupport(region.getPopulationSupport() + REFUGEE_SUPPORT_BONUS);
+                    changeAdvisorTrust(4.0);
+                    events.add(entry(LogEntry.Kind.DILEMMA_REFUGEE_SHELTERED, region.getNameKey()));
+                    scheduleDelayed(LogEntry.Kind.REFUGEE_GRATITUDE, region.getId(), 5, 3);
+                } else {
+                    region.setPopulationSupport(region.getPopulationSupport() + REFUGEE_SUPPORT_PENALTY);
+                    region.setInsurgentPresence(region.getInsurgentPresence() + 4.0);
+                    advisor.changeAuthority(1.0);
+                    events.add(entry(LogEntry.Kind.DILEMMA_REFUGEE_CLOSED, region.getNameKey()));
+                    if (random.nextDouble() < REFUGEE_BACKLASH_CHANCE) {
+                        scheduleDelayed(LogEntry.Kind.REFUGEE_BACKLASH, region.getId(), 3, 4);
+                    }
+                }
+                break;
+        }
+        advisor.addExperience(XP_PER_DILEMMA);
+        pendingDilemma = null;
+        publishSnapshot(events);
+    }
+
+    private void runEconomyPhase(List<LogEntry> events) {
+        double income = 0.0;
+        double expenses = 0.0;
+        for (Region region : regions.values()) {
+            income += SimulationRules.regionIncome(
+                    region.getResourceOutput(), region.getInfrastructure(), region.getCorruption());
+            expenses += region.getBudgetPerTick();
+            if (region.hasGarrison()) {
+                expenses += region.getGarrison().getUpkeepPerTick();
+            }
+        }
+        if (advisor.hasPerk(Perk.LOGISTICIAN)) {
+            income *= LOGISTICIAN_INCOME_MULTIPLIER;
+        }
+        treasury = Math.max(0.0, treasury + income - expenses);
+        events.add(entry(LogEntry.Kind.ECONOMY,
+                String.valueOf(Math.round(income)),
+                String.valueOf(Math.round(expenses)),
+                String.valueOf(Math.round(treasury))));
+        if (treasury <= 0.0) {
+            events.add(entry(LogEntry.Kind.TREASURY_EMPTY));
+            advisor.changeResolve(-2.0);
+            if (!treasuryQuoteTold) {
+                treasuryQuoteTold = true;
+                events.add(entry(LogEntry.Kind.QUOTE, "speaker_fin", "quote_fin_empty"));
+            }
+        }
+    }
+
+    private void maybeRunRandomEvent(List<LogEntry> events) {
+        if (random.nextDouble() >= DAILY_EVENT_CHANCE) {
+            return;
+        }
+        List<Region> all = new ArrayList<>(regions.values());
+        Region region = all.get(random.nextInt(all.size()));
+        switch (random.nextInt(5)) {
+            case 0:
+                region.setCorruption(region.getCorruption() + SCANDAL_CORRUPTION);
+                advisor.changeAuthority(SCANDAL_AUTHORITY);
+                events.add(entry(LogEntry.Kind.EVENT_SCANDAL, region.getNameKey()));
+                break;
+            case 1:
+                region.setPopulationSupport(region.getPopulationSupport() + AID_SUPPORT);
+                events.add(entry(LogEntry.Kind.EVENT_AID, region.getNameKey()));
+                break;
+            case 2:
+                Region garrisoned = pickGarrisonedRegion(all);
+                if (garrisoned != null) {
+                    Army army = garrisoned.getGarrison();
+                    army.setUnitCount(Math.max(1, army.getUnitCount() - 1));
+                    advisor.changeResolve(AMBUSH_RESOLVE);
+                    events.add(entry(LogEntry.Kind.EVENT_AMBUSH, garrisoned.getNameKey()));
+                }
+                break;
+            case 3:
+                Region hottest = pickMostInsurgentRegion(all);
+                InsurgentCell cell = hottest.getInsurgentCell();
+                cell.setFunding(cell.getFunding() + EVENT_FUNDING_BOOST);
+                events.add(entry(LogEntry.Kind.EVENT_FUNDING, hottest.getNameKey()));
+                break;
+            case 4:
+            default:
+                Region contested = pickMostInsurgentRegion(all);
+                if (contested.getInsurgentCell().getFighters() > DEFECTION_FIGHTERS) {
+                    contested.getInsurgentCell().setFighters(
+                            contested.getInsurgentCell().getFighters() - DEFECTION_FIGHTERS);
+                    advisor.changeResolve(DEFECTION_RESOLVE);
+                    events.add(entry(LogEntry.Kind.EVENT_DEFECTION, contested.getNameKey()));
+                }
+                break;
+        }
+    }
+
+    private Region pickGarrisonedRegion(List<Region> all) {
+        List<Region> garrisoned = new ArrayList<>();
+        for (Region region : all) {
+            if (region.hasGarrison()) {
+                garrisoned.add(region);
+            }
+        }
+        return garrisoned.isEmpty() ? null : garrisoned.get(random.nextInt(garrisoned.size()));
+    }
+
+    private Region pickMostInsurgentRegion(List<Region> all) {
+        Region hottest = all.get(0);
+        for (Region region : all) {
+            if (region.getInsurgentPresence() > hottest.getInsurgentPresence()) {
+                hottest = region;
+            }
+        }
+        return hottest;
+    }
+
+    private void runInsurgencyPhase(List<LogEntry> events) {
+        // Collect cross-region spread first, apply after the loop: update order must not
+        // decide which neighbour gets infected today.
+        Map<String, Double> spreadDeltas = new HashMap<>();
+        Map<String, String> spreadSources = new HashMap<>();
+
+        for (Region region : regions.values()) {
+            InsurgentCell cell = region.getInsurgentCell();
+            double suppression = effectiveSuppression(region);
+
+            // Insurgent logistics: presence generates funding, funding decays. After the
+            // attrition beat, foreign backers add a steady drip to every active cell.
+            double foreignDrip = attritionActive && cell.isActive() ? ATTRITION_FUNDING_PER_DAY : 0.0;
+            cell.setFunding(cell.getFunding()
+                    + region.getInsurgentPresence() * INSURGENT_FUNDING_PER_PRESENCE
+                    + foreignDrip
+                    - INSURGENT_FUNDING_DECAY);
+
+            // Recruitment feeds on discontent, saturates as the region fills up;
+            // suppression causes casualties. Difficulty scales insurgent recruitment.
+            double recruitmentPower =
+                    cell.getRecruitmentPower() * difficulty.getInsurgencyFactor();
+            double discontent = 1.0 - region.getPopulationSupport() / 100.0;
+            double headroom = 1.0 - region.getInsurgentPresence() / 100.0;
+            int recruits = (int) Math.round(recruitmentPower * discontent * 2.0 * headroom);
+            int casualties = (int) Math.round(suppression * 0.5);
+            cell.setFighters(cell.getFighters() + recruits - casualties);
+
+            if (region.hasGarrison() && casualties > 0) {
+                region.getGarrison().gainExperience(ARMY_XP_GAIN_PER_COMBAT_TICK);
+            }
+
+            region.setInsurgentPresence(SimulationRules.nextInsurgentPresence(
+                    region.getInsurgentPresence(),
+                    recruitmentPower,
+                    region.getCorruption(),
+                    region.getPopulationSupport(),
+                    suppression,
+                    region.getInfrastructure()));
+
+            if (SimulationRules.spreadsToNeighbours(region.getInsurgentPresence())) {
+                for (String neighbourId : region.getAdjacentRegionIds()) {
+                    spreadDeltas.merge(neighbourId, SimulationRules.SPREAD_PER_TICK, Double::sum);
+                    spreadSources.put(neighbourId, region.getNameKey());
+                }
+            }
+        }
+
+        for (Map.Entry<String, Double> spread : spreadDeltas.entrySet()) {
+            Region neighbour = regions.get(spread.getKey());
+            if (neighbour == null) {
+                continue;
+            }
+            neighbour.setInsurgentPresence(neighbour.getInsurgentPresence() + spread.getValue());
+            InsurgentCell cell = neighbour.getInsurgentCell();
+            if (!cell.isActive()) {
+                cell.setFighters(5); // A seed cell takes root — worth a headline.
+                events.add(entry(LogEntry.Kind.SPREAD,
+                        spreadSources.get(spread.getKey()), neighbour.getNameKey()));
+            }
+        }
+    }
+
+    private void runStabilityPhase() {
+        for (Region region : regions.values()) {
+            double suppression = effectiveSuppression(region);
+            region.setStability(SimulationRules.nextStability(
+                    region.getStability(),
+                    region.getBudgetPerTick(),
+                    region.getCorruption(),
+                    region.getInsurgentPresence(),
+                    suppression));
+            region.setPopulationSupport(SimulationRules.nextPopulationSupport(
+                    region.getPopulationSupport(), region.getStability(), region.getCorruption()));
+            region.setCorruption(SimulationRules.nextCorruption(
+                    region.getCorruption(), region.getBudgetPerTick()));
+        }
+    }
+
+    /** Narrates morning-to-evening threshold crossings and applies advisor consequences. */
+    private void narrateCrossingsAndDriftAdvisor(Map<String, double[]> morning, List<LogEntry> events) {
+        double supportSum = 0.0;
+        for (Region region : regions.values()) {
+            double[] before = morning.get(region.getId());
+            double stabilityBefore = before[0];
+            double insurgencyBefore = before[1];
+
+            if (insurgencyBefore < INSURGENCY_RISE_THRESHOLD
+                    && region.getInsurgentPresence() >= INSURGENCY_RISE_THRESHOLD) {
+                events.add(entry(LogEntry.Kind.INSURGENCY_RISE, region.getNameKey(),
+                        String.valueOf(region.getInsurgentPresencePercent())));
+            }
+            if (insurgencyBefore > INSURGENCY_FALL_THRESHOLD
+                    && region.getInsurgentPresence() <= INSURGENCY_FALL_THRESHOLD) {
+                events.add(entry(LogEntry.Kind.INSURGENCY_FALL, region.getNameKey(),
+                        String.valueOf(region.getInsurgentPresencePercent())));
+                advisor.addExperience(XP_INSURGENCY_BROKEN);
+            }
+            if (stabilityBefore > STABILITY_COLLAPSE_THRESHOLD
+                    && region.getStability() <= STABILITY_COLLAPSE_THRESHOLD) {
+                events.add(entry(LogEntry.Kind.REGION_COLLAPSE, region.getNameKey(),
+                        String.valueOf(region.getStabilityPercent())));
+                advisor.changeAuthority(AUTHORITY_PER_COLLAPSED_REGION);
+                advisor.changeResolve(RESOLVE_PER_COLLAPSED_REGION);
+            }
+            if (stabilityBefore < STABILITY_RECOVERED_THRESHOLD
+                    && region.getStability() >= STABILITY_RECOVERED_THRESHOLD) {
+                events.add(entry(LogEntry.Kind.REGION_STABILIZED, region.getNameKey(),
+                        String.valueOf(region.getStabilityPercent())));
+                advisor.changeAuthority(AUTHORITY_PER_STABILIZED_REGION);
+                advisor.changeResolve(RESOLVE_PER_STABILIZED_REGION);
+                advisor.addExperience(XP_REGION_STABILIZED);
+            }
+            supportSum += region.getPopulationSupport();
+        }
+        double nationalSupport = supportSum / Math.max(1, regions.size());
+        advisor.changeTrust((nationalSupport - advisor.getTrust()) * TRUST_DRIFT_RATE);
+    }
+
+    private void evaluateEnding(List<LogEntry> events) {
+        double stabilitySum = 0.0;
+        int overrun = 0;
+        boolean anyInsurgency = false;
+        for (Region region : regions.values()) {
+            stabilitySum += region.getStability();
+            if (region.getInsurgentPresence() >= DEFEAT_OVERRUN_PRESENCE) {
+                overrun++;
+            }
+            if (region.getInsurgentPresence() > VICTORY_MAX_INSURGENCY) {
+                anyInsurgency = true;
+            }
+        }
+        double avgStability = stabilitySum / Math.max(1, regions.size());
+
+        if (advisor.getAuthority() <= 0.0) {
+            status = GameStatus.DEFEAT_AUTHORITY;
+            events.add(entry(LogEntry.Kind.DEFEAT_AUTHORITY));
+        } else if (avgStability < DEFEAT_AVG_STABILITY) {
+            status = GameStatus.DEFEAT_STABILITY;
+            events.add(entry(LogEntry.Kind.DEFEAT_STABILITY));
+        } else if (overrun >= DEFEAT_OVERRUN_REGIONS) {
+            status = GameStatus.DEFEAT_INSURGENCY;
+            events.add(entry(LogEntry.Kind.DEFEAT_INSURGENCY));
+        } else if (day >= VICTORY_MIN_DAY && !anyInsurgency
+                && avgStability >= VICTORY_MIN_AVG_STABILITY) {
+            status = GameStatus.VICTORY;
+            events.add(entry(LogEntry.Kind.VICTORY));
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Publishing
+    // ------------------------------------------------------------------
+
+    private LogEntry entry(LogEntry.Kind kind, String... args) {
+        return new LogEntry(kind, day, args);
+    }
+
+    private void publishSnapshot(List<LogEntry> events) {
+        List<Region> copies = new ArrayList<>(regions.size());
+        for (Region region : regions.values()) {
+            copies.add(region.copy());
+        }
+        GameState snapshot = new GameState(day, treasury, armiesInReserve, copies,
+                advisor.copy(), actionPointsLeft, status, pendingDilemma, pendingPerkOffer, events);
+        Listener currentListener = listener;
+        if (currentListener != null) {
+            currentListener.onGameStateUpdated(snapshot);
+        }
+        Consumer<String> sink = saveSink;
+        if (sink != null) {
+            sink.accept(encodeSave());
+        }
+    }
+
+    /** Serializes the full campaign; runs on the simulation thread. */
+    private String encodeSave() {
+        return CampaignCodec.encode(day, treasury, armiesInReserve, nextArmyOrdinal,
+                actionPointsLeft, status, attritionActive, lastDilemmaDay,
+                deployQuoteTold, treasuryQuoteTold, archetype, difficulty, advisor,
+                regions.values(), pendingDilemma, pendingPerkOffer, delayedEvents);
+    }
+}

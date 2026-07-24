@@ -1,0 +1,184 @@
+<resources>
+    <string name="app_name">Crisis Doctrine</string>
+
+    <!-- Region names (resolved from Region.nameKey / LogEntry args via ui/RegionNames) -->
+    <string name="region_verhava">Verhava Capital District</string>
+    <string name="region_azar_highlands">Azar Highlands</string>
+    <string name="region_kestrel_coast">Kestrel Coast</string>
+    <string name="region_north_reaches">Northern Reaches</string>
+    <string name="region_port_meridian">Port Meridian</string>
+    <string name="region_dust_basin">Dust Basin</string>
+
+    <!-- Status strip -->
+    <string name="metric_day">Day %1$d</string>
+    <string name="metric_treasury">Treasury: %1$d</string>
+    <string name="metric_stability">Stability: %1$d%%</string>
+    <string name="metric_authority">Authority: %1$d</string>
+    <string name="metric_trust">Trust: %1$d</string>
+    <string name="metric_resolve">Resolve: %1$d</string>
+    <string name="metric_orders">Orders: %1$d</string>
+    <string name="cd_metrics_bar">Campaign status bar</string>
+    <string name="cd_day">Day %1$d of the campaign</string>
+    <string name="cd_treasury">National treasury: %1$d funds</string>
+    <string name="cd_stability_national">National stability %1$d percent</string>
+    <string name="cd_authority">Advisor authority %1$d of 100</string>
+    <string name="cd_trust">People\'s trust %1$d of 100</string>
+    <string name="cd_resolve">Advisor resolve %1$d of 100</string>
+    <string name="cd_orders">Orders left today: %1$d</string>
+    <string name="metric_level">Lvl %1$d</string>
+    <string name="cd_level">Advisor level %1$d. %2$d experience to the next level.</string>
+    <string name="sound_on">♪ on</string>
+    <string name="sound_off">♪ off</string>
+    <string name="cd_sound_toggle">Toggle sound effects</string>
+
+    <!-- Region dashboard -->
+    <string name="cd_region_row">Region %1$s. Stability %2$d percent, insurgent presence %3$d percent. Double tap to open orders.</string>
+
+    <!-- Journal -->
+    <string name="cd_journal">Campaign journal. Scroll to read past events.</string>
+
+    <!-- Choice panel -->
+    <string name="cd_choices">Action panel</string>
+    <string name="choice_next_day">Next day</string>
+    <string name="choice_region_report">Situation report</string>
+    <string name="choice_back">Back</string>
+    <string name="choice_new_game">New campaign</string>
+    <string name="choice_order_title">Order for: %1$s</string>
+    <string name="faulted_title">The simulation has halted</string>
+    <string name="faulted_body">An error interrupted the ministry\'s work. This campaign cannot continue.</string>
+
+    <!-- Campaign setup -->
+    <string name="choice_continue">Continue campaign</string>
+    <string name="setup_archetype_title">Who were you before the crisis?</string>
+    <string name="setup_difficulty_title">Difficulty</string>
+    <string name="archetype_general">The General</string>
+    <string name="archetype_general_desc">Authority 65 · Trust 40 · Resolve 55</string>
+    <string name="archetype_technocrat">The Technocrat</string>
+    <string name="archetype_technocrat_desc">Authority 45 · Trust 50 · Resolve 60 · +200 treasury</string>
+    <string name="archetype_populist">The Populist</string>
+    <string name="archetype_populist_desc">Authority 40 · Trust 70 · Resolve 50</string>
+    <string name="difficulty_cadet">Cadet</string>
+    <string name="difficulty_cadet_desc">1300 treasury, weaker insurgents</string>
+    <string name="difficulty_advisor">Advisor</string>
+    <string name="difficulty_advisor_desc">standard campaign</string>
+    <string name="difficulty_marshal">Marshal</string>
+    <string name="difficulty_marshal_desc">800 treasury, fiercer insurgents</string>
+
+    <!-- Characters -->
+    <string name="speaker_def">Defence Minister Harlan</string>
+    <string name="speaker_fin">Finance Minister Okesa</string>
+    <string name="speaker_cmd">Colonel Vane</string>
+    <string name="speaker_press">Press Secretary Liora</string>
+    <string name="quote_def_offensive">They want a show of force. They will get one.</string>
+    <string name="quote_fin_empty">I can stretch promises, Advisor. I cannot stretch zeroes.</string>
+    <string name="quote_fin_aid">Free money always has a price tag. We just haven\'t seen it yet.</string>
+    <string name="quote_cmd_deploy">Checkpoints up by nightfall. My people know this terrain.</string>
+    <string name="quote_press_won">Tonight we write about stability. Enjoy it — headlines are short.</string>
+    <string name="quote_press_lost">I can spin many things. A lost election is not one of them.</string>
+    <string name="log_quote">%1$s: “%2$s”</string>
+
+    <!-- Delayed consequences -->
+    <string name="log_truce_broken">The truce in %1$s collapses overnight — the commanders rearmed under its cover.</string>
+    <string name="log_truce_held">The truce in %1$s holds. Former fighters queue at the amnesty offices.</string>
+    <string name="log_kidnap_wave">Word spread that the government pays. A new wave of kidnappings hits %1$s.</string>
+    <string name="log_aid_strings">The foreign partners call in their favours: contracts in %1$s go to their middlemen.</string>
+    <string name="log_refugee_backlash">Images of the turned-away column haunt %1$s. Recruiters quote them by heart.</string>
+    <string name="log_refugee_gratitude">The families sheltered in %1$s remember it. So do their villages.</string>
+
+    <!-- Persistence -->
+    <string name="log_resumed">— Campaign resumed (day %1$s) —</string>
+
+    <!-- Advisor progression -->
+    <string name="perk_title">Level %1$d — choose a specialization</string>
+    <string name="perk_option_format">%1$s — %2$s</string>
+    <string name="perk_logistician">Logistician</string>
+    <string name="perk_logistician_desc">+15% treasury income</string>
+    <string name="perk_commander">Field Commander</string>
+    <string name="perk_commander_desc">garrisons suppress 25% harder</string>
+    <string name="perk_reformer">Reformer</string>
+    <string name="perk_reformer_desc">anti-corruption and infrastructure 50% stronger</string>
+    <string name="perk_orator">Orator</string>
+    <string name="perk_orator_desc">trust gains and hearts-and-minds 50% stronger</string>
+    <string name="log_level_up">You reach level %1$s. Experience opens a new specialization — choose one.</string>
+    <string name="log_perk_gained">New specialization: %1$s.</string>
+
+    <!-- Campaign timeline -->
+    <string name="log_script_offensive">Coordinated insurgent offensive! Fighting erupts across %1$s and %2$s.</string>
+    <string name="log_script_elections_won">Parliamentary elections: the government coalition holds. The cabinet credits your steady hand.</string>
+    <string name="log_script_elections_lost">Parliamentary elections: the opposition surges on a wave of discontent. Your mandate weakens.</string>
+    <string name="log_script_attrition">Intelligence confirms a steady stream of foreign money behind the insurgency. This is a war of attrition now — end it, or it ends you.</string>
+
+    <!-- Orders -->
+    <string name="op_deploy_army">Deploy army</string>
+    <string name="op_withdraw_army">Withdraw army</string>
+    <string name="op_sweep">Counter-insurgency sweep</string>
+    <string name="op_fund_infrastructure">Fund infrastructure</string>
+    <string name="op_anti_corruption">Anti-corruption campaign</string>
+    <string name="op_hearts_minds">Hearts and minds</string>
+    <string name="op_with_cost">%1$s (%2$d)</string>
+    <string name="op_locked_authority">%1$s — requires authority %2$d</string>
+    <string name="op_locked_trust">%1$s — requires trust %2$d</string>
+    <string name="cd_op_cost">%1$s. Cost: %2$d funds.</string>
+
+    <!-- Journal templates: opening -->
+    <string name="log_intro_arrival">Dawn over Verhava. You step off the government convoy as the republic\'s new Emergency Advisor. Somewhere beyond the eastern hills, smoke is rising.</string>
+    <string name="log_intro_briefing">The briefing is short: the treasury is thin, the Azar Highlands are slipping to the insurgents, and the Dust Basin is restless. The cabinet will judge you by results.</string>
+
+    <!-- Journal templates: daily report -->
+    <string name="log_day_header">— Day %1$s —</string>
+    <string name="log_economy">Treasury report: +%1$s income, −%2$s expenses. Balance: %3$s.</string>
+    <string name="log_treasury_empty">The treasury is empty. Ministries are switching to promises.</string>
+    <string name="log_insurgency_rise">Insurgents now move openly through %1$s — presence at %2$s%%.</string>
+    <string name="log_insurgency_fall">Security forces regain control of %1$s: insurgent presence down to %2$s%%.</string>
+    <string name="log_region_collapse">%1$s is sliding into chaos — stability at %2$s%%.</string>
+    <string name="log_region_stabilized">Order returns to %1$s: stability at %2$s%%.</string>
+    <string name="log_spread">The insurgency spills over from %1$s into %2$s.</string>
+
+    <!-- Journal templates: random events -->
+    <string name="log_event_scandal">A corruption scandal erupts in %1$s; the press blames your administration.</string>
+    <string name="log_event_aid">A humanitarian convoy reaches %1$s. The crowds cheer the government for once.</string>
+    <string name="log_event_ambush">A patrol is ambushed in %1$s. The garrison takes losses.</string>
+    <string name="log_event_funding">Foreign money is flowing to the insurgents in %1$s.</string>
+    <string name="log_event_defection">After secret talks, a field commander in %1$s defects to the government with his men.</string>
+
+    <!-- Journal templates: order results -->
+    <string name="log_order_deploy">You deploy an army to %1$s. Checkpoints appear by nightfall.</string>
+    <string name="log_order_withdraw">The garrison withdraws from %1$s. The locals watch the convoy leave in silence.</string>
+    <string name="log_order_sweep">A counter-insurgency sweep tears through %1$s: %2$s fighters neutralized — but doors are broken, and trust bleeds.</string>
+    <string name="log_order_infra">Construction crews arrive in %1$s: roads, wells, power lines.</string>
+    <string name="log_order_anticorr">Auditors and prosecutors descend on %1$s. Several officials are led out in handcuffs.</string>
+    <string name="log_order_hearts">Amnesty offers, jobs and aid programmes open in %1$s.</string>
+
+    <!-- Journal templates: situation report -->
+    <string name="log_report_region">%1$s — stability %2$s%%, insurgents %3$s%%, infrastructure %4$s%%, support %5$s%%.</string>
+    <string name="log_report_garrison">Garrison in %1$s: %2$s units.</string>
+
+    <!-- Dilemmas -->
+    <string name="dilemma_title">Decision required — %1$s</string>
+    <string name="log_dilemma_truce_prompt">Elders from %1$s arrive under a white flag: the field commanders offer a truce in exchange for amnesty.</string>
+    <string name="dilemma_truce_opt_accept">Accept the truce</string>
+    <string name="dilemma_truce_opt_refuse">Refuse — no deals</string>
+    <string name="log_dilemma_truce_accepted">The amnesty is signed. Hundreds of fighters in %1$s hand in their rifles; the hardliners call you soft.</string>
+    <string name="log_dilemma_truce_refused">No deals with insurgents. The cabinet approves; the hills of %1$s stay hostile.</string>
+    <string name="log_dilemma_hostage_prompt">Insurgents seize a bus of officials in %1$s and demand ransom.</string>
+    <string name="dilemma_hostage_opt_storm">Storm the site</string>
+    <string name="dilemma_hostage_opt_pay">Pay the ransom</string>
+    <string name="log_dilemma_hostage_stormed">Special forces go in at dawn in %1$s. The hostages are free; not all of them walk out.</string>
+    <string name="log_dilemma_hostage_paid">The ransom is paid quietly. The officials come home; the insurgents in %1$s count the money.</string>
+    <string name="log_dilemma_aid_prompt">A foreign delegation offers a support package for %1$s — with few questions about oversight.</string>
+    <string name="dilemma_aid_opt_accept">Accept the package (+250)</string>
+    <string name="dilemma_aid_opt_decline">Politely decline</string>
+    <string name="log_dilemma_aid_accepted">Crates and credit lines arrive in %1$s. So do middlemen with familiar surnames.</string>
+    <string name="log_dilemma_aid_declined">You decline. The press praises your spine; the treasury sighs.</string>
+    <string name="log_dilemma_refugee_prompt">A refugee column from the fighting reaches %1$s. The camps are overflowing.</string>
+    <string name="dilemma_refugee_opt_shelter">Open state shelters</string>
+    <string name="dilemma_refugee_opt_close">Close the roads</string>
+    <string name="log_dilemma_refugee_sheltered">Schools and depots in %1$s become shelters. It is expensive — and right.</string>
+    <string name="log_dilemma_refugee_closed">Checkpoints turn the column away from %1$s. The images travel far.</string>
+
+    <!-- Journal templates: endings -->
+    <string name="log_victory">The last insurgent cell surrenders. Veridia stands — battered, but whole. The cabinet gives you a quiet nod: the republic survived because of you.</string>
+    <string name="log_defeat_stability">Ministries stop answering. Regions ignore the capital. The republic dissolves not with a bang, but with unanswered phones. Your convoy leaves at dawn.</string>
+    <string name="log_defeat_authority">The cabinet votes at midnight. By morning you are “the former advisor”. Your pass no longer opens the government quarter.</string>
+    <string name="log_defeat_insurgency">Insurgent columns enter three regional capitals in a single week. This is no longer counter-insurgency — it is civil war.</string>
+</resources>

@@ -1,0 +1,109 @@
+package com.ccs.crisisdoctrine.ui;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.ListAdapter;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.ccs.crisisdoctrine.R;
+import com.ccs.crisisdoctrine.model.Region;
+
+/**
+ * The horizontal region dashboard: one pixel-art card per region, refreshed every
+ * snapshot via DiffUtil (only cards whose displayed values changed are re-bound).
+ * Tapping a card opens the order panel for that region.
+ */
+public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.CardViewHolder> {
+
+    public interface OnRegionClickListener {
+        void onRegionClick(String regionId);
+    }
+
+    private static final int DANGER_BADGE_THRESHOLD = 60;
+
+    private static final DiffUtil.ItemCallback<Region> DIFF_CALLBACK =
+            new DiffUtil.ItemCallback<Region>() {
+                @Override
+                public boolean areItemsTheSame(@NonNull Region oldItem, @NonNull Region newItem) {
+                    return oldItem.getId().equals(newItem.getId());
+                }
+
+                @Override
+                public boolean areContentsTheSame(@NonNull Region oldItem, @NonNull Region newItem) {
+                    return oldItem.getStabilityPercent() == newItem.getStabilityPercent()
+                            && oldItem.getInsurgentPresencePercent() == newItem.getInsurgentPresencePercent()
+                            && oldItem.hasGarrison() == newItem.hasGarrison();
+                }
+            };
+
+    private final OnRegionClickListener clickListener;
+
+    public RegionCardAdapter(OnRegionClickListener clickListener) {
+        super(DIFF_CALLBACK);
+        this.clickListener = clickListener;
+    }
+
+    @NonNull
+    @Override
+    public CardViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_region_card, parent, false);
+        return new CardViewHolder(view, this);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull CardViewHolder holder, int position) {
+        holder.bind(getItem(position));
+    }
+
+    static class CardViewHolder extends RecyclerView.ViewHolder {
+
+        private final ImageView artView;
+        private final ImageView garrisonBadge;
+        private final ImageView dangerBadge;
+        private final TextView nameView;
+        private final ProgressBar stabilityBar;
+        private final ProgressBar insurgencyBar;
+
+        CardViewHolder(@NonNull View itemView, RegionCardAdapter adapter) {
+            super(itemView);
+            artView = itemView.findViewById(R.id.img_card_art);
+            garrisonBadge = itemView.findViewById(R.id.img_card_garrison);
+            dangerBadge = itemView.findViewById(R.id.img_card_danger);
+            nameView = itemView.findViewById(R.id.txt_card_name);
+            stabilityBar = itemView.findViewById(R.id.progress_card_stability);
+            insurgencyBar = itemView.findViewById(R.id.progress_card_insurgency);
+
+            itemView.setOnClickListener(v -> {
+                int position = getBindingAdapterPosition();
+                if (position != RecyclerView.NO_POSITION) {
+                    adapter.clickListener.onRegionClick(adapter.getItem(position).getId());
+                }
+            });
+        }
+
+        void bind(Region region) {
+            String name = RegionNames.resolve(itemView.getContext(), region.getNameKey());
+            int stability = region.getStabilityPercent();
+            int insurgency = region.getInsurgentPresencePercent();
+
+            artView.setImageResource(RegionArt.resolve(region.getId()));
+            nameView.setText(name);
+            stabilityBar.setProgress(stability);
+            insurgencyBar.setProgress(insurgency);
+            garrisonBadge.setVisibility(region.hasGarrison() ? View.VISIBLE : View.GONE);
+            dangerBadge.setVisibility(
+                    insurgency >= DANGER_BADGE_THRESHOLD ? View.VISIBLE : View.GONE);
+
+            itemView.setContentDescription(itemView.getContext()
+                    .getString(R.string.cd_region_row, name, stability, insurgency));
+        }
+    }
+}

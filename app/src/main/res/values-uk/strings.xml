@@ -1,0 +1,184 @@
+<resources>
+    <string name="app_name">Crisis Doctrine</string>
+
+    <!-- Назви регіонів (розв'язуються з Region.nameKey / аргументів LogEntry через ui/RegionNames) -->
+    <string name="region_verhava">Столичний округ Вергава</string>
+    <string name="region_azar_highlands">Азарське нагір\'я</string>
+    <string name="region_kestrel_coast">Узбережжя Кестрел</string>
+    <string name="region_north_reaches">Північні землі</string>
+    <string name="region_port_meridian">Порт-Меридіан</string>
+    <string name="region_dust_basin">Пилова улоговина</string>
+
+    <!-- Смуга статусу -->
+    <string name="metric_day">День %1$d</string>
+    <string name="metric_treasury">Скарбниця: %1$d</string>
+    <string name="metric_stability">Стабільність: %1$d%%</string>
+    <string name="metric_authority">Авторитет: %1$d</string>
+    <string name="metric_trust">Довіра: %1$d</string>
+    <string name="metric_resolve">Рішучість: %1$d</string>
+    <string name="metric_orders">Накази: %1$d</string>
+    <string name="cd_metrics_bar">Панель стану кампанії</string>
+    <string name="cd_day">День кампанії: %1$d</string>
+    <string name="cd_treasury">Державна скарбниця: %1$d коштів</string>
+    <string name="cd_stability_national">Національна стабільність %1$d відсотків</string>
+    <string name="cd_authority">Авторитет радника: %1$d зі 100</string>
+    <string name="cd_trust">Довіра населення: %1$d зі 100</string>
+    <string name="cd_resolve">Рішучість радника: %1$d зі 100</string>
+    <string name="cd_orders">Наказів на сьогодні: %1$d</string>
+    <string name="metric_level">Рів. %1$d</string>
+    <string name="cd_level">Рівень радника: %1$d. До наступного рівня: %2$d досвіду.</string>
+    <string name="sound_on">♪ увімк</string>
+    <string name="sound_off">♪ вимк</string>
+    <string name="cd_sound_toggle">Увімкнути або вимкнути звукові ефекти</string>
+
+    <!-- Дашборд регіонів -->
+    <string name="cd_region_row">Регіон %1$s. Стабільність %2$d відсотків, присутність повстанців %3$d відсотків. Торкніться двічі, щоб відкрити накази.</string>
+
+    <!-- Журнал -->
+    <string name="cd_journal">Журнал кампанії. Гортайте, щоб читати минулі події.</string>
+
+    <!-- Панель дій -->
+    <string name="cd_choices">Панель дій</string>
+    <string name="choice_next_day">Наступний день</string>
+    <string name="choice_region_report">Зведення по регіонах</string>
+    <string name="choice_back">Назад</string>
+    <string name="choice_new_game">Нова кампанія</string>
+    <string name="choice_order_title">Наказ для: %1$s</string>
+    <string name="faulted_title">Симуляція зупинилася</string>
+    <string name="faulted_body">Роботу міністерства перервала помилка. Продовжити цю кампанію неможливо.</string>
+
+    <!-- Налаштування кампанії -->
+    <string name="choice_continue">Продовжити кампанію</string>
+    <string name="setup_archetype_title">Ким ви були до кризи?</string>
+    <string name="setup_difficulty_title">Складність</string>
+    <string name="archetype_general">Генерал</string>
+    <string name="archetype_general_desc">Авторитет 65 · Довіра 40 · Рішучість 55</string>
+    <string name="archetype_technocrat">Технократ</string>
+    <string name="archetype_technocrat_desc">Авторитет 45 · Довіра 50 · Рішучість 60 · +200 скарбниця</string>
+    <string name="archetype_populist">Популіст</string>
+    <string name="archetype_populist_desc">Авторитет 40 · Довіра 70 · Рішучість 50</string>
+    <string name="difficulty_cadet">Кадет</string>
+    <string name="difficulty_cadet_desc">скарбниця 1300, слабші повстанці</string>
+    <string name="difficulty_advisor">Радник</string>
+    <string name="difficulty_advisor_desc">стандартна кампанія</string>
+    <string name="difficulty_marshal">Маршал</string>
+    <string name="difficulty_marshal_desc">скарбниця 800, лютіші повстанці</string>
+
+    <!-- Персонажі -->
+    <string name="speaker_def">Міністр оборони Харлан</string>
+    <string name="speaker_fin">Міністр фінансів Океса</string>
+    <string name="speaker_cmd">Полковник Вейн</string>
+    <string name="speaker_press">Прессекретарка Ліора</string>
+    <string name="quote_def_offensive">Вони хочуть демонстрації сили. Вони її отримають.</string>
+    <string name="quote_fin_empty">Я можу розтягнути обіцянки, раднику. Нулі — не можу.</string>
+    <string name="quote_fin_aid">Безплатні гроші завжди мають цінник. Ми його просто ще не бачили.</string>
+    <string name="quote_cmd_deploy">До ночі поставимо блокпости. Мої люди знають цю місцевість.</string>
+    <string name="quote_press_won">Сьогодні пишемо про стабільність. Насолоджуйтесь — заголовки короткі.</string>
+    <string name="quote_press_lost">Я можу подати багато що. Програні вибори — ні.</string>
+    <string name="log_quote">%1$s: «%2$s»</string>
+
+    <!-- Відкладені наслідки -->
+    <string name="log_truce_broken">Перемир\'я в регіоні %1$s розвалюється за ніч — під його прикриттям командири переозброїлись.</string>
+    <string name="log_truce_held">Перемир\'я в регіоні %1$s тримається. Колишні бійці шикуються в черги до амністійних офісів.</string>
+    <string name="log_kidnap_wave">Пішов поголос, що уряд платить. Нова хвиля викрадень накриває %1$s.</string>
+    <string name="log_aid_strings">Іноземні партнери нагадують про послуги: контракти в регіоні %1$s дістаються їхнім посередникам.</string>
+    <string name="log_refugee_backlash">Кадри завернутої колони переслідують %1$s. Вербувальники цитують їх напам\'ять.</string>
+    <string name="log_refugee_gratitude">Родини, прихищені в регіоні %1$s, це пам\'ятають. І їхні села теж.</string>
+
+    <!-- Персистентність -->
+    <string name="log_resumed">— Кампанію відновлено (день %1$s) —</string>
+
+    <!-- Прокачка радника -->
+    <string name="perk_title">Рівень %1$d — оберіть спеціалізацію</string>
+    <string name="perk_option_format">%1$s — %2$s</string>
+    <string name="perk_logistician">Логіст</string>
+    <string name="perk_logistician_desc">+15% надходжень до скарбниці</string>
+    <string name="perk_commander">Польовий командир</string>
+    <string name="perk_commander_desc">гарнізони придушують на 25% сильніше</string>
+    <string name="perk_reformer">Реформатор</string>
+    <string name="perk_reformer_desc">антикорупція та інфраструктура на 50% ефективніші</string>
+    <string name="perk_orator">Оратор</string>
+    <string name="perk_orator_desc">приріст довіри та «серця й розум» на 50% сильніші</string>
+    <string name="log_level_up">Ви досягаєте рівня %1$s. Досвід відкриває нову спеціалізацію — оберіть.</string>
+    <string name="log_perk_gained">Нова спеціалізація: %1$s.</string>
+
+    <!-- Сюжетна дуга кампанії -->
+    <string name="log_script_offensive">Скоординований наступ повстанців! Бої спалахують у регіонах %1$s та %2$s.</string>
+    <string name="log_script_elections_won">Парламентські вибори: урядова коаліція втримується. Кабінет завдячує вашій твердій руці.</string>
+    <string name="log_script_elections_lost">Парламентські вибори: опозиція здіймається на хвилі невдоволення. Ваш мандат слабшає.</string>
+    <string name="log_script_attrition">Розвідка підтверджує стабільний потік іноземних грошей за спиною повстанців. Тепер це війна на виснаження — завершіть її, або вона завершить вас.</string>
+
+    <!-- Накази -->
+    <string name="op_deploy_army">Розгорнути армію</string>
+    <string name="op_withdraw_army">Відкликати армію</string>
+    <string name="op_sweep">Контрповстанська зачистка</string>
+    <string name="op_fund_infrastructure">Фінансувати інфраструктуру</string>
+    <string name="op_anti_corruption">Антикорупційна кампанія</string>
+    <string name="op_hearts_minds">Серця та розум</string>
+    <string name="op_with_cost">%1$s (%2$d)</string>
+    <string name="op_locked_authority">%1$s — потрібен авторитет %2$d</string>
+    <string name="op_locked_trust">%1$s — потрібна довіра %2$d</string>
+    <string name="cd_op_cost">%1$s. Вартість: %2$d коштів.</string>
+
+    <!-- Шаблони журналу: вступ -->
+    <string name="log_intro_arrival">Світанок над Вергавою. Ви виходите з урядового конвою — новий надзвичайний радник республіки. Десь за східними пагорбами здіймається дим.</string>
+    <string name="log_intro_briefing">Брифінг короткий: скарбниця майже порожня, Азарське нагір\'я вислизає до повстанців, у Пиловій улоговині неспокійно. Кабінет судитиме вас за результатами.</string>
+
+    <!-- Шаблони журналу: щоденний звіт -->
+    <string name="log_day_header">— День %1$s —</string>
+    <string name="log_economy">Звіт скарбниці: +%1$s надходжень, −%2$s видатків. Баланс: %3$s.</string>
+    <string name="log_treasury_empty">Скарбниця порожня. Міністерства переходять на обіцянки.</string>
+    <string name="log_insurgency_rise">Повстанці вже відкрито пересуваються регіоном %1$s — присутність %2$s%%.</string>
+    <string name="log_insurgency_fall">Сили безпеки повертають контроль над регіоном %1$s: присутність повстанців упала до %2$s%%.</string>
+    <string name="log_region_collapse">%1$s занурюється в хаос — стабільність %2$s%%.</string>
+    <string name="log_region_stabilized">До регіону %1$s повертається лад: стабільність %2$s%%.</string>
+    <string name="log_spread">Повстання перекидається з регіону %1$s на %2$s.</string>
+
+    <!-- Шаблони журналу: випадкові події -->
+    <string name="log_event_scandal">У регіоні %1$s вибухає корупційний скандал; преса звинувачує вашу адміністрацію.</string>
+    <string name="log_event_aid">Гуманітарний конвой дістається регіону %1$s. Натовп уперше вітає уряд.</string>
+    <string name="log_event_ambush">Патруль у регіоні %1$s потрапляє в засідку. Гарнізон зазнає втрат.</string>
+    <string name="log_event_funding">До повстанців у регіоні %1$s тече іноземне фінансування.</string>
+    <string name="log_event_defection">Після таємних перемовин польовий командир у регіоні %1$s переходить на бік уряду разом зі своїми людьми.</string>
+
+    <!-- Шаблони журналу: результати наказів -->
+    <string name="log_order_deploy">Ви розгортаєте армію в регіоні %1$s. До ночі з\'являються блокпости.</string>
+    <string name="log_order_withdraw">Гарнізон полишає %1$s. Місцеві мовчки проводжають колону.</string>
+    <string name="log_order_sweep">Зачистка прокочується регіоном %1$s: знешкоджено бійців — %2$s. Але двері виламані, й довіра тане.</string>
+    <string name="log_order_infra">До регіону %1$s заходять будівельні бригади: дороги, свердловини, лінії електропередач.</string>
+    <string name="log_order_anticorr">На %1$s спускаються аудитори й прокурори. Кількох чиновників виводять у кайданках.</string>
+    <string name="log_order_hearts">У регіоні %1$s стартують програми амністії, працевлаштування та допомоги.</string>
+
+    <!-- Шаблони журналу: зведення -->
+    <string name="log_report_region">%1$s — стабільність %2$s%%, повстанці %3$s%%, інфраструктура %4$s%%, підтримка %5$s%%.</string>
+    <string name="log_report_garrison">Гарнізон у регіоні %1$s: підрозділів — %2$s.</string>
+
+    <!-- Дилеми -->
+    <string name="dilemma_title">Потрібне рішення — %1$s</string>
+    <string name="log_dilemma_truce_prompt">Старійшини з регіону %1$s приходять під білим прапором: польові командири пропонують перемир\'я в обмін на амністію.</string>
+    <string name="dilemma_truce_opt_accept">Погодитися на перемир\'я</string>
+    <string name="dilemma_truce_opt_refuse">Відмовити — жодних угод</string>
+    <string name="log_dilemma_truce_accepted">Амністію підписано. Сотні бійців у регіоні %1$s здають зброю; «яструби» називають вас м\'яким.</string>
+    <string name="log_dilemma_truce_refused">Жодних угод із повстанцями. Кабінет схвалює; пагорби регіону %1$s залишаються ворожими.</string>
+    <string name="log_dilemma_hostage_prompt">Повстанці захоплюють автобус із чиновниками в регіоні %1$s і вимагають викуп.</string>
+    <string name="dilemma_hostage_opt_storm">Штурмувати</string>
+    <string name="dilemma_hostage_opt_pay">Заплатити викуп</string>
+    <string name="log_dilemma_hostage_stormed">На світанку спецпризначенці заходять у %1$s. Заручники вільні; не всі виходять на своїх ногах.</string>
+    <string name="log_dilemma_hostage_paid">Викуп сплачено тихо. Чиновники вдома; повстанці в регіоні %1$s рахують гроші.</string>
+    <string name="log_dilemma_aid_prompt">Іноземна делегація пропонує пакет підтримки для регіону %1$s — без зайвих питань про контроль.</string>
+    <string name="dilemma_aid_opt_accept">Прийняти пакет (+250)</string>
+    <string name="dilemma_aid_opt_decline">Ввічливо відмовити</string>
+    <string name="log_dilemma_aid_accepted">До регіону %1$s прибувають ящики та кредитні лінії. А разом із ними — посередники зі знайомими прізвищами.</string>
+    <string name="log_dilemma_aid_declined">Ви відмовляєте. Преса хвалить вашу принциповість; скарбниця зітхає.</string>
+    <string name="log_dilemma_refugee_prompt">Колона біженців із зони боїв дістається регіону %1$s. Табори переповнені.</string>
+    <string name="dilemma_refugee_opt_shelter">Відкрити державні притулки</string>
+    <string name="dilemma_refugee_opt_close">Перекрити дороги</string>
+    <string name="log_dilemma_refugee_sheltered">Школи та склади в регіоні %1$s стають притулками. Це дорого — і правильно.</string>
+    <string name="log_dilemma_refugee_closed">Блокпости завертають колону від регіону %1$s. Ці кадри розлітаються далеко.</string>
+
+    <!-- Шаблони журналу: кінцівки -->
+    <string name="log_victory">Останній осередок повстанців складає зброю. Веридія вистояла — побита, але ціла. Кабінет стримано киває: республіка вціліла завдяки вам.</string>
+    <string name="log_defeat_stability">Міністерства перестають відповідати. Регіони ігнорують столицю. Республіка розпадається не з вибухом, а з неприйнятими дзвінками. Ваш конвой їде на світанку.</string>
+    <string name="log_defeat_authority">Кабінет голосує опівночі. На ранок ви — «колишній радник». Ваша перепустка більше не відчиняє урядовий квартал.</string>
+    <string name="log_defeat_insurgency">Колони повстанців за один тиждень входять у три обласні центри. Це вже не контрповстанська операція — це громадянська війна.</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    One narrative paragraph of the campaign journal: pixel-art icon + prose.
+    The icon is decorative (the text carries the meaning), so it is hidden from
+    accessibility services. Icon and text color are set per Kind in LogAdapter.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="top"
+    android:orientation="horizontal"
+    android:paddingTop="5dp"
+    android:paddingBottom="5dp">
+
+    <ImageView
+        android:id="@+id/img_log_icon"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginEnd="10dp"
+        android:importantForAccessibility="no"
+        tools:src="@drawable/px_advisor" />
+
+    <TextView
+        android:id="@+id/txt_log_entry"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:lineSpacingExtra="2sp"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        tools:text="Dawn over Verhava. You step off the government convoy as the republic's new Emergency Advisor." />
+</LinearLayout>

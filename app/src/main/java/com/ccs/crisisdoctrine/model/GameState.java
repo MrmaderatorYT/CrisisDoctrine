@@ -1,0 +1,140 @@
+package com.ccs.crisisdoctrine.model;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Immutable snapshot of the entire simulation, produced by the {@code GameEngine}
+ * after every order and every day, and published to the UI thread via {@code LiveData}.
+ *
+ * <p>Because every {@link Region}, the {@link Advisor} and the event list inside are
+ * detached copies and the collections are unmodifiable, a {@code GameState} can be
+ * read from any thread without locking. This is the cornerstone of the app's
+ * thread-safety model.</p>
+ */
+public final class GameState {
+
+    private final long day;
+    private final double treasury;
+    private final int armiesInReserve;
+    private final List<Region> regions;
+    private final Advisor advisor;
+    private final int actionPointsLeft;
+    private final GameStatus status;
+
+    /** Unanswered story dilemma; while non-null, orders and day advancement wait. */
+    private final PendingDilemma pendingDilemma;
+
+    /** Unclaimed level-up perk choice; blocks progress the same way a dilemma does. */
+    private final PendingPerkOffer pendingPerkOffer;
+
+    /** Narrative entries produced by the step that created this snapshot. */
+    private final List<LogEntry> events;
+
+    private final int nationalStabilityPercent;
+    private final int nationalSupportPercent;
+    private final int nationalCorruptionPercent;
+
+    public GameState(long day,
+                     double treasury,
+                     int armiesInReserve,
+                     List<Region> regionCopies,
+                     Advisor advisorCopy,
+                     int actionPointsLeft,
+                     GameStatus status,
+                     PendingDilemma pendingDilemma,
+                     PendingPerkOffer pendingPerkOffer,
+                     List<LogEntry> events) {
+        this.day = day;
+        this.treasury = treasury;
+        this.armiesInReserve = armiesInReserve;
+        this.regions = Collections.unmodifiableList(new ArrayList<>(regionCopies));
+        this.advisor = advisorCopy;
+        this.actionPointsLeft = actionPointsLeft;
+        this.status = status;
+        this.pendingDilemma = pendingDilemma;
+        this.pendingPerkOffer = pendingPerkOffer;
+        this.events = Collections.unmodifiableList(new ArrayList<>(events));
+
+        double stabilitySum = 0.0;
+        double supportSum = 0.0;
+        double corruptionSum = 0.0;
+        for (Region region : this.regions) {
+            stabilitySum += region.getStability();
+            supportSum += region.getPopulationSupport();
+            corruptionSum += region.getCorruption();
+        }
+        int count = Math.max(1, this.regions.size());
+        this.nationalStabilityPercent = (int) Math.round(stabilitySum / count);
+        this.nationalSupportPercent = (int) Math.round(supportSum / count);
+        this.nationalCorruptionPercent = (int) Math.round(corruptionSum / count);
+    }
+
+    public long getDay() {
+        return day;
+    }
+
+    public double getTreasury() {
+        return treasury;
+    }
+
+    public int getArmiesInReserve() {
+        return armiesInReserve;
+    }
+
+    public List<Region> getRegions() {
+        return regions;
+    }
+
+    public Advisor getAdvisor() {
+        return advisor;
+    }
+
+    public int getActionPointsLeft() {
+        return actionPointsLeft;
+    }
+
+    public GameStatus getStatus() {
+        return status;
+    }
+
+    public PendingDilemma getPendingDilemma() {
+        return pendingDilemma;
+    }
+
+    public PendingPerkOffer getPendingPerkOffer() {
+        return pendingPerkOffer;
+    }
+
+    /** True while any modal choice (dilemma or perk offer) awaits the player. */
+    public boolean hasBlockingChoice() {
+        return pendingDilemma != null || pendingPerkOffer != null;
+    }
+
+    public List<LogEntry> getEvents() {
+        return events;
+    }
+
+    /** Linear scan is fine for the handful of regions a scenario contains. */
+    public Region findRegion(String regionId) {
+        for (Region region : regions) {
+            if (region.getId().equals(regionId)) {
+                return region;
+            }
+        }
+        return null;
+    }
+
+    public int getNationalStabilityPercent() {
+        return nationalStabilityPercent;
+    }
+
+    public int getNationalSupportPercent() {
+        return nationalSupportPercent;
+    }
+
+    public int getNationalCorruptionPercent() {
+        return nationalCorruptionPercent;
+    }
+}

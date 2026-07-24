@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Text-RPG screen, top to bottom:
+      1. Status strip: day, treasury, national stability, advisor stats, level,
+         orders left, sound toggle.
+      2. Region dashboard: horizontal strip of pixel-art region cards; tapping a card
+         opens the order panel for that region.
+      3. Campaign journal: RecyclerView of narrative LogEntry items, auto-scrolled.
+      4. Choice panel: MaterialButtons injected by MainActivity (MAIN / PICK_ORDER /
+         GAME_OVER, plus modal dilemma and perk-offer panels).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".MainActivity">
+
+    <!-- 1. Status strip -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/metrics_bar_background"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/metrics_bar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/cd_metrics_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/txt_day"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/white"
+                android:textStyle="bold"
+                tools:text="Day 12" />
+
+            <TextView
+                android:id="@+id/txt_treasury"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:textColor="@color/white"
+                tools:text="Treasury: 1240" />
+
+            <TextView
+                android:id="@+id/txt_national_stability"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:textColor="@color/white"
+                tools:text="Stability: 54%" />
+
+            <TextView
+                android:id="@+id/txt_authority"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:textColor="@color/white"
+                tools:text="Authority: 52" />
+
+            <TextView
+                android:id="@+id/txt_trust"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:textColor="@color/white"
+                tools:text="Trust: 47" />
+
+            <TextView
+                android:id="@+id/txt_resolve"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:textColor="@color/white"
+                tools:text="Resolve: 61" />
+
+            <TextView
+                android:id="@+id/txt_orders"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:textColor="@color/white"
+                android:textStyle="bold"
+                tools:text="Orders: 2" />
+
+            <TextView
+                android:id="@+id/txt_level"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:textColor="@color/region_selected_gold"
+                android:textStyle="bold"
+                tools:text="Lvl 2" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_sound"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@string/cd_sound_toggle"
+                android:minWidth="0dp"
+                android:textColor="@color/white"
+                tools:text="♪ on" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- 2. Region dashboard -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recycler_region_cards"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="2dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="2dp"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        tools:itemCount="6"
+        tools:listitem="@layout/item_region_card" />
+
+    <!-- 3. Campaign journal -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recycler_journal"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:contentDescription="@string/cd_journal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        tools:itemCount="8"
+        tools:listitem="@layout/item_log_entry" />
+
+    <!-- 4. Choice panel -->
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="10dp"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="6dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/cd_choices"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView
+                android:id="@+id/txt_choices_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:visibility="gone"
+                tools:text="Order for: Azar Highlands"
+                tools:visibility="visible" />
+
+            <LinearLayout
+                android:id="@+id/choices_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>
