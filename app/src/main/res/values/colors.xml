@@ -1,15 +1,118 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    The palette is not invented here: every value is sampled from the shipped pixel art (see
+    tools/palette.py, which recovered it). The UI and the sprites therefore share one set of
+    colours, so a gold badge in a layout is the same gold as a gold pixel in an icon.
+
+    Gold (#F2C14E) is the signature accent and is deliberately scarce: it marks authority,
+    selection and progression. Spending it on ordinary chrome devalues the one colour that is
+    supposed to mean "this matters".
+
+    Prefer the theme attributes (?attr/colorPrimary, ?attr/colorSurface, ...) in layouts; reach
+    for a raw pal_* name only when a colour genuinely has no semantic role.
+-->
 <resources>
+
+    <!-- ============================================================
+         Raw palette — shared with the pixel art
+         ============================================================ -->
+
+    <!-- Ink and shadow -->
+    <color name="pal_ink">#FF1F1D1B</color>
+    <color name="pal_iron">#FF3A3A38</color>
+    <color name="pal_night">#FF20263B</color>
+    <color name="pal_umber_deep">#FF241B12</color>
+    <color name="pal_umber">#FF322820</color>
+
+    <!-- Stone, metal, uniform -->
+    <color name="pal_slate">#FF4A545F</color>
+    <color name="pal_slate_light">#FF6E7B8A</color>
+    <color name="pal_steel">#FF9AA0A6</color>
+    <color name="pal_stone_dark">#FF5F5B54</color>
+    <color name="pal_stone">#FF6B6660</color>
+    <color name="pal_stone_light">#FF8A857D</color>
+
+    <!-- Paper, bone, sand -->
+    <color name="pal_bone">#FFF2F0E8</color>
+    <color name="pal_parchment">#FFE8DAB0</color>
+    <color name="pal_parchment_shadow">#FFD9C8A0</color>
+    <color name="pal_sand">#FFC0A878</color>
+    <color name="pal_khaki">#FF8A7A50</color>
+
+    <!-- The signature accent -->
+    <color name="pal_gold">#FFF2C14E</color>
+    <color name="pal_gold_dark">#FFC98F2A</color>
+
+    <!-- Alarm -->
+    <color name="pal_ember">#FFE67E22</color>
+    <color name="pal_blood">#FFC0392B</color>
+    <color name="pal_crisis">#FFD9435F</color>
+
+    <!-- Land -->
+    <color name="pal_moss">#FF6B8E4E</color>
+    <color name="pal_olive">#FF4F6B3A</color>
+    <color name="pal_olive_dark">#FF43663A</color>
+    <color name="pal_forest">#FF2E5B33</color>
+
+    <!-- Water and sky -->
+    <color name="pal_sky">#FF9DBFD4</color>
+    <color name="pal_sky_light">#FFA8C8DA</color>
+    <color name="pal_steel_blue">#FF5B7FA6</color>
+    <color name="pal_steel_blue_dark">#FF4E7A96</color>
+    <color name="pal_ice">#FFE8EEF2</color>
+
+    <!-- ============================================================
+         Surfaces. The dark ministry interior is the default in both
+         themes: this is a grim political crisis, and the journal is
+         read for long stretches, so a bright sheet would fatigue.
+         ============================================================ -->
+
+    <color name="surface_base">#FF14181C</color>
+    <color name="surface_raised">#FF1C2126</color>
+    <color name="surface_high">#FF252B31</color>
+    <color name="surface_scrim">#CC0E1114</color>
+    <color name="outline_subtle">#FF343B42</color>
+    <color name="outline_strong">#FF4A545F</color>
+
+    <color name="text_primary">#FFEDEAE2</color>
+    <color name="text_secondary">#FFA7ADB4</color>
+    <color name="text_disabled">#FF5F666D</color>
+
+    <!-- ============================================================
+         Metric semantics — one colour per axis the player manages, so
+         a bar, a number and a journal line about the same axis agree.
+         ============================================================ -->
+
+    <color name="metric_stability">#FF8FB86A</color>
+    <color name="metric_insurgency">#FFE05A4C</color>
+    <color name="metric_infrastructure">#FF7FA8CF</color>
+    <color name="metric_corruption">#FFB9A468</color>
+    <color name="metric_support">#FFE8DAB0</color>
+    <color name="metric_treasury">#FFF2C14E</color>
+
+    <color name="stat_authority">#FFF2C14E</color>
+    <color name="stat_trust">#FF9DBFD4</color>
+    <color name="stat_resolve">#FFE67E22</color>
+
+    <!-- Track behind any metric bar: dark enough that a near-zero bar still reads as
+         "almost nothing" instead of vanishing into the card. -->
+    <color name="metric_track">#FF2C3238</color>
+
+    <!-- ============================================================
+         Journal entry accents. Names are unchanged because LogAdapter
+         binds to them by id; the values are lifted out of the muddy
+         Material defaults onto the art palette, and brightened enough
+         to clear 4.5:1 against surface_raised.
+         ============================================================ -->
+
+    <color name="log_negative">#FFE05A4C</color>
+    <color name="log_positive">#FF8FB86A</color>
+    <color name="log_order">#FF7FA8CF</color>
+    <color name="log_dilemma">#FFF2C14E</color>
+    <color name="region_selected_gold">#FFF2C14E</color>
+
+    <!-- Still referenced by activity_main.xml until the shell replaces it. -->
     <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
-
-    <!-- Overlays -->
-    <color name="metrics_bar_background">#E6141E24</color>
-
-    <!-- Journal entry accents -->
-    <color name="log_negative">#FFC62828</color>
-    <color name="log_positive">#FF2E7D32</color>
-    <color name="log_order">#FF1565C0</color>
-    <color name="log_dilemma">#FFB07D1F</color>
-    <color name="region_selected_gold">#FFF5D76E</color>
+    <color name="white">#FFEDEAE2</color>
+    <color name="metrics_bar_background">#FF1C2126</color>
 </resources>

@@ -1,8 +1,74 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.CrisisDoctrine" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Crisis Doctrine is dark in both system themes, so this theme descends from Material3.Dark and
+    there is no values-night override. That is a product decision, not an omission: the game is a
+    grim wartime ministry, the campaign journal is read in long sittings, and a bright sheet fights
+    both. Committing to one scheme also removes a class of "unreadable in light mode" bugs that
+    nobody notices until a user reports one.
+
+    Colour roles map onto the recovered art palette (see colors.xml):
+      primary   gold        authority, selection, progression — the scarce accent
+      secondary sky blue    trust, infrastructure, information
+      tertiary  moss        stability, growth, good news
+      error     crisis red  setbacks, danger, defeat
+-->
+<resources>
+
+    <style name="Base.Theme.CrisisDoctrine" parent="Theme.Material3.Dark.NoActionBar">
+
+        <!-- Primary: gold. On-primary is ink, because gold is a light fill. -->
+        <item name="colorPrimary">@color/pal_gold</item>
+        <item name="colorOnPrimary">@color/pal_ink</item>
+        <item name="colorPrimaryContainer">@color/pal_gold_dark</item>
+        <item name="colorOnPrimaryContainer">@color/pal_ink</item>
+
+        <!-- Secondary: sky blue. -->
+        <item name="colorSecondary">@color/pal_sky</item>
+        <item name="colorOnSecondary">@color/pal_ink</item>
+        <item name="colorSecondaryContainer">@color/pal_steel_blue_dark</item>
+        <item name="colorOnSecondaryContainer">@color/pal_ice</item>
+
+        <!-- Tertiary: moss. -->
+        <item name="colorTertiary">@color/pal_moss</item>
+        <item name="colorOnTertiary">@color/pal_ink</item>
+        <item name="colorTertiaryContainer">@color/pal_olive_dark</item>
+        <item name="colorOnTertiaryContainer">@color/pal_bone</item>
+
+        <!-- Error: the same red the journal uses for setbacks. -->
+        <item name="colorError">@color/log_negative</item>
+        <item name="colorOnError">@color/pal_ink</item>
+        <item name="colorErrorContainer">@color/pal_blood</item>
+        <item name="colorOnErrorContainer">@color/pal_bone</item>
+
+        <!-- Surfaces. -->
+        <item name="android:colorBackground">@color/surface_base</item>
+        <item name="colorOnBackground">@color/text_primary</item>
+        <item name="colorSurface">@color/surface_raised</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">@color/surface_high</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/outline_strong</item>
+        <item name="colorOutlineVariant">@color/outline_subtle</item>
+        <item name="android:windowBackground">@color/surface_base</item>
+
+        <!-- Edge-to-edge: MainActivity applies system-bar insets itself, so the bars stay
+             transparent and the campaign surface runs behind them. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+
+        <!-- Typography. -->
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.CD.Headline</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.CD.Title</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.CD.Subtitle</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.CD.Dispatch</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.CD.Body</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.CD.Label</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.CD.Label</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.CD.Metric</item>
+
+        <!-- Widget defaults. -->
+        <item name="materialCardViewStyle">@style/Widget.CD.Card</item>
     </style>
 
     <style name="Theme.CrisisDoctrine" parent="Base.Theme.CrisisDoctrine" />

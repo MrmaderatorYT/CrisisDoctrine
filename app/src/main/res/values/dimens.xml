@@ -1,4 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Spacing and size tokens. The project previously had exactly one dimen, which is why every
+    layout hardcoded its own 6dp/8dp/10dp/12dp/14dp/16dp and nothing lined up with anything.
+
+    Spacing is a 4dp scale. Use the tokens, not literals: consistent rhythm is most of what
+    separates a designed screen from an assembled one.
+-->
 <resources>
-    <dimen name="choice_button_spacing">4dp</dimen>
+
+    <!-- Spacing scale -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">12dp</dimen>
+    <dimen name="space_lg">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+    <dimen name="space_xxl">32dp</dimen>
+
+    <!-- Corner radii -->
+    <dimen name="radius_sm">6dp</dimen>
+    <dimen name="radius_md">10dp</dimen>
+    <dimen name="radius_lg">16dp</dimen>
+
+    <!-- Strokes and dividers -->
+    <dimen name="stroke_hairline">1dp</dimen>
+    <dimen name="stroke_emphasis">2dp</dimen>
+
+    <!-- Metric bars. 5dp reads clearly without turning a card into a chart. -->
+    <dimen name="metric_bar_height">5dp</dimen>
+    <dimen name="metric_bar_radius">3dp</dimen>
+
+    <!-- Journal -->
+    <dimen name="journal_icon_size">28dp</dimen>
+    <dimen name="journal_entry_gap">10dp</dimen>
+    <dimen name="journal_portrait_size">40dp</dimen>
+
+    <!-- Region cards. Wider than the old 112dp because a card now carries a name, two bars and
+         badges; at 112dp the names ellipsized almost immediately. -->
+    <dimen name="region_card_width">136dp</dimen>
+    <dimen name="region_card_art_height">72dp</dimen>
+    <dimen name="region_badge_size">20dp</dimen>
+
+    <!-- Choice options. 48dp is the minimum comfortable touch target, and these are the buttons
+         that decide a campaign. -->
+    <dimen name="choice_min_height">56dp</dimen>
+    <dimen name="choice_icon_size">24dp</dimen>
+    <dimen name="choice_button_spacing">6dp</dimen>
+
+    <!-- HUD -->
+    <dimen name="hud_stat_min_width">62dp</dimen>
 </resources>
