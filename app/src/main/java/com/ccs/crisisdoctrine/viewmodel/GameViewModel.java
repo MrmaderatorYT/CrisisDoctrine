@@ -21,12 +21,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -54,6 +56,9 @@ public class GameViewModel extends AndroidViewModel {
     private static final String JOURNAL_FILE = "journal.save";
     private static final int JOURNAL_PERSIST_LIMIT = 300;
 
+    /** ASCII unit separator: cannot appear in prose or in a resource key, so needs no escaping. */
+    private static final String ARG_SEPARATOR = "\u001F";
+
     private GameEngine engine;
 
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor(runnable -> {
@@ -72,12 +77,18 @@ public class GameViewModel extends AndroidViewModel {
 
     private final List<LogEntry> journalEntries = new ArrayList<>();
 
+    /** Newest encoded campaign awaiting a write; see {@link #persistWorld}. */
+    private final AtomicReference<String> pendingSave = new AtomicReference<>();
+
     private String orderRegionId;
     private AdvisorArchetype pendingArchetype;
 
     public GameViewModel(@NonNull Application application) {
         super(application);
-        saveAvailable.setValue(saveFile().exists());
+        // Seeded off the main thread: the setup panel renders correctly with no save, and the
+        // "Continue campaign" button appears as soon as the check comes back.
+        saveAvailable.setValue(false);
+        ioExecutor.execute(() -> saveAvailable.postValue(saveFile().exists()));
     }
 
     public LiveData<GameState> getGameState() {
@@ -169,8 +180,13 @@ public class GameViewModel extends AndroidViewModel {
                 engine.startRestored();
                 choicePanel.postValue(ChoicePanel.MAIN);
             } catch (IOException | RuntimeException e) {
-                LOG.log(Level.WARNING, "Failed to restore campaign; starting setup", e);
-                deleteSaves();
+                // Never delete the player's campaign because we failed to read it. A partial
+                // write, a schema we mishandled, or a bug in the codec are all recoverable from
+                // a file that still exists; they are not recoverable from one we erased. The
+                // save is moved aside so a later version can salvage it and so the next start
+                // does not loop on the same unreadable file.
+                LOG.log(Level.WARNING, "Failed to restore campaign; preserving save", e);
+                quarantineSaves();
                 saveAvailable.postValue(false);
                 choicePanel.postValue(ChoicePanel.SETUP_HOME);
             }
@@ -311,20 +327,71 @@ public class GameViewModel extends AndroidViewModel {
         return new File(getApplication().getFilesDir(), JOURNAL_FILE);
     }
 
-    /** Save-sink callback; arrives on the simulation thread after every snapshot. */
+    /**
+     * Save-sink callback; arrives on the simulation thread after every snapshot.
+     *
+     * <p>Snapshots are published per <em>order</em>, not per day, so a player spending three
+     * action points triggers three full campaign encodes and three whole-file writes. Only the
+     * newest matters: it is parked here and a single flush is queued, which writes whatever is
+     * latest by the time it runs. A burst therefore costs one write, and no state is dropped
+     * because the flush always takes the most recent value.</p>
+     */
     private void persistWorld(String encodedCampaign) {
+        if (pendingSave.getAndSet(encodedCampaign) != null) {
+            return; // A flush is already queued and will pick this up.
+        }
         ioExecutor.execute(() -> {
-            try {
-                Files.write(saveFile().toPath(),
-                        encodedCampaign.getBytes(StandardCharsets.UTF_8));
+            String data = pendingSave.getAndSet(null);
+            if (data == null) {
+                return;
+            }
+            if (writeAtomically(saveFile(), data)) {
                 saveAvailable.postValue(true);
-            } catch (IOException e) {
-                LOG.log(Level.WARNING, "Autosave failed", e);
             }
         });
     }
 
-    /** Journal lines are `KIND|day|arg1,arg2` — args are controlled tokens, no escaping. */
+    /**
+     * Writes through a temporary file and renames it into place.
+     *
+     * <p>Writing directly means a process death mid-write leaves a truncated campaign — the
+     * exact failure the restore path has to quarantine. A rename is atomic, so the save on disk
+     * is always either the previous complete one or the new complete one.</p>
+     */
+    private boolean writeAtomically(File target, String contents) {
+        File temp = new File(target.getParentFile(), target.getName() + ".tmp");
+        try {
+            Files.write(temp.toPath(), contents.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            LOG.log(Level.WARNING, "Could not stage " + target.getName(), e);
+            return false;
+        }
+        try {
+            Files.move(temp.toPath(), target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            return true;
+        } catch (IOException | UnsupportedOperationException e) {
+            // ATOMIC_MOVE is not guaranteed on every filesystem; a plain replace still beats
+            // writing the target in place, because the staged file is already complete.
+            try {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                return true;
+            } catch (IOException fallback) {
+                LOG.log(Level.WARNING, "Could not commit " + target.getName(), fallback);
+                return false;
+            }
+        }
+    }
+
+    /**
+     * Journal lines are {@code KIND|day|arg1<US>arg2}, where {@code <US>} is the ASCII unit
+     * separator.
+     *
+     * <p>Args used to be joined with a comma, which was safe only while every arg was a region
+     * key or a number. Generated prose is neither: one comma in a sentence split it into two
+     * args, and the entry came back from disk with the wrong shape for its template. A control
+     * character cannot occur in prose or in a key, so it needs no escaping.</p>
+     */
     private void persistJournal(List<LogEntry> entries) {
         List<LogEntry> tail = entries.size() > JOURNAL_PERSIST_LIMIT
                 ? new ArrayList<>(entries.subList(entries.size() - JOURNAL_PERSIST_LIMIT, entries.size()))
@@ -333,14 +400,9 @@ public class GameViewModel extends AndroidViewModel {
             StringBuilder out = new StringBuilder(tail.size() * 32);
             for (LogEntry entry : tail) {
                 out.append(entry.getKind().name()).append('|').append(entry.getDay()).append('|')
-                        .append(String.join(",", entry.getArgs())).append('\n');
+                        .append(String.join(ARG_SEPARATOR, entry.getArgs())).append('\n');
             }
-            try {
-                Files.write(journalFile().toPath(),
-                        out.toString().getBytes(StandardCharsets.UTF_8));
-            } catch (IOException e) {
-                LOG.log(Level.WARNING, "Journal save failed", e);
-            }
+            writeAtomically(journalFile(), out.toString());
         });
     }
 
@@ -356,7 +418,11 @@ public class GameViewModel extends AndroidViewModel {
                 continue;
             }
             try {
-                String[] args = parts[2].isEmpty() ? new String[0] : parts[2].split(",");
+                // Journals written before the separator changed used a comma; fall back to it so
+                // an in-progress campaign keeps its history instead of opening on a blank page.
+                String separator = parts[2].contains(ARG_SEPARATOR) ? ARG_SEPARATOR : ",";
+                String[] args = parts[2].isEmpty()
+                        ? new String[0] : parts[2].split(separator, -1);
                 entries.add(new LogEntry(LogEntry.Kind.valueOf(parts[0]),
                         Long.parseLong(parts[1]), args));
             } catch (RuntimeException e) {
@@ -364,6 +430,29 @@ public class GameViewModel extends AndroidViewModel {
             }
         }
         return entries;
+    }
+
+    /**
+     * Moves an unreadable campaign aside instead of destroying it: {@code campaign.save} becomes
+     * {@code campaign.save.corrupt}. Only one generation is kept — the point is to make the
+     * failure diagnosable, not to accumulate rubble in the user's data directory.
+     */
+    private void quarantineSaves() {
+        quarantine(saveFile());
+        quarantine(journalFile());
+    }
+
+    private void quarantine(File file) {
+        if (!file.exists()) {
+            return;
+        }
+        File quarantined = new File(file.getParentFile(), file.getName() + ".corrupt");
+        if (quarantined.exists() && !quarantined.delete()) {
+            LOG.warning("Could not clear previous quarantine for " + file.getName());
+        }
+        if (!file.renameTo(quarantined)) {
+            LOG.warning("Could not quarantine " + file.getName());
+        }
     }
 
     private void deleteSaves() {

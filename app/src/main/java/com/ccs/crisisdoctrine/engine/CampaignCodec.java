@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -28,21 +29,46 @@ import java.util.Map;
  * trivially, stays human-readable in a bug report, and needs zero dependencies (the
  * codec runs on the plain JVM, like the rest of the engine).</p>
  *
- * <p>Geometry-free by design: region lines carry only mutable state; on restore the
- * canonical world (ids, names, adjacency) is rebuilt by {@code WorldFactory} and the
- * saved metrics are applied over it. A version header guards against stale saves.</p>
+ * <h2>Compound records are named, not positional</h2>
+ *
+ * <p>Format 1 wrote compound records as bare pipe-separated fields and read them back by
+ * index ({@code p[7]} was the budget). That makes every schema change a campaign-destroying
+ * event: appending a field is fine, but reordering one silently smears the wrong numbers
+ * across the world, and there is no way to tell an old record from a new one. Format 2 names
+ * every subfield ({@code region=id=verhava|stab=78.0|...}), so fields can be added, reordered
+ * or dropped and an unknown one is simply ignored. {@link #parseRecord} accepts both shapes,
+ * which is what lets a format-1 save load rather than being thrown away.</p>
+ *
+ * <h2>Versioning is forward-only</h2>
+ *
+ * <p>Format 1 demanded exact equality with the current version, so shipping any schema change
+ * deleted every in-progress campaign. Now only a save from the <em>future</em> is refused —
+ * anything at or below {@link #FORMAT_VERSION} is migrated on read.</p>
+ *
+ * <h2>Geometry</h2>
+ *
+ * <p>Region lines still carry only mutable state; on restore the canonical world (ids, names,
+ * adjacency) is rebuilt by {@code WorldFactory} and the saved metrics are applied over it. The
+ * campaign's RNG seed <em>is</em> persisted, which is the handle a generated world will be
+ * rebuilt from once worlds stop being hardcoded.</p>
  */
 final class CampaignCodec {
 
-    private static final int FORMAT_VERSION = 1;
+    /** Bump when the schema changes; older saves are migrated, never rejected. */
+    private static final int FORMAT_VERSION = 2;
+
     private static final String NONE = "-";
 
     private CampaignCodec() {
         // Static utility class.
     }
 
-    /** Mutable holder for a decoded campaign; consumed by {@code GameEngine.fromSave}. */
-    static final class RestoredCampaign {
+    /**
+     * The wire model, used in both directions: {@link #encode} reads one, {@link #decode}
+     * produces one. Adding campaign state is then one field here plus one line in each method,
+     * rather than another parameter on an already 17-argument call.
+     */
+    static final class CampaignSave {
         long day;
         double treasury;
         int armiesInReserve;
@@ -56,45 +82,52 @@ final class CampaignCodec {
         AdvisorArchetype archetype;
         Difficulty difficulty = Difficulty.ADVISOR;
         Advisor advisor;
+
+        /** Absent in format 1, so a restored campaign must tolerate not having one. */
+        boolean hasSeed;
+        long randomSeed;
+        long rngDraws;
+
         DilemmaType pendingDilemmaType;
         String pendingDilemmaRegionId;
         PendingPerkOffer pendingPerkOffer;
         final List<GameEngine.DelayedEvent> delayedEvents = new ArrayList<>();
-        final Map<String, String[]> regionStates = new HashMap<>();
+
+        /** Region id → decoded subfields. Insertion-ordered so restores are reproducible. */
+        final Map<String, Map<String, String>> regionStates = new LinkedHashMap<>();
     }
 
     // ------------------------------------------------------------------
     // Encoding
     // ------------------------------------------------------------------
 
-    static String encode(long day, double treasury, int armiesInReserve, int nextArmyOrdinal,
-                         int actionPointsLeft, GameStatus status, boolean attritionActive,
-                         long lastDilemmaDay, boolean deployQuoteTold, boolean treasuryQuoteTold,
-                         AdvisorArchetype archetype, Difficulty difficulty, Advisor advisor,
-                         Collection<Region> regions, PendingDilemma pendingDilemma,
-                         PendingPerkOffer pendingPerkOffer,
-                         List<GameEngine.DelayedEvent> delayedEvents) {
-        StringBuilder out = new StringBuilder(1024);
+    static String encode(CampaignSave save, Collection<Region> regions) {
+        StringBuilder out = new StringBuilder(2048);
         out.append("version=").append(FORMAT_VERSION).append('\n');
-        out.append("day=").append(day).append('\n');
-        out.append("treasury=").append(treasury).append('\n');
-        out.append("reserve=").append(armiesInReserve).append('\n');
-        out.append("nextArmy=").append(nextArmyOrdinal).append('\n');
-        out.append("apLeft=").append(actionPointsLeft).append('\n');
-        out.append("status=").append(status.name()).append('\n');
-        out.append("attrition=").append(attritionActive).append('\n');
-        out.append("lastDilemmaDay=").append(lastDilemmaDay).append('\n');
-        out.append("deployQuote=").append(deployQuoteTold).append('\n');
-        out.append("treasuryQuote=").append(treasuryQuoteTold).append('\n');
-        out.append("archetype=").append(archetype == null ? NONE : archetype.name()).append('\n');
-        out.append("difficulty=").append(difficulty.name()).append('\n');
+        out.append("day=").append(save.day).append('\n');
+        out.append("treasury=").append(save.treasury).append('\n');
+        out.append("reserve=").append(save.armiesInReserve).append('\n');
+        out.append("nextArmy=").append(save.nextArmyOrdinal).append('\n');
+        out.append("apLeft=").append(save.actionPointsLeft).append('\n');
+        out.append("status=").append(save.status.name()).append('\n');
+        out.append("attrition=").append(save.attritionActive).append('\n');
+        out.append("lastDilemmaDay=").append(save.lastDilemmaDay).append('\n');
+        out.append("deployQuote=").append(save.deployQuoteTold).append('\n');
+        out.append("treasuryQuote=").append(save.treasuryQuoteTold).append('\n');
+        out.append("archetype=")
+                .append(save.archetype == null ? NONE : save.archetype.name()).append('\n');
+        out.append("difficulty=").append(save.difficulty.name()).append('\n');
+        out.append("seed=").append(save.randomSeed).append('\n');
+        out.append("rngDraws=").append(save.rngDraws).append('\n');
 
+        Advisor advisor = save.advisor;
         out.append("advisor=")
-                .append(advisor.getAuthority()).append('|')
-                .append(advisor.getTrust()).append('|')
-                .append(advisor.getResolve()).append('|')
-                .append(advisor.getExperience()).append('|')
-                .append(advisor.getPendingPerkPoints()).append('\n');
+                .append("auth=").append(advisor.getAuthority()).append('|')
+                .append("trust=").append(advisor.getTrust()).append('|')
+                .append("resolve=").append(advisor.getResolve()).append('|')
+                .append("xp=").append(advisor.getExperience()).append('|')
+                .append("perkPoints=").append(advisor.getPendingPerkPoints()).append('\n');
+
         StringBuilder perks = new StringBuilder();
         for (Perk perk : advisor.getPerks()) {
             if (perks.length() > 0) {
@@ -105,49 +138,50 @@ final class CampaignCodec {
         out.append("perks=").append(perks.length() == 0 ? NONE : perks).append('\n');
 
         out.append("pendingDilemma=");
-        if (pendingDilemma == null) {
+        if (save.pendingDilemmaType == null) {
             out.append(NONE);
         } else {
-            out.append(pendingDilemma.getType().name()).append('|')
-                    .append(pendingDilemma.getRegionId());
+            out.append("type=").append(save.pendingDilemmaType.name()).append('|')
+                    .append("region=").append(save.pendingDilemmaRegionId);
         }
         out.append('\n');
 
         out.append("pendingPerk=");
-        if (pendingPerkOffer == null) {
+        if (save.pendingPerkOffer == null) {
             out.append(NONE);
         } else {
-            out.append(pendingPerkOffer.getOption(0).name()).append('|')
-                    .append(pendingPerkOffer.getOption(1).name()).append('|')
-                    .append(pendingPerkOffer.getLevel());
+            out.append("a=").append(save.pendingPerkOffer.getOption(0).name()).append('|')
+                    .append("b=").append(save.pendingPerkOffer.getOption(1).name()).append('|')
+                    .append("level=").append(save.pendingPerkOffer.getLevel());
         }
         out.append('\n');
 
         StringBuilder delayed = new StringBuilder();
-        for (GameEngine.DelayedEvent event : delayedEvents) {
+        for (GameEngine.DelayedEvent event : save.delayedEvents) {
             if (delayed.length() > 0) {
                 delayed.append(';');
             }
-            delayed.append(event.getKind().name()).append('|')
-                    .append(event.getRegionId()).append('|')
-                    .append(event.getDueDay());
+            delayed.append("kind=").append(event.getKind().name()).append('|')
+                    .append("region=").append(event.getRegionId()).append('|')
+                    .append("due=").append(event.getDueDay());
         }
         out.append("delayed=").append(delayed.length() == 0 ? NONE : delayed).append('\n');
 
         for (Region region : regions) {
             Army garrison = region.getGarrison();
             InsurgentCell cell = region.getInsurgentCell();
-            out.append("region=").append(region.getId()).append('|')
-                    .append(region.getStability()).append('|')
-                    .append(region.getInsurgentPresence()).append('|')
-                    .append(region.getInfrastructure()).append('|')
-                    .append(region.getCorruption()).append('|')
-                    .append(region.getPopulationSupport()).append('|')
-                    .append(region.getResourceOutput()).append('|')
-                    .append(region.getBudgetPerTick()).append('|')
-                    .append(cell.getFighters()).append('|')
-                    .append(cell.getFunding()).append('|')
-                    .append(garrison == null
+            out.append("region=")
+                    .append("id=").append(region.getId()).append('|')
+                    .append("stab=").append(region.getStability()).append('|')
+                    .append("pres=").append(region.getInsurgentPresence()).append('|')
+                    .append("infra=").append(region.getInfrastructure()).append('|')
+                    .append("corr=").append(region.getCorruption()).append('|')
+                    .append("supp=").append(region.getPopulationSupport()).append('|')
+                    .append("res=").append(region.getResourceOutput()).append('|')
+                    .append("budget=").append(region.getBudgetPerTick()).append('|')
+                    .append("fighters=").append(cell.getFighters()).append('|')
+                    .append("funding=").append(cell.getFunding()).append('|')
+                    .append("army=").append(garrison == null
                             ? NONE : garrison.getUnitCount() + ":" + garrison.getExperience())
                     .append('\n');
         }
@@ -158,10 +192,18 @@ final class CampaignCodec {
     // Decoding
     // ------------------------------------------------------------------
 
-    static RestoredCampaign decode(String data) {
-        RestoredCampaign restored = new RestoredCampaign();
-        double[] advisorStats = null;
+    static CampaignSave decode(String data) {
+        CampaignSave save = new CampaignSave();
         EnumSet<Perk> perks = EnumSet.noneOf(Perk.class);
+        Map<String, String> advisorFields = null;
+
+        // Version drives how compound records are read, and the key order in the file is not
+        // something a reader should have to trust, so resolve it before the main pass.
+        int version = readVersion(data);
+        if (version > FORMAT_VERSION) {
+            throw new IllegalArgumentException(
+                    "Save was written by a newer version of the game: " + version);
+        }
 
         for (String line : data.split("\n")) {
             int eq = line.indexOf('=');
@@ -172,54 +214,54 @@ final class CampaignCodec {
             String value = line.substring(eq + 1).trim();
             switch (key) {
                 case "version":
-                    if (Integer.parseInt(value) != FORMAT_VERSION) {
-                        throw new IllegalArgumentException("Unsupported save version: " + value);
-                    }
-                    break;
+                    break; // Already handled.
                 case "day":
-                    restored.day = Long.parseLong(value);
+                    save.day = Long.parseLong(value);
                     break;
                 case "treasury":
-                    restored.treasury = Double.parseDouble(value);
+                    save.treasury = Double.parseDouble(value);
                     break;
                 case "reserve":
-                    restored.armiesInReserve = Integer.parseInt(value);
+                    save.armiesInReserve = Integer.parseInt(value);
                     break;
                 case "nextArmy":
-                    restored.nextArmyOrdinal = Integer.parseInt(value);
+                    save.nextArmyOrdinal = Integer.parseInt(value);
                     break;
                 case "apLeft":
-                    restored.actionPointsLeft = Integer.parseInt(value);
+                    save.actionPointsLeft = Integer.parseInt(value);
                     break;
                 case "status":
-                    restored.status = GameStatus.valueOf(value);
+                    save.status = GameStatus.valueOf(value);
                     break;
                 case "attrition":
-                    restored.attritionActive = Boolean.parseBoolean(value);
+                    save.attritionActive = Boolean.parseBoolean(value);
                     break;
                 case "lastDilemmaDay":
-                    restored.lastDilemmaDay = Long.parseLong(value);
+                    save.lastDilemmaDay = Long.parseLong(value);
                     break;
                 case "deployQuote":
-                    restored.deployQuoteTold = Boolean.parseBoolean(value);
+                    save.deployQuoteTold = Boolean.parseBoolean(value);
                     break;
                 case "treasuryQuote":
-                    restored.treasuryQuoteTold = Boolean.parseBoolean(value);
+                    save.treasuryQuoteTold = Boolean.parseBoolean(value);
                     break;
                 case "archetype":
-                    restored.archetype = NONE.equals(value) ? null : AdvisorArchetype.valueOf(value);
+                    save.archetype = NONE.equals(value) ? null : AdvisorArchetype.valueOf(value);
                     break;
                 case "difficulty":
-                    restored.difficulty = Difficulty.valueOf(value);
+                    save.difficulty = Difficulty.valueOf(value);
                     break;
-                case "advisor": {
-                    String[] parts = value.split("\\|");
-                    advisorStats = new double[] {
-                            Double.parseDouble(parts[0]), Double.parseDouble(parts[1]),
-                            Double.parseDouble(parts[2]), Double.parseDouble(parts[3]),
-                            Double.parseDouble(parts[4])};
+                case "seed":
+                    save.randomSeed = Long.parseLong(value);
+                    save.hasSeed = true;
                     break;
-                }
+                case "rngDraws":
+                    save.rngDraws = Long.parseLong(value);
+                    break;
+                case "advisor":
+                    advisorFields = parseRecord(
+                            value, "auth", "trust", "resolve", "xp", "perkPoints");
+                    break;
                 case "perks":
                     if (!NONE.equals(value)) {
                         for (String name : value.split(",")) {
@@ -229,32 +271,35 @@ final class CampaignCodec {
                     break;
                 case "pendingDilemma":
                     if (!NONE.equals(value)) {
-                        String[] parts = value.split("\\|");
-                        restored.pendingDilemmaType = DilemmaType.valueOf(parts[0]);
-                        restored.pendingDilemmaRegionId = parts[1];
+                        Map<String, String> f = parseRecord(value, "type", "region");
+                        save.pendingDilemmaType = DilemmaType.valueOf(f.get("type"));
+                        save.pendingDilemmaRegionId = f.get("region");
                     }
                     break;
                 case "pendingPerk":
                     if (!NONE.equals(value)) {
-                        String[] parts = value.split("\\|");
-                        restored.pendingPerkOffer = new PendingPerkOffer(
-                                Perk.valueOf(parts[0]), Perk.valueOf(parts[1]),
-                                Integer.parseInt(parts[2]));
+                        Map<String, String> f = parseRecord(value, "a", "b", "level");
+                        save.pendingPerkOffer = new PendingPerkOffer(
+                                Perk.valueOf(f.get("a")), Perk.valueOf(f.get("b")),
+                                Integer.parseInt(f.get("level")));
                     }
                     break;
                 case "delayed":
                     if (!NONE.equals(value)) {
                         for (String token : value.split(";")) {
-                            String[] parts = token.split("\\|");
-                            restored.delayedEvents.add(new GameEngine.DelayedEvent(
-                                    Long.parseLong(parts[2]),
-                                    LogEntry.Kind.valueOf(parts[0]), parts[1]));
+                            Map<String, String> f = parseRecord(token, "kind", "region", "due");
+                            save.delayedEvents.add(new GameEngine.DelayedEvent(
+                                    Long.parseLong(f.get("due")),
+                                    LogEntry.Kind.valueOf(f.get("kind")), f.get("region")));
                         }
                     }
                     break;
                 case "region": {
-                    String[] parts = value.split("\\|");
-                    restored.regionStates.put(parts[0], parts);
+                    Map<String, String> f = parseRecord(value, REGION_FIELDS);
+                    String id = f.get("id");
+                    if (id != null) {
+                        save.regionStates.put(id, f);
+                    }
                     break;
                 }
                 default:
@@ -262,39 +307,115 @@ final class CampaignCodec {
             }
         }
 
-        if (advisorStats == null) {
+        if (advisorFields == null) {
             throw new IllegalArgumentException("Save is missing advisor data");
         }
-        restored.advisor = new Advisor(advisorStats[0], advisorStats[1], advisorStats[2],
-                (int) advisorStats[3], perks, (int) advisorStats[4]);
-        return restored;
+        save.advisor = new Advisor(
+                Double.parseDouble(advisorFields.get("auth")),
+                Double.parseDouble(advisorFields.get("trust")),
+                Double.parseDouble(advisorFields.get("resolve")),
+                (int) Double.parseDouble(advisorFields.get("xp")),
+                perks,
+                (int) Double.parseDouble(advisorFields.get("perkPoints")));
+        return save;
+    }
+
+    /** Subfield order of a format-1 {@code region=} line, used to migrate positional records. */
+    private static final String[] REGION_FIELDS = {
+            "id", "stab", "pres", "infra", "corr", "supp", "res", "budget",
+            "fighters", "funding", "army"};
+
+    private static int readVersion(String data) {
+        for (String line : data.split("\n")) {
+            if (line.startsWith("version=")) {
+                try {
+                    return Integer.parseInt(line.substring("version=".length()).trim());
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("Unreadable save version: " + line, e);
+                }
+            }
+        }
+        throw new IllegalArgumentException("Save is missing a version header");
+    }
+
+    /**
+     * Reads one pipe-separated compound record in either shape.
+     *
+     * <p>Format 2 writes {@code name=value} subfields; format 1 wrote bare values whose meaning
+     * came from their position. A record is treated as named only if <em>every</em> token carries
+     * a name — a partially named record is far more likely to be corruption than a real format,
+     * and reading it positionally at least keeps the fields aligned with each other.</p>
+     */
+    private static Map<String, String> parseRecord(String value, String... positionalNames) {
+        String[] tokens = value.split("\\|");
+        Map<String, String> fields = new HashMap<>();
+
+        boolean allNamed = true;
+        for (String token : tokens) {
+            if (token.indexOf('=') <= 0) {
+                allNamed = false;
+                break;
+            }
+        }
+
+        if (allNamed) {
+            for (String token : tokens) {
+                int eq = token.indexOf('=');
+                fields.put(token.substring(0, eq), token.substring(eq + 1));
+            }
+            return fields;
+        }
+
+        for (int i = 0; i < tokens.length && i < positionalNames.length; i++) {
+            fields.put(positionalNames[i], tokens[i]);
+        }
+        return fields;
     }
 
     /** Applies saved metrics onto the canonical WorldFactory regions, by id. */
-    static void applyRegionStates(RestoredCampaign saved, Map<String, Region> regions) {
+    static void applyRegionStates(CampaignSave saved, Map<String, Region> regions) {
         int armyOrdinal = 1;
-        for (Map.Entry<String, String[]> state : saved.regionStates.entrySet()) {
+        for (Map.Entry<String, Map<String, String>> state : saved.regionStates.entrySet()) {
             Region region = regions.get(state.getKey());
             if (region == null) {
                 continue; // Region removed from the scenario; skip gracefully.
             }
-            String[] p = state.getValue();
-            region.setStability(Double.parseDouble(p[1]));
-            region.setInsurgentPresence(Double.parseDouble(p[2]));
-            region.setInfrastructure(Double.parseDouble(p[3]));
-            region.setCorruption(Double.parseDouble(p[4]));
-            region.setPopulationSupport(Double.parseDouble(p[5]));
-            region.setResourceOutput(Double.parseDouble(p[6]));
-            region.setBudgetPerTick(Double.parseDouble(p[7]));
+            Map<String, String> f = state.getValue();
+            region.setStability(readDouble(f, "stab", region.getStability()));
+            region.setInsurgentPresence(readDouble(f, "pres", region.getInsurgentPresence()));
+            region.setInfrastructure(readDouble(f, "infra", region.getInfrastructure()));
+            region.setCorruption(readDouble(f, "corr", region.getCorruption()));
+            region.setPopulationSupport(readDouble(f, "supp", region.getPopulationSupport()));
+            region.setResourceOutput(readDouble(f, "res", region.getResourceOutput()));
+            region.setBudgetPerTick(readDouble(f, "budget", region.getBudgetPerTick()));
             region.setInsurgentCell(new InsurgentCell(
-                    Integer.parseInt(p[8]), Double.parseDouble(p[9])));
-            if (NONE.equals(p[10])) {
+                    (int) readDouble(f, "fighters", 0.0), readDouble(f, "funding", 0.0)));
+
+            String army = f.get("army");
+            if (army == null || NONE.equals(army)) {
                 region.setGarrison(null);
             } else {
-                String[] army = p[10].split(":");
+                String[] parts = army.split(":");
                 region.setGarrison(new Army("army-restored-" + armyOrdinal++,
-                        Integer.parseInt(army[0]), Double.parseDouble(army[1])));
+                        Integer.parseInt(parts[0]),
+                        parts.length > 1 ? Double.parseDouble(parts[1]) : 0.0));
             }
+        }
+    }
+
+    /**
+     * A missing or unparseable subfield falls back to whatever the canonical world already has,
+     * so one bad number costs a single metric rather than the whole campaign.
+     */
+    private static double readDouble(Map<String, String> fields, String name, double fallback) {
+        String raw = fields.get(name);
+        if (raw == null) {
+            return fallback;
+        }
+        try {
+            return Double.parseDouble(raw);
+        } catch (NumberFormatException e) {
+            return fallback;
         }
     }
 }

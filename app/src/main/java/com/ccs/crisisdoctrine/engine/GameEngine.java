@@ -22,7 +22,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -189,7 +188,7 @@ public final class GameEngine {
     private final Advisor advisor;
     private final AdvisorArchetype archetype;
     private final Difficulty difficulty;
-    private final Random random;
+    private final Rng random;
     private final List<DelayedEvent> delayedEvents = new ArrayList<>();
 
     private long day = 0L;
@@ -235,10 +234,15 @@ public final class GameEngine {
 
     private GameEngine(List<Region> initialRegions, long randomSeed, Advisor advisor,
                        AdvisorArchetype archetype, Difficulty difficulty, double treasury) {
+        this(initialRegions, new Rng(randomSeed), advisor, archetype, difficulty, treasury);
+    }
+
+    private GameEngine(List<Region> initialRegions, Rng rng, Advisor advisor,
+                       AdvisorArchetype archetype, Difficulty difficulty, double treasury) {
         for (Region region : initialRegions) {
             regions.put(region.getId(), region);
         }
-        this.random = new Random(randomSeed);
+        this.random = rng;
         this.advisor = advisor;
         this.archetype = archetype;
         this.difficulty = difficulty;
@@ -248,8 +252,13 @@ public final class GameEngine {
 
     /** Rebuilds an engine from an autosave produced by the save sink. */
     public static GameEngine fromSave(String saveData) {
-        CampaignCodec.RestoredCampaign saved = CampaignCodec.decode(saveData);
-        GameEngine engine = new GameEngine(WorldFactory.createInitialWorld(), System.nanoTime(),
+        CampaignCodec.CampaignSave saved = CampaignCodec.decode(saveData);
+        // A v1 save carries no seed; such a campaign simply gets a fresh random stream, which
+        // only affects rolls the player has not seen yet.
+        Rng rng = saved.hasSeed
+                ? Rng.restore(saved.randomSeed, saved.rngDraws)
+                : new Rng(System.nanoTime());
+        GameEngine engine = new GameEngine(WorldFactory.createInitialWorld(), rng,
                 saved.advisor, saved.archetype, saved.difficulty, saved.treasury);
         engine.day = saved.day;
         engine.armiesInReserve = saved.armiesInReserve;
@@ -1065,9 +1074,29 @@ public final class GameEngine {
 
     /** Serializes the full campaign; runs on the simulation thread. */
     private String encodeSave() {
-        return CampaignCodec.encode(day, treasury, armiesInReserve, nextArmyOrdinal,
-                actionPointsLeft, status, attritionActive, lastDilemmaDay,
-                deployQuoteTold, treasuryQuoteTold, archetype, difficulty, advisor,
-                regions.values(), pendingDilemma, pendingPerkOffer, delayedEvents);
+        CampaignCodec.CampaignSave save = new CampaignCodec.CampaignSave();
+        save.day = day;
+        save.treasury = treasury;
+        save.armiesInReserve = armiesInReserve;
+        save.nextArmyOrdinal = nextArmyOrdinal;
+        save.actionPointsLeft = actionPointsLeft;
+        save.status = status;
+        save.attritionActive = attritionActive;
+        save.lastDilemmaDay = lastDilemmaDay;
+        save.deployQuoteTold = deployQuoteTold;
+        save.treasuryQuoteTold = treasuryQuoteTold;
+        save.archetype = archetype;
+        save.difficulty = difficulty;
+        save.advisor = advisor;
+        save.hasSeed = true;
+        save.randomSeed = random.getSeed();
+        save.rngDraws = random.getDraws();
+        if (pendingDilemma != null) {
+            save.pendingDilemmaType = pendingDilemma.getType();
+            save.pendingDilemmaRegionId = pendingDilemma.getRegionId();
+        }
+        save.pendingPerkOffer = pendingPerkOffer;
+        save.delayedEvents.addAll(delayedEvents);
+        return CampaignCodec.encode(save, regions.values());
     }
 }
