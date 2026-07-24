@@ -1,0 +1,24 @@
+# region_north_reaches
+# extracted from res/drawable-nodpi/region_north_reaches.png at x6
+# scale: 6
+# One character per pixel; see tools/palette.py. '.' is transparent.
+UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU
+UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU
+UUUUUUUIIIIIUUUUUUUUUUUUUUUUUUUU
+UUUUUUIIIIIIIUUUUUUUUUUUUUUUUUUU
+UUUUUUUUUUUUUUUUUUUUUUUIIIUUUUUU
+UUUUUUUUUUUUUUUUUUUUUUIIIIIUUUUU
+UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU
+UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU
+UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU
+UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU
+UUUUUUUUUUUgUUUUUUgUUUUUUgUUUUUU
+UUUUgUUUUUgggUUUUgggUUUUgggUUUUU
+UUUgggUUUgggggUUgggggUUgggggUUgU
+KKgggggKgggggggggggggggggggggggg
+Vggggggggggggggggggggggggggggggg
+ggggggggggggggggggkggggggggggggg
+ggggkgggggggggggggkgggggggggggkg
+VVVVgggggggkgggggggggggggkggggkg
+gggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggg

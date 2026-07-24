@@ -1,0 +1,24 @@
+# region_port_meridian
+# extracted from res/drawable-nodpi/region_port_meridian.png at x6
+# scale: 6
+# One character per pixel; see tools/palette.py. '.' is transparent.
+UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU
+UUUUUUUUUUUUUUUUUUUUUUUUUUUYYYUU
+UUUUUUUUUUUIIIIUUUUUUUUUUUYYYYYU
+UUUGUUUUUUIIIIIIUUUUUUUUUUYYYYYU
+UUUGGGGGGGkUUUUUUUUUUUUUUUYYYYYU
+UUUGUUUUUUkUUUUUUUUUUUUUUUUYYYUU
+UUUGUUUUUUkUUUUUUUUUUUUUUUUUUUUU
+UUUGUUUUUUKUUUUUUUUUUUUUUUUUUUUU
+UUUGUUUUUUUUUUUUUUUUUUUUUUUUUUUU
+UUUGUUUUUUUUUUUUUURRRRRssssUUUUU
+UUUGUUUUUUUUUUUUUURRRRRssssUUUUU
+UUUGUUUUUUUUUUUUKKKKKKKKKKKKKUUU
+KKKGKKKKKKKKKUUUkkkkkkkkkkkkkUUU
+AAAAAAAAAAAAAUUUkkkkkkkkkkkkkUUU
+qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
+qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
+quqqqquqqqquqqqquqqqquqqqquqqqqu
+qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
+qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
+qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq

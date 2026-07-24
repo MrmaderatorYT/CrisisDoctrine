@@ -1,0 +1,20 @@
+# px_chest
+# extracted from res/drawable-nodpi/px_chest.png at x8
+# scale: 8
+# One character per pixel; see tools/palette.py. '.' is transparent.
+................
+..KKKKKKKKKKKK..
+.KLLLLLLLLLLLLK.
+.KLLLLLLLLLLLLK.
+.KKKKKKKKKKKKKK.
+.KBBBBBBBBBBBBK.
+.KBBBBBBBBBBBBK.
+.KKKKKKKKKKKKKK.
+.KLLLLLYKYLLLLK.
+.KLLLLLYKYLLLLK.
+.KLLLLLKKKLLLLK.
+.KLLLLLLLLLLLLK.
+.KKKKKKKKKKKKKK.
+................
+................
+................

@@ -1,0 +1,20 @@
+# px_ruins
+# extracted from res/drawable-nodpi/px_ruins.png at x8
+# scale: 8
+# One character per pixel; see tools/palette.py. '.' is transparent.
+................
+......KOK.......
+.....KOYOK......
+..KKK.KOK..KKK..
+..KddK....KddK..
+..KdddK..KdddK..
+..KddddKKddddK..
+..KddddddddddK..
+..KddKddddKddK..
+..KddKddddKddK..
+..KddddKKddddK..
+..KdddKddKdddK..
+..KKKKKKKKKKKK..
+................
+................
+................
