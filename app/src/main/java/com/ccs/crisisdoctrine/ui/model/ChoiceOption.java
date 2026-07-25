@@ -1,0 +1,205 @@
+package com.ccs.crisisdoctrine.ui.model;
+
+import androidx.annotation.DrawableRes;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+/**
+ * One thing the player can choose, described fully enough to render without any game logic.
+ *
+ * <p>This replaces {@code MainActivity.addChoice(String label, boolean enabled, ...)}, where every
+ * piece of information a choice carried had to be concatenated into a single label — so a sweep
+ * read {@code "Counter-insurgency sweep (200)"} and a locked one read
+ * {@code "Hearts and minds — requires authority 45"}. Cost, requirement and consequence were all
+ * the same string, which meant none of them could be styled, aligned, or read by a screen reader as
+ * distinct facts.</p>
+ *
+ * <p>An option is a value object with no behaviour: {@link Action} plus its operand says what to
+ * do, and the ViewModel interprets it. Deliberately not a {@code Runnable} — a closure cannot be
+ * compared, so a list of them cannot be diffed, and a captured lambda is an easy way to leak an
+ * Activity into a ViewModel-held list.</p>
+ */
+public final class ChoiceOption {
+
+    /** What choosing this option asks the ViewModel to do. */
+    public enum Action {
+        /** Inert row: explanatory text with no effect (a refusal notice, a heading). */
+        NONE,
+        CONTINUE_CAMPAIGN,
+        BEGIN_NEW_CAMPAIGN,
+        CHOOSE_ARCHETYPE,
+        CHOOSE_DIFFICULTY,
+        BACK_TO_SETUP_HOME,
+        SELECT_REGION,
+        ISSUE_ORDER,
+        NEXT_DAY,
+        BACK_TO_MAIN,
+        RESOLVE_DILEMMA,
+        CHOOSE_PERK,
+        REGION_REPORT
+    }
+
+    /**
+     * How an option should read at a glance. Maps to a stroke/text colour in the item layout, so
+     * the danger of a choice is visible before its text is parsed.
+     */
+    public enum Accent {
+        /** Ordinary option. */
+        NEUTRAL,
+        /** The action that moves the campaign forward; at most one per panel. */
+        PRIMARY,
+        /** Helps the population or the state. */
+        POSITIVE,
+        /** Costs lives, trust or legitimacy. */
+        NEGATIVE,
+        /** Ambiguous or a gamble. */
+        WARNING
+    }
+
+    private final Action action;
+
+    /** Operand for the action: a region id, or an enum constant name. Null when unused. */
+    private final String operand;
+
+    /** Operand for index-addressed actions (dilemma and perk options). -1 when unused. */
+    private final int index;
+
+    private final TextRef title;
+    private final TextRef subtitle;
+    private final Integer iconRes;
+
+    /** Treasury cost to display, or null when the option is free or cost is meaningless. */
+    private final Integer treasuryCost;
+
+    private final boolean enabled;
+
+    /** Why the option is unavailable. Non-null only when {@link #enabled} is false. */
+    private final TextRef disabledReason;
+
+    private final Accent accent;
+
+    private ChoiceOption(Builder builder) {
+        this.action = builder.action;
+        this.operand = builder.operand;
+        this.index = builder.index;
+        this.title = builder.title;
+        this.subtitle = builder.subtitle;
+        this.iconRes = builder.iconRes;
+        this.treasuryCost = builder.treasuryCost;
+        this.enabled = builder.enabled;
+        this.disabledReason = builder.disabledReason;
+        this.accent = builder.accent;
+    }
+
+    public static Builder of(Action action, TextRef title) {
+        return new Builder(action, title);
+    }
+
+    public Action getAction() {
+        return action;
+    }
+
+    @Nullable
+    public String getOperand() {
+        return operand;
+    }
+
+    public int getIndex() {
+        return index;
+    }
+
+    public TextRef getTitle() {
+        return title;
+    }
+
+    @Nullable
+    public TextRef getSubtitle() {
+        return subtitle;
+    }
+
+    @Nullable
+    @DrawableRes
+    public Integer getIconRes() {
+        return iconRes;
+    }
+
+    @Nullable
+    public Integer getTreasuryCost() {
+        return treasuryCost;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    @Nullable
+    public TextRef getDisabledReason() {
+        return disabledReason;
+    }
+
+    public Accent getAccent() {
+        return accent;
+    }
+
+    public static final class Builder {
+        private final Action action;
+        private final TextRef title;
+        private String operand;
+        private int index = -1;
+        private TextRef subtitle;
+        private Integer iconRes;
+        private Integer treasuryCost;
+        private boolean enabled = true;
+        private TextRef disabledReason;
+        private Accent accent = Accent.NEUTRAL;
+
+        private Builder(Action action, TextRef title) {
+            this.action = action;
+            this.title = title;
+        }
+
+        public Builder operand(String operand) {
+            this.operand = operand;
+            return this;
+        }
+
+        public Builder index(int index) {
+            this.index = index;
+            return this;
+        }
+
+        public Builder subtitle(@Nullable TextRef subtitle) {
+            this.subtitle = subtitle;
+            return this;
+        }
+
+        public Builder icon(@DrawableRes int iconRes) {
+            this.iconRes = iconRes;
+            return this;
+        }
+
+        public Builder cost(int treasuryCost) {
+            this.treasuryCost = treasuryCost;
+            return this;
+        }
+
+        public Builder accent(Accent accent) {
+            this.accent = accent;
+            return this;
+        }
+
+        /**
+         * Marks the option unavailable and says why. The reason is mandatory: an option that is
+         * greyed out with no explanation is the specific failure this whole type exists to end.
+         */
+        public Builder disabled(@NonNull TextRef reason) {
+            this.enabled = false;
+            this.disabledReason = reason;
+            return this;
+        }
+
+        public ChoiceOption build() {
+            return new ChoiceOption(this);
+        }
+    }
+}

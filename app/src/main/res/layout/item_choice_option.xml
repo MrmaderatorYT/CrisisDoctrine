@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    One choice.
+
+    The old choice panel created a bare MaterialButton per option and crammed everything into
+    setText: name, cost and unlock requirement were one string, so nothing could be aligned or
+    styled and a screen reader read them as one run-on phrase. Here each fact has its own view:
+
+      img_choice_icon     what kind of action this is
+      txt_choice_title    the order
+      txt_choice_cost     the price, right-aligned so costs form a column across options
+      txt_choice_subtitle what it does
+      txt_choice_reason   why it is unavailable — the single most useful line when it applies
+
+    The root is the clickable node and carries the whole contentDescription, so TalkBack announces
+    one coherent option instead of five fragments. Children are marked not-important accordingly.
+-->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card_choice"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/choice_button_spacing"
+    android:clickable="true"
+    android:focusable="true"
+    android:minHeight="@dimen/choice_min_height"
+    app:cardBackgroundColor="@color/surface_high"
+    app:cardCornerRadius="@dimen/radius_md"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/outline_strong"
+    app:strokeWidth="@dimen/stroke_hairline">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_md"
+        android:paddingTop="@dimen/space_md"
+        android:paddingEnd="@dimen/space_md"
+        android:paddingBottom="@dimen/space_md">
+
+        <ImageView
+            android:id="@+id/img_choice_icon"
+            android:layout_width="@dimen/choice_icon_size"
+            android:layout_height="@dimen/choice_icon_size"
+            android:layout_marginEnd="@dimen/space_md"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            tools:src="@drawable/px_tank"
+            tools:visibility="visible" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- Title and cost share a row so the price sits at the far edge, letting the eye
+                 scan a column of costs instead of hunting inside each label. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="true"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/txt_choice_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no"
+                    android:textAppearance="@style/TextAppearance.CD.Label"
+                    tools:text="Counter-insurgency sweep" />
+
+                <TextView
+                    android:id="@+id/txt_choice_cost"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:importantForAccessibility="no"
+                    android:textAppearance="@style/TextAppearance.CD.Label"
+                    android:textColor="@color/metric_treasury"
+                    android:visibility="gone"
+                    tools:text="200"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/txt_choice_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:importantForAccessibility="no"
+                android:textAppearance="@style/TextAppearance.CD.Body"
+                android:visibility="gone"
+                tools:text="Cuts insurgent presence sharply; costs support and trust."
+                tools:visibility="visible" />
+
+            <TextView
+                android:id="@+id/txt_choice_reason"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:importantForAccessibility="no"
+                android:textAppearance="@style/TextAppearance.CD.Body"
+                android:textColor="@color/log_negative"
+                android:visibility="gone"
+                tools:text="Requires authority 45"
+                tools:visibility="visible" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

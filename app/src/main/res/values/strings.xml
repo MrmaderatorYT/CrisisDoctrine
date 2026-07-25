@@ -119,6 +119,27 @@
     <string name="op_locked_authority">%1$s — requires authority %2$d</string>
     <string name="op_locked_trust">%1$s — requires trust %2$d</string>
     <string name="cd_op_cost">%1$s. Cost: %2$d funds.</string>
+    <string name="cd_cost">Cost: %1$d funds</string>
+
+    <!-- What each order actually does. Shown under the order name, so the player can weigh a
+         choice without having memorised the balance tables. -->
+    <string name="op_deploy_army_desc">Garrison the region: suppresses insurgents daily, costs upkeep.</string>
+    <string name="op_withdraw_army_desc">Return the garrison to reserve. Retreats look weak.</string>
+    <string name="op_sweep_desc">Cuts insurgent presence sharply. Collateral damage costs support and trust.</string>
+    <string name="op_fund_infrastructure_desc">Raises infrastructure and the region\'s daily budget. Slow, compounding.</string>
+    <string name="op_anti_corruption_desc">Purges local administration. Cuts corruption, briefly shakes stability.</string>
+    <string name="op_hearts_minds_desc">Aid and amnesty. Wins popular support and starves recruitment.</string>
+
+    <!-- Why an order is unavailable. Always shown on the option itself: a greyed-out button with
+         no explanation teaches nothing, while a stated requirement is a goal. -->
+    <string name="reason_no_action_points">No orders left today</string>
+    <string name="reason_too_expensive">Treasury too low</string>
+    <string name="reason_needs_authority">Requires authority %1$d</string>
+    <string name="reason_needs_trust">Requires trust %1$d</string>
+    <string name="reason_no_army_in_reserve">No army in reserve</string>
+    <string name="reason_region_garrisoned">Already garrisoned</string>
+    <string name="reason_no_garrison">No garrison here</string>
+    <string name="reason_pending_choice">Answer the pending decision first</string>
 
     <!-- Journal templates: opening -->
     <string name="log_intro_arrival">Dawn over Verhava. You step off the government convoy as the republic\'s new Emergency Advisor. Somewhere beyond the eastern hills, smoke is rising.</string>

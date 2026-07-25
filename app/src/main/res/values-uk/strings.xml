@@ -119,6 +119,27 @@
     <string name="op_locked_authority">%1$s — потрібен авторитет %2$d</string>
     <string name="op_locked_trust">%1$s — потрібна довіра %2$d</string>
     <string name="cd_op_cost">%1$s. Вартість: %2$d коштів.</string>
+    <string name="cd_cost">Вартість: %1$d коштів</string>
+
+    <!-- Опис кожного наказу. Показується під назвою, щоб можна було зважити вибір,
+         не тримаючи в голові таблиці балансу. -->
+    <string name="op_deploy_army_desc">Гарнізон у регіоні: щодня тисне повстанців, потребує утримання.</string>
+    <string name="op_withdraw_army_desc">Повернути гарнізон у резерв. Відступ виглядає слабкістю.</string>
+    <string name="op_sweep_desc">Різко зрізає присутність повстанців. Супутні втрати коштують підтримки й довіри.</string>
+    <string name="op_fund_infrastructure_desc">Піднімає інфраструктуру і денний бюджет регіону. Повільно, але накопичується.</string>
+    <string name="op_anti_corruption_desc">Чистка місцевої адміністрації. Зрізає корупцію, ненадовго хитає стабільність.</string>
+    <string name="op_hearts_minds_desc">Допомога й амністія. Здобуває підтримку населення і сушить рекрутинг.</string>
+
+    <!-- Чому наказ недоступний. Завжди на самому варіанті: сірa кнопка без пояснення
+         нічого не вчить, а названа умова — це вже мета. -->
+    <string name="reason_no_action_points">На сьогодні наказів не лишилося</string>
+    <string name="reason_too_expensive">У скарбниці недостатньо коштів</string>
+    <string name="reason_needs_authority">Потрібна влада %1$d</string>
+    <string name="reason_needs_trust">Потрібна довіра %1$d</string>
+    <string name="reason_no_army_in_reserve">У резерві немає армії</string>
+    <string name="reason_region_garrisoned">Гарнізон уже стоїть</string>
+    <string name="reason_no_garrison">Тут немає гарнізону</string>
+    <string name="reason_pending_choice">Спершу дайте відповідь на рішення</string>
 
     <!-- Шаблони журналу: вступ -->
     <string name="log_intro_arrival">Світанок над Вергавою. Ви виходите з урядового конвою — новий надзвичайний радник республіки. Десь за східними пагорбами здіймається дим.</string>

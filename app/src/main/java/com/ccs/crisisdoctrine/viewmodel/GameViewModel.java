@@ -5,6 +5,7 @@ import android.app.Application;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.ccs.crisisdoctrine.engine.GameEngine;
@@ -16,6 +17,9 @@ import com.ccs.crisisdoctrine.model.GameState;
 import com.ccs.crisisdoctrine.model.LogEntry;
 import com.ccs.crisisdoctrine.model.PolicyDecision;
 import com.ccs.crisisdoctrine.model.Region;
+import com.ccs.crisisdoctrine.ui.model.ChoiceFactory;
+import com.ccs.crisisdoctrine.ui.model.ChoiceOption;
+import com.ccs.crisisdoctrine.ui.model.ChoicePanelState;
 
 import java.io.File;
 import java.io.IOException;
@@ -75,6 +79,9 @@ public class GameViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> saveAvailable = new MutableLiveData<>();
     private final MutableLiveData<Boolean> engineFaulted = new MutableLiveData<>(false);
 
+    /** The rendered choice panel, derived from the four sources wired up in the constructor. */
+    private final MediatorLiveData<ChoicePanelState> choices = new MediatorLiveData<>();
+
     private final List<LogEntry> journalEntries = new ArrayList<>();
 
     /** Newest encoded campaign awaiting a write; see {@link #persistWorld}. */
@@ -89,6 +96,90 @@ public class GameViewModel extends AndroidViewModel {
         // "Continue campaign" button appears as soon as the check comes back.
         saveAvailable.setValue(false);
         ioExecutor.execute(() -> saveAvailable.postValue(saveFile().exists()));
+
+        // The panel is derived, not stored. Four inputs decide what the player can do, and every
+        // one of them changes independently — which is why the old code re-read GameState from
+        // inside a render pass and inferred modality there. Deriving it once, here, means the View
+        // never has to ask a second question.
+        choices.addSource(gameState, state -> recomputeChoices());
+        choices.addSource(choicePanel, panel -> recomputeChoices());
+        choices.addSource(saveAvailable, available -> recomputeChoices());
+        choices.addSource(engineFaulted, faulted -> recomputeChoices());
+    }
+
+    /**
+     * Rebuilds the choice panel from current state.
+     *
+     * <p>Precedence is deliberate and was previously spread across the Activity's dispatcher: setup
+     * panels work before any engine exists; a dead simulation outranks everything in-game; a
+     * pending dilemma or perk offer is modal and outranks the ordinary panels, matching the
+     * engine, which also refuses orders and day advancement while one is open.</p>
+     */
+    private void recomputeChoices() {
+        ChoicePanel panel = choicePanel.getValue();
+        if (panel == null) {
+            choices.setValue(ChoicePanelState.empty());
+            return;
+        }
+
+        switch (panel) {
+            case SETUP_HOME:
+                choices.setValue(ChoiceFactory.setupHome(
+                        Boolean.TRUE.equals(saveAvailable.getValue())));
+                return;
+            case SETUP_ARCHETYPE:
+                choices.setValue(ChoiceFactory.setupArchetype());
+                return;
+            case SETUP_DIFFICULTY:
+                choices.setValue(ChoiceFactory.setupDifficulty());
+                return;
+            default:
+                break;
+        }
+
+        if (Boolean.TRUE.equals(engineFaulted.getValue())) {
+            choices.setValue(ChoiceFactory.faulted());
+            return;
+        }
+
+        GameState state = gameState.getValue();
+        if (state == null) {
+            choices.setValue(ChoicePanelState.empty());
+            return;
+        }
+
+        if (!state.getStatus().isGameOver()) {
+            if (state.getPendingDilemma() != null) {
+                choices.setValue(ChoiceFactory.dilemma(state, state.getPendingDilemma()));
+                return;
+            }
+            if (state.getPendingPerkOffer() != null) {
+                choices.setValue(ChoiceFactory.perkOffer(state.getPendingPerkOffer()));
+                return;
+            }
+        }
+
+        switch (panel) {
+            case GAME_OVER:
+                choices.setValue(ChoiceFactory.gameOver());
+                break;
+            case PICK_ORDER: {
+                Region region = getOrderRegion();
+                if (region == null) {
+                    // The selected region is gone. Fall back to the main panel here rather than
+                    // calling backToMain() — that would mutate LiveData from inside a derivation
+                    // and re-enter this method, which is exactly what the old render pass did.
+                    choices.setValue(ChoiceFactory.main());
+                } else {
+                    choices.setValue(ChoiceFactory.orders(state, region));
+                }
+                break;
+            }
+            case MAIN:
+            default:
+                choices.setValue(ChoiceFactory.main());
+                break;
+        }
     }
 
     public LiveData<GameState> getGameState() {
@@ -114,6 +205,11 @@ public class GameViewModel extends AndroidViewModel {
     /** True once a simulation step has died; the campaign cannot be continued from here. */
     public LiveData<Boolean> getEngineFaulted() {
         return engineFaulted;
+    }
+
+    /** What the choice panel should show right now, heading included. */
+    public LiveData<ChoicePanelState> getChoices() {
+        return choices;
     }
 
     public Region getOrderRegion() {
@@ -212,9 +308,86 @@ public class GameViewModel extends AndroidViewModel {
     // In-game actions (main thread)
     // ------------------------------------------------------------------
 
+    /**
+     * Interprets a chosen option. The View decides nothing: it hands back the option it rendered.
+     *
+     * <p>This is what replaced seven {@code render*Choices} methods in the Activity, each wiring a
+     * lambda straight to a ViewModel call. Routing through one place means the set of things a
+     * choice can do is enumerable, and adding a new panel does not mean adding new View code.</p>
+     */
+    public void perform(ChoiceOption option) {
+        if (option == null || !option.isEnabled()) {
+            return;
+        }
+        switch (option.getAction()) {
+            case CONTINUE_CAMPAIGN:
+                continueCampaign();
+                break;
+            case BEGIN_NEW_CAMPAIGN:
+                beginNewCampaignSetup();
+                break;
+            case CHOOSE_ARCHETYPE: {
+                // Operands come from ChoiceFactory, but a malformed one must not crash the setup
+                // screen — falling through to the default archetype is always playable.
+                AdvisorArchetype archetype = parseEnum(
+                        AdvisorArchetype.class, option.getOperand(), AdvisorArchetype.TECHNOCRAT);
+                chooseArchetype(archetype);
+                break;
+            }
+            case CHOOSE_DIFFICULTY: {
+                Difficulty difficulty = parseEnum(
+                        Difficulty.class, option.getOperand(), Difficulty.ADVISOR);
+                chooseDifficulty(difficulty);
+                break;
+            }
+            case BACK_TO_SETUP_HOME:
+                backToSetupHome();
+                break;
+            case SELECT_REGION:
+                pickOrderRegion(option.getOperand());
+                break;
+            case ISSUE_ORDER:
+                PolicyDecision decision = ChoiceFactory.decisionOf(option);
+                if (decision != null) {
+                    issueOrder(decision);
+                }
+                break;
+            case NEXT_DAY:
+                nextDay();
+                break;
+            case BACK_TO_MAIN:
+                backToMain();
+                break;
+            case RESOLVE_DILEMMA:
+                chooseDilemmaOption(option.getIndex());
+                break;
+            case CHOOSE_PERK:
+                choosePerkOption(option.getIndex());
+                break;
+            case REGION_REPORT:
+                appendRegionReport();
+                break;
+            case NONE:
+            default:
+                break;
+        }
+    }
+
+    private static <E extends Enum<E>> E parseEnum(Class<E> type, String name, E fallback) {
+        if (name == null) {
+            return fallback;
+        }
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Unknown " + type.getSimpleName() + ": " + name);
+            return fallback;
+        }
+    }
+
     /** Region cards call this directly: tap a card, get its order panel. */
     public void pickOrderRegion(String regionId) {
-        if (engine == null) {
+        if (engine == null || regionId == null) {
             return;
         }
         orderRegionId = regionId;

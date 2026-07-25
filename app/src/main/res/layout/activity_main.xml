@@ -170,11 +170,17 @@
                 tools:text="Order for: Azar Highlands"
                 tools:visibility="visible" />
 
-            <LinearLayout
-                android:id="@+id/choices_container"
+            <!-- A RecyclerView, not a LinearLayout that gets buttons pushed into it: the panel
+                 now scrolls and recycles, which it has to once the order list grows past six. -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recycler_choices"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="3"
+                tools:listitem="@layout/item_choice_option" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>
