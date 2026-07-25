@@ -661,7 +661,11 @@ public final class GameEngine {
                 break;
             case COUNTER_INSURGENCY_SWEEP:
                 InsurgentCell cell = region.getInsurgentCell();
-                int killed = (int) Math.round(cell.getFighters() * SWEEP_FIGHTER_KILL_RATIO);
+                // Scaled by the same region-aware factor, capped so a stack of doctrines cannot
+                // wipe a cell outright — a sweep is meant to hurt an insurgency, not delete it.
+                double killRatio = Math.min(0.85,
+                        SWEEP_FIGHTER_KILL_RATIO * sweepScaleFor(region));
+                int killed = (int) Math.round(cell.getFighters() * killRatio);
                 cell.setFighters(cell.getFighters() - killed);
                 events.add(entry(LogEntry.Kind.ORDER_SWEEP, region.getNameKey(), String.valueOf(killed)));
                 break;
@@ -685,13 +689,27 @@ public final class GameEngine {
         treasury -= modifiers.scale(ModifierKey.ORDER_COST_MULT, decision.getTreasuryCost());
         actionPointsLeft--;
         applyImmediateEffects(decision, region);
-        advisor.changeAuthority(decision.getAuthorityDelta());
+        changeAdvisorAuthority(decision.getAuthorityDelta());
         changeAdvisorTrust(decision.getTrustDelta());
         awardExperience(XP_PER_ORDER);
         publishSnapshot(events);
     }
 
     /** All advisor trust changes route through here so the Orator perk can amplify gains. */
+    /**
+     * Authority changes, with gains scaled by the modifier bag.
+     *
+     * <p>Mirrors {@link #changeAdvisorTrust}: gains only, so a modifier cannot soften a loss and
+     * make authority one-way. Added because AUTHORITY_GAIN_MULT was declared, contributed to by two
+     * doctrines, and read by nothing — both of them silently did less than they claimed.</p>
+     */
+    private void changeAdvisorAuthority(double delta) {
+        if (delta > 0) {
+            delta = modifiers.scale(ModifierKey.AUTHORITY_GAIN_MULT, delta);
+        }
+        advisor.changeAuthority(delta);
+    }
+
     private void changeAdvisorTrust(double delta) {
         // Gains only: a modifier that also softened losses would make trust one-way, and the
         // sign check is what keeps "trust gains are 50% stronger" honest.
@@ -702,6 +720,23 @@ public final class GameEngine {
     }
 
     /** Reformer strengthens development orders; Orator strengthens outreach. */
+    /**
+     * Sweep strength in one region, including the targeting bonus.
+     *
+     * <p>Separate from {@link #policyEffectScale} because the bonus is conditional on the region:
+     * a targeting cell is worth nothing against an enemy nobody has identified, which is what ties
+     * the Intelligence branch to the Security one instead of leaving it a standalone stat.</p>
+     */
+    private double sweepScaleFor(Region region) {
+        double scale = policyEffectScale(PolicyDecision.COUNTER_INSURGENCY_SWEEP);
+        String factionId = region.getInsurgentCell().getFactionId();
+        Faction faction = factionId == null ? null : factions.get(factionId);
+        if (faction != null && faction.getKnownLevel() >= Faction.INTEL_IDENTIFIED) {
+            scale *= modifiers.get(ModifierKey.TARGETED_SWEEP_MULT);
+        }
+        return scale;
+    }
+
     private double policyEffectScale(PolicyDecision decision) {
         switch (decision) {
             case ANTI_CORRUPTION_CAMPAIGN:
@@ -711,6 +746,9 @@ public final class GameEngine {
                 return modifiers.get(ModifierKey.OUTREACH_EFFECT_MULT);
             case COUNTER_INSURGENCY_SWEEP:
                 return modifiers.get(ModifierKey.SWEEP_EFFECT_MULT);
+            // TARGETED_SWEEP_MULT is not applied here: it depends on the region, which this method
+            // does not have. See sweepScaleFor.
+
             default:
                 return 1.0;
         }
@@ -746,7 +784,9 @@ public final class GameEngine {
     }
 
     private void applyImmediateEffects(PolicyDecision decision, Region region) {
-        double scale = policyEffectScale(decision);
+        double scale = decision == PolicyDecision.COUNTER_INSURGENCY_SWEEP
+                ? sweepScaleFor(region)
+                : policyEffectScale(decision);
         region.setStability(region.getStability() + decision.getStabilityDelta() * scale);
         region.setInsurgentPresence(
                 region.getInsurgentPresence() + decision.getInsurgencyDelta() * scale);
@@ -811,7 +851,7 @@ public final class GameEngine {
                     region.setInsurgentPresence(region.getInsurgentPresence() + 15.0);
                     region.getInsurgentCell().setFighters(
                             region.getInsurgentCell().getFighters() + 40);
-                    advisor.changeAuthority(-3.0);
+                    changeAdvisorAuthority(-3.0);
                     break;
                 case TRUCE_HELD:
                     region.setInsurgentPresence(region.getInsurgentPresence() - 5.0);
@@ -824,7 +864,7 @@ public final class GameEngine {
                     break;
                 case AID_STRINGS:
                     region.setCorruption(region.getCorruption() + 5.0);
-                    advisor.changeAuthority(-3.0);
+                    changeAdvisorAuthority(-3.0);
                     break;
                 case REFUGEE_BACKLASH:
                     region.setPopulationSupport(region.getPopulationSupport() - 5.0);
@@ -934,12 +974,12 @@ public final class GameEngine {
         }
         int nationalStability = (int) Math.round(stabilitySum / Math.max(1, regions.size()));
         if (nationalStability >= ELECTIONS_STABILITY_BAR) {
-            advisor.changeAuthority(10.0);
+            changeAdvisorAuthority(10.0);
             changeAdvisorTrust(5.0);
             events.add(entry(LogEntry.Kind.SCRIPT_ELECTIONS_WON));
             events.add(entry(LogEntry.Kind.QUOTE, "speaker_press", "quote_press_won"));
         } else {
-            advisor.changeAuthority(-10.0);
+            changeAdvisorAuthority(-10.0);
             changeAdvisorTrust(-3.0);
             events.add(entry(LogEntry.Kind.SCRIPT_ELECTIONS_LOST));
             events.add(entry(LogEntry.Kind.QUOTE, "speaker_press", "quote_press_lost"));
@@ -1152,6 +1192,11 @@ public final class GameEngine {
                 // changeAdvisorTrust would resolve to nothing but itself.
                 GameEngine.this.changeAdvisorTrust(delta);
             }
+
+            @Override
+            public void changeAuthority(double delta) {
+                GameEngine.this.changeAdvisorAuthority(delta);
+            }
         });
 
         for (DilemmaTemplate.FollowUp followUp : option.getFollowUps()) {
@@ -1217,7 +1262,8 @@ public final class GameEngine {
 
             @Override
             public void changeAdvisorAuthority(double delta) {
-                advisor.changeAuthority(delta);
+                // Qualified for the same reason as trust: unqualified, this calls itself.
+                GameEngine.this.changeAdvisorAuthority(delta);
             }
 
             @Override
@@ -1225,6 +1271,11 @@ public final class GameEngine {
                 // Must be qualified: the interface method has the same name as the engine's, so an
                 // unqualified call here recurses into this override until the stack dies.
                 GameEngine.this.changeAdvisorTrust(delta);
+            }
+
+            @Override
+            public double modifier(ModifierKey key) {
+                return modifiers.get(key);
             }
         }, events);
     }
@@ -1266,7 +1317,7 @@ public final class GameEngine {
             debt += -balance * (1.0 + DEBT_PENALTY_RATE);
             if (!inDefault && debt > DEFAULT_THRESHOLD) {
                 inDefault = true;
-                advisor.changeAuthority(DEFAULT_AUTHORITY_HIT);
+                changeAdvisorAuthority(DEFAULT_AUTHORITY_HIT);
                 modifiers.add(DEFAULT_SOURCE, ModifierKey.ORDER_COST_MULT, 0.30);
                 modifiers.add(DEFAULT_SOURCE, ModifierKey.INCOME_MULT, -0.15);
                 events.add(entry(LogEntry.Kind.TREASURY_DEFAULT,
@@ -1321,7 +1372,7 @@ public final class GameEngine {
         switch (random.nextInt(5)) {
             case 0:
                 region.setCorruption(region.getCorruption() + SCANDAL_CORRUPTION);
-                advisor.changeAuthority(SCANDAL_AUTHORITY);
+                changeAdvisorAuthority(SCANDAL_AUTHORITY);
                 events.add(narrate("scandal", Tone.GRIM, variant, region));
                 break;
             case 1:
@@ -1502,14 +1553,14 @@ public final class GameEngine {
                     && region.getStability() <= STABILITY_COLLAPSE_THRESHOLD) {
                 events.add(entry(LogEntry.Kind.REGION_COLLAPSE, region.getNameKey(),
                         String.valueOf(region.getStabilityPercent())));
-                advisor.changeAuthority(AUTHORITY_PER_COLLAPSED_REGION);
+                changeAdvisorAuthority(AUTHORITY_PER_COLLAPSED_REGION);
                 advisor.changeResolve(RESOLVE_PER_COLLAPSED_REGION);
             }
             if (stabilityBefore < STABILITY_RECOVERED_THRESHOLD
                     && region.getStability() >= STABILITY_RECOVERED_THRESHOLD) {
                 events.add(entry(LogEntry.Kind.REGION_STABILIZED, region.getNameKey(),
                         String.valueOf(region.getStabilityPercent())));
-                advisor.changeAuthority(AUTHORITY_PER_STABILIZED_REGION);
+                changeAdvisorAuthority(AUTHORITY_PER_STABILIZED_REGION);
                 advisor.changeResolve(RESOLVE_PER_STABILIZED_REGION);
                 awardExperience(XP_REGION_STABILIZED);
             }

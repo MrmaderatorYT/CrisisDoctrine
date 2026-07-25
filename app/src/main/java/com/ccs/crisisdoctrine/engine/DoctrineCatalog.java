@@ -16,13 +16,9 @@ import static com.ccs.crisisdoctrine.model.DoctrineNode.ids;
 /**
  * The authored doctrine tree.
  *
- * <p>Four branches, each shaped tier 1 → a mutually exclusive pair at tier 2 → tier 3. That shape
+ * <p>Five branches, each shaped tier 1 → a mutually exclusive pair at tier 2 → tier 3. That shape
  * is deliberate: the exclusive pair is where a branch stops being a ladder and becomes a choice,
  * and it guarantees no campaign can own the whole tree.</p>
- *
- * <p>{@link DoctrineBranch#INTELLIGENCE} has no nodes: its effects depend on an intel model that
- * does not exist yet, and inventing modifiers for it would mean shipping doctrines that do nothing.
- * The branch is declared so its position in the UI stays stable when those nodes arrive.</p>
  *
  * <p>Everything here is data. Adding a node is one row plus two strings per language — no engine
  * change — which is the property the old four-perk enum did not have.</p>
@@ -115,6 +111,31 @@ public final class DoctrineCatalog {
                 ids("for_attache"), ids(),
                 effects(ModifierKey.INSURGENT_RECRUITMENT_MULT, -0.15,
                         ModifierKey.INSURGENT_FUNDING_MULT, -0.15));
+
+        // ---------------- INTELLIGENCE ----------------
+        // Declared as a branch since the tree was written, but empty until P10 gave the game an
+        // intel model to attach effects to. Inventing modifiers before that would have shipped
+        // doctrines that did nothing.
+        add("int_station", DoctrineBranch.INTELLIGENCE, 1, 30,
+                ids(), ids(),
+                effects(ModifierKey.INTEL_RATE_FLAT, 1.2));
+
+        // Buy the information, or grow it.
+        add("int_paid_sources", DoctrineBranch.INTELLIGENCE, 2, 60,
+                ids("int_station"), ids("int_community_watch"),
+                effects(ModifierKey.INTEL_RATE_MULT, 0.60,
+                        ModifierKey.EXPENSES_MULT, 0.10,
+                        ModifierKey.TRUST_GAIN_MULT, -0.10));
+        add("int_community_watch", DoctrineBranch.INTELLIGENCE, 2, 60,
+                ids("int_station"), ids("int_paid_sources"),
+                effects(ModifierKey.INTEL_RATE_MULT, 0.30,
+                        ModifierKey.TRUST_GAIN_MULT, 0.15,
+                        ModifierKey.INSURGENT_RECRUITMENT_MULT, -0.10));
+
+        add("int_targeting_cell", DoctrineBranch.INTELLIGENCE, 3, 100,
+                ids("int_station"), ids(),
+                effects(ModifierKey.TARGETED_SWEEP_MULT, 0.50,
+                        ModifierKey.INTEL_RATE_FLAT, 0.8));
 
         validate();
     }

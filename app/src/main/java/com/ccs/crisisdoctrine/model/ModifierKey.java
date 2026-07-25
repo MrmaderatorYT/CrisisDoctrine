@@ -58,6 +58,14 @@ public enum ModifierKey {
     /** Scales the funding insurgent cells accumulate. */
     INSURGENT_FUNDING_MULT(Kind.MULT),
 
+    // --- Intelligence ---
+    /** Scales how fast the state learns who it is fighting. */
+    INTEL_RATE_MULT(Kind.MULT),
+    /** Added to intel progress every day, regardless of presence on the ground. */
+    INTEL_RATE_FLAT(Kind.FLAT),
+    /** Scales the effect of a counter-insurgency sweep against a known faction. */
+    TARGETED_SWEEP_MULT(Kind.MULT),
+
     // --- Logistics ---
     /** Added to how many hops a supply hub reaches. */
     SUPPLY_RANGE_FLAT(Kind.FLAT),

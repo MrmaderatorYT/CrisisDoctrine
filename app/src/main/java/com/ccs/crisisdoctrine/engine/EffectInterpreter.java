@@ -32,6 +32,9 @@ final class EffectInterpreter {
 
         /** Routed through the engine so trust modifiers still apply to gains. */
         void changeTrust(double delta);
+
+        /** Likewise for authority: AUTHORITY_GAIN_MULT is applied by the engine, not here. */
+        void changeAuthority(double delta);
     }
 
     private EffectInterpreter() {
@@ -70,7 +73,9 @@ final class EffectInterpreter {
         double value = effect.getValue();
         switch (effect.getMetric()) {
             case AUTHORITY:
-                advisor.changeAuthority(value);
+                // Not advisor.changeAuthority: that bypasses AUTHORITY_GAIN_MULT, so the Politics
+                // and Foreign doctrines would stop applying to anything a dilemma awards.
+                world.changeAuthority(value);
                 break;
             case TRUST:
                 // Not advisor.changeTrust: gains are scaled by the modifier bag, and bypassing that

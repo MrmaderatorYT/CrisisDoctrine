@@ -346,4 +346,12 @@
     <string name="settings_sound">Звук</string>
     <string name="settings_sound_on">Звукові ефекти увімкнено</string>
     <string name="settings_sound_off">Звукові ефекти вимкнено</string>
+    <string name="doctrine_int_station">Станція розвідки</string>
+    <string name="doctrine_int_station_desc">Постійний пост прослуховування. Розвідка накопичується навіть там, де держави немає.</string>
+    <string name="doctrine_int_paid_sources">Платні джерела</string>
+    <string name="doctrine_int_paid_sources_desc">Інформатори на утриманні. Розвідка +60% — витрати +10%, приріст довіри −10%. Люди помічають, кому платять.</string>
+    <string name="doctrine_int_community_watch">Громадський нагляд</string>
+    <string name="doctrine_int_community_watch_desc">Квартали, що повідомляють добровільно. Розвідка +30%, довіра +15%, рекрутинг −10%. Повільніше — і тримається.</string>
+    <string name="doctrine_int_targeting_cell">Група цілевказання</string>
+    <string name="doctrine_int_targeting_cell_desc">Зачистки по конкретних людях, а не по кварталу. Зачистки +50% проти вже впізнаної фракції.</string>
 </resources>

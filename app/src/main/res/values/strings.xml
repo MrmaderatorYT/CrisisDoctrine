@@ -346,4 +346,12 @@
     <string name="settings_sound">Sound</string>
     <string name="settings_sound_on">Sound effects on</string>
     <string name="settings_sound_off">Sound effects off</string>
+    <string name="doctrine_int_station">Intelligence Station</string>
+    <string name="doctrine_int_station_desc">A permanent listening post. Intel accrues steadily even where the state has no presence.</string>
+    <string name="doctrine_int_paid_sources">Paid Sources</string>
+    <string name="doctrine_int_paid_sources_desc">Informants on a payroll. Intel +60% — expenses +10%, trust gains −10%. People notice who is being paid.</string>
+    <string name="doctrine_int_community_watch">Community Watch</string>
+    <string name="doctrine_int_community_watch_desc">Neighbourhoods that report willingly. Intel +30%, trust gains +15%, recruitment −10%. Slower, and it holds.</string>
+    <string name="doctrine_int_targeting_cell">Targeting Cell</string>
+    <string name="doctrine_int_targeting_cell_desc">Sweeps aimed at named people rather than at a district. Sweeps +50% against a faction you have identified.</string>
 </resources>

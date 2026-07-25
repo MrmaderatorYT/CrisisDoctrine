@@ -3,6 +3,7 @@ package com.ccs.crisisdoctrine.engine;
 import com.ccs.crisisdoctrine.model.Faction;
 import com.ccs.crisisdoctrine.model.InsurgentCell;
 import com.ccs.crisisdoctrine.model.LogEntry;
+import com.ccs.crisisdoctrine.model.ModifierKey;
 import com.ccs.crisisdoctrine.model.NarrativeRecipe;
 import com.ccs.crisisdoctrine.model.Region;
 import com.ccs.crisisdoctrine.model.Tone;
@@ -56,6 +57,9 @@ final class FactionPhase {
         void changeAdvisorAuthority(double delta);
 
         void changeAdvisorTrust(double delta);
+
+        /** Read-only view of the modifier bag; the phase never writes to it. */
+        double modifier(ModifierKey key);
     }
 
     static void run(Map<String, Faction> factions, World world, List<LogEntry> events) {
@@ -132,6 +136,11 @@ final class FactionPhase {
                 gain += INTEL_PER_GARRISON;
             }
         }
+        // The Intelligence branch lands here. INTEL_RATE_FLAT is added before the multiplier so a
+        // listening post is worth something even in a region the state has no presence in — which
+        // is the whole point of a station over an informant network.
+        gain = (gain + world.modifier(ModifierKey.INTEL_RATE_FLAT))
+                * world.modifier(ModifierKey.INTEL_RATE_MULT);
         faction.setIntelProgress(faction.getIntelProgress() + gain);
 
         int level = faction.getKnownLevel();
