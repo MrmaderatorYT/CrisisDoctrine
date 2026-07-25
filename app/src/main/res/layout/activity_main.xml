@@ -4,10 +4,11 @@
 
       1. HUD           day, level, treasury, orders left, and the four managed axes as bars.
                        See view_hud.xml — this replaced a sideways-scrolling strip of TextViews.
-      2. Region strip  pixel-art cards; tapping one opens that region's orders.
+      2. Region strip  pixel-art cards; tapping one opens that region's orders. Collapsible,
+                       because it is reference material and the journal is what gets read.
       3. Journal       the narrative dispatches. Given all remaining height, because reading it
                        is the game.
-      4. Choice panel  capped at 45% of the screen so a long order list scrolls inside itself
+      4. Choice panel  capped at 38% of the screen so a long order list scrolls inside itself
                        instead of squeezing the journal down to a couple of lines.
 
     The journal is the only weighted child, so the panel growing never starves it below its own
@@ -29,6 +30,19 @@
     android:orientation="vertical">
 
     <include layout="@layout/view_hud" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_toggle_regions"
+        style="@style/Widget.CD.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_sm"
+        android:layout_marginEnd="@dimen/space_sm"
+        android:gravity="start|center_vertical"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minHeight="36dp"
+        tools:text="▾ Regions" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_region_cards"
@@ -52,7 +66,7 @@
         android:layout_weight="1"
         android:clipToPadding="false"
         android:contentDescription="@string/cd_journal"
-        android:minHeight="120dp"
+        android:minHeight="160dp"
         android:paddingStart="@dimen/space_lg"
         android:paddingTop="@dimen/space_sm"
         android:paddingEnd="@dimen/space_lg"
@@ -89,7 +103,8 @@
                 tools:text="Order for: Azar Highlands"
                 tools:visibility="visible" />
 
-            <!-- The panel scrolls internally past 45% of the screen; the journal keeps the rest. -->
+            <!-- The panel scrolls internally past 38% of the screen; the journal keeps the rest.
+                 Was 45%, which at eight orders left the journal a sliver. -->
             <com.ccs.crisisdoctrine.ui.MaxHeightRecyclerView
                 android:id="@+id/recycler_choices"
                 android:layout_width="match_parent"
@@ -97,7 +112,7 @@
                 android:clipToPadding="false"
                 android:contentDescription="@string/cd_choices"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                app:maxHeightFraction="0.45"
+                app:maxHeightFraction="0.38"
                 tools:itemCount="3"
                 tools:listitem="@layout/item_choice_option" />
         </LinearLayout>

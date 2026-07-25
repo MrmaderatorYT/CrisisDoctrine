@@ -52,28 +52,51 @@ public final class RegionNames {
             CACHE.put(nameKey, cached);
         }
         if (cached != 0) {
-            return context.getString(cached);
+            try {
+                return context.getString(cached);
+            } catch (RuntimeException e) {
+                // Last line of defence: a resource that resolved once but cannot be read is not
+                // worth taking the journal down for.
+                CACHE.put(nameKey, 0);
+            }
         }
         // Not a resource: a number, or a name the generator invented.
         return maybeTransliterate(context, nameKey);
     }
 
     private static Integer lookUp(Context context, String nameKey) {
-        // A key is always a lowercase identifier. Skipping anything else avoids a pointless
-        // resource lookup for every number the journal passes through.
         if (!looksLikeKey(nameKey)) {
             return 0;
         }
+        int id;
         try {
-            return context.getResources().getIdentifier(
+            id = context.getResources().getIdentifier(
                     nameKey, "string", context.getPackageName());
         } catch (RuntimeException e) {
             return 0;
         }
+        // getIdentifier does not only return 0 or a real id. Given a numeric-looking name it can
+        // hand back that number AS a resource id, and getString then throws NotFoundException on an
+        // address that was never a resource. A genuine id always has a non-zero package byte, so
+        // this rejects the fabricated ones.
+        return (id >>> 24) == 0 ? 0 : id;
     }
 
+    /**
+     * Whether a string could be a resource name at all.
+     *
+     * <p>The first character must be a letter, and that is not cosmetic. Journal arguments are
+     * frequently numbers — a stability percentage, a fighter count — and a purely numeric name
+     * makes {@code getIdentifier} return the number itself as a resource id. The situation report,
+     * which passes five numbers per region, crashed the journal on exactly that, and kept crashing
+     * after a restart because those entries were already in the saved journal.</p>
+     */
     private static boolean looksLikeKey(String value) {
-        for (int i = 0; i < value.length(); i++) {
+        char first = value.charAt(0);
+        if (first < 'a' || first > 'z') {
+            return false;
+        }
+        for (int i = 1; i < value.length(); i++) {
             char c = value.charAt(i);
             boolean allowed = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
             if (!allowed) {

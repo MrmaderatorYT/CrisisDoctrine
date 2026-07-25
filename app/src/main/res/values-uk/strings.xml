@@ -332,4 +332,6 @@
     <string name="reason_posture_current">Поточна постанова</string>
     <string name="reason_posture_cooldown">Кабінет поки не переглядатиме це</string>
     <string name="log_posture_changed">Бюджет переводять на нову основу: %1$s. Міністерствам велено планувати відповідно.</string>
+    <string name="regions_collapse">▾  Регіони</string>
+    <string name="regions_expand">▸  Регіони</string>
 </resources>

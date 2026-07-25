@@ -172,8 +172,25 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
             bound = option;
             Context context = card.getContext();
 
+            // A section heading is not a choice, and it was being drawn exactly like one: same
+            // card, same stroke, same padding. Strip the affordances so "Security" reads as a
+            // label over the doctrines beneath it rather than as something to tap.
+            boolean heading = option.getAction() == ChoiceOption.Action.NONE
+                    && option.getSubtitle() == null
+                    && option.getDisabledReason() == null
+                    && option.getCost() == null;
+            if (heading) {
+                bindHeading(option, context);
+                return;
+            }
+            card.setMinimumHeight(context.getResources()
+                    .getDimensionPixelSize(R.dimen.choice_min_height));
+            iconView.setVisibility(View.VISIBLE);
+
             String title = option.getTitle().resolve(context);
             titleView.setText(title);
+            // Recycled views may have been headings; restore the option look explicitly.
+            titleView.setTextAppearance(R.style.TextAppearance_CD_Label);
 
             String subtitle = option.getSubtitle() == null
                     ? null : option.getSubtitle().resolve(context);
@@ -239,6 +256,26 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
                 spoken.append(". ").append(reason);
             }
             card.setContentDescription(spoken.toString());
+        }
+
+        /** A label, not an option: no card, no stroke, no icon, tighter above than below. */
+        private void bindHeading(ChoiceOption option, Context context) {
+            titleView.setText(option.getTitle().resolve(context));
+            titleView.setTextAppearance(R.style.TextAppearance_CD_Metric);
+            titleView.setTextColor(ContextCompat.getColor(context, R.color.pal_gold));
+            costView.setVisibility(View.GONE);
+            subtitleView.setVisibility(View.GONE);
+            reasonView.setVisibility(View.GONE);
+            iconView.setVisibility(View.GONE);
+
+            card.setCardBackgroundColor(
+                    ContextCompat.getColor(context, android.R.color.transparent));
+            card.setStrokeWidth(0);
+            card.setClickable(false);
+            card.setFocusable(false);
+            card.setMinimumHeight(0);
+            // Announced as a heading so a screen reader does not read it as a control either.
+            card.setContentDescription(option.getTitle().resolve(context));
         }
 
         private static void setOptionalText(TextView view, String text) {

@@ -89,6 +89,8 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton soundButton;
     private TextView choicesTitleView;
     private RecyclerView choicesView;
+    private RecyclerView regionCardsView;
+    private MaterialButton toggleRegionsButton;
 
     private View stabilityGroup;
     private View authorityGroup;
@@ -138,6 +140,7 @@ public class MainActivity extends AppCompatActivity {
         // back out of the ViewModel — the panel is derived there now.
         viewModel.getChoices().observe(this, this::renderChoices);
         viewModel.getTakeover().observe(this, this::renderTakeover);
+        viewModel.getRegionsExpanded().observe(this, this::renderRegionsExpanded);
 
         soundButton.setOnClickListener(v -> viewModel.toggleSound());
         setUpBackHandling();
@@ -196,6 +199,8 @@ public class MainActivity extends AppCompatActivity {
         soundButton = findViewById(R.id.btn_sound);
         choicesTitleView = findViewById(R.id.txt_choices_title);
         choicesView = findViewById(R.id.recycler_choices);
+        regionCardsView = findViewById(R.id.recycler_region_cards);
+        toggleRegionsButton = findViewById(R.id.btn_toggle_regions);
 
         stabilityGroup = findViewById(R.id.group_stability);
         authorityGroup = findViewById(R.id.group_authority);
@@ -337,11 +342,25 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setUpRegionCards() {
-        RecyclerView cardsView = findViewById(R.id.recycler_region_cards);
         cardAdapter = new RegionCardAdapter(regionId -> viewModel.pickOrderRegion(regionId));
-        cardsView.setLayoutManager(
+        regionCardsView.setLayoutManager(
                 new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
-        cardsView.setAdapter(cardAdapter);
+        regionCardsView.setAdapter(cardAdapter);
+        toggleRegionsButton.setOnClickListener(v -> viewModel.toggleRegions());
+    }
+
+    /**
+     * Collapses the region strip to give the journal the room.
+     *
+     * <p>The strip is reference material the player consults; the journal is what they read. When
+     * the choice panel is showing eight orders there is not room for both, and the journal is the
+     * one that should win.</p>
+     */
+    private void renderRegionsExpanded(Boolean expanded) {
+        boolean showing = !Boolean.FALSE.equals(expanded);
+        regionCardsView.setVisibility(showing ? View.VISIBLE : View.GONE);
+        toggleRegionsButton.setText(getString(
+                showing ? R.string.regions_collapse : R.string.regions_expand));
     }
 
     // ------------------------------------------------------------------

@@ -332,4 +332,6 @@
     <string name="reason_posture_current">Current stance</string>
     <string name="reason_posture_cooldown">The cabinet will not revisit this yet</string>
     <string name="log_posture_changed">The budget is reset to a new footing: %1$s. The ministries are told to plan accordingly.</string>
+    <string name="regions_collapse">▾  Regions</string>
+    <string name="regions_expand">▸  Regions</string>
 </resources>

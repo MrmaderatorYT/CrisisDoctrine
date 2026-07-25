@@ -45,6 +45,7 @@
     <dimen name="choice_min_height">56dp</dimen>
     <dimen name="choice_icon_size">24dp</dimen>
     <dimen name="choice_button_spacing">6dp</dimen>
+    <dimen name="choice_heading_top">14dp</dimen>
 
     <!-- HUD -->
     <dimen name="hud_stat_min_width">62dp</dimen>

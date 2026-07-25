@@ -49,7 +49,7 @@
     <style name="TextAppearance.CD.Dispatch" parent="TextAppearance.Material3.BodyMedium">
         <item name="fontFamily">serif</item>
         <item name="android:fontFamily">serif</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:lineSpacingExtra">5sp</item>
         <item name="android:textColor">@color/text_primary</item>
     </style>

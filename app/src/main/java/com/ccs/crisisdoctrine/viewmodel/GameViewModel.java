@@ -63,6 +63,7 @@ public class GameViewModel extends AndroidViewModel {
     private static final Logger LOG = Logger.getLogger(GameViewModel.class.getName());
     private static final String PREFS_FILE = "crisis_settings";
     private static final String PREF_SOUND_ENABLED = "sound_enabled";
+    private static final String PREF_REGIONS_EXPANDED = "regions_expanded";
     private static final String SAVE_FILE = "campaign.save";
     private static final String JOURNAL_FILE = "journal.save";
     private static final int JOURNAL_PERSIST_LIMIT = 300;
@@ -93,6 +94,14 @@ public class GameViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> saveAvailable = new MutableLiveData<>();
     private final MutableLiveData<Boolean> engineFaulted = new MutableLiveData<>(false);
 
+    /**
+     * Whether the region strip is showing.
+     *
+     * <p>Persisted, because it is a reading preference rather than a per-session accident: a player
+     * who wants the journal to have the screen wants that every time they open the app.</p>
+     */
+    private final MutableLiveData<Boolean> regionsExpanded;
+
     /** The rendered choice panel, derived from the four sources wired up in the constructor. */
     private final MediatorLiveData<ChoicePanelState> choices = new MediatorLiveData<>();
 
@@ -113,6 +122,8 @@ public class GameViewModel extends AndroidViewModel {
         super(application);
         soundEnabled = new MutableLiveData<>(
                 prefs().getBoolean(PREF_SOUND_ENABLED, true));
+        regionsExpanded = new MutableLiveData<>(
+                prefs().getBoolean(PREF_REGIONS_EXPANDED, true));
         // Seeded off the main thread: the setup panel renders correctly with no save, and the
         // "Continue campaign" button appears as soon as the check comes back.
         saveAvailable.setValue(false);
@@ -252,6 +263,16 @@ public class GameViewModel extends AndroidViewModel {
 
     public LiveData<Boolean> getSaveAvailable() {
         return saveAvailable;
+    }
+
+    public LiveData<Boolean> getRegionsExpanded() {
+        return regionsExpanded;
+    }
+
+    public void toggleRegions() {
+        boolean next = !Boolean.TRUE.equals(regionsExpanded.getValue());
+        regionsExpanded.setValue(next);
+        prefs().edit().putBoolean(PREF_REGIONS_EXPANDED, next).apply();
     }
 
     /** True once a simulation step has died; the campaign cannot be continued from here. */
