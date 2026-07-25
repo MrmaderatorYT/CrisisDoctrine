@@ -9,6 +9,15 @@ package com.ccs.crisisdoctrine.model;
  */
 public class InsurgentCell {
 
+    /**
+     * Which faction these fighters belong to, or null for an unaffiliated cell.
+     *
+     * <p>Nullable rather than mandatory because a save written before factions existed has cells
+     * with no owner, and because spread can seed a cell a moment before its parent is resolved.
+     * Unowned cells still fight — they simply have nobody to narrate.</p>
+     */
+    private String factionId;
+
     private int fighters;
     private double funding;
 
@@ -17,8 +26,18 @@ public class InsurgentCell {
         this.funding = Math.max(0.0, funding);
     }
 
+    public String getFactionId() {
+        return factionId;
+    }
+
+    public void setFactionId(String factionId) {
+        this.factionId = factionId;
+    }
+
     public InsurgentCell copy() {
-        return new InsurgentCell(fighters, funding);
+        InsurgentCell copy = new InsurgentCell(fighters, funding);
+        copy.factionId = factionId;
+        return copy;
     }
 
     public int getFighters() {

@@ -4,6 +4,7 @@ import com.ccs.crisisdoctrine.model.Advisor;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.Difficulty;
+import com.ccs.crisisdoctrine.model.Faction;
 import com.ccs.crisisdoctrine.model.DilemmaTemplate;
 import com.ccs.crisisdoctrine.model.DoctrineNode;
 import com.ccs.crisisdoctrine.model.DoctrineState;
@@ -239,6 +240,9 @@ public final class GameEngine {
      */
     private final ModifierBag modifiers = new ModifierBag();
 
+    /** Named insurgencies. Insertion-ordered so a day's narration is reproducible. */
+    private final Map<String, Faction> factions = new LinkedHashMap<>();
+
     /** Doctrines taken and given up. Contributes to {@link #modifiers}. */
     private final DoctrineState doctrines = new DoctrineState();
 
@@ -315,6 +319,9 @@ public final class GameEngine {
         // campaign already owns perks at this point.
         rebuildModifiers();
         this.actionPointsLeft = ordersPerDay();
+        // Factions are derived from wherever the world already has fighters, so this works for the
+        // authored scenario and a generated one alike.
+        factions.putAll(FactionForge.createFor(new ArrayList<>(regions.values()), random));
     }
 
     /**
@@ -405,6 +412,13 @@ public final class GameEngine {
         engine.emergencyActive = saved.emergencyActive;
         engine.legacyScore = saved.legacyScore;
         engine.doctrines.restore(saved.ownedDoctrineIds, saved.lockedOutDoctrineIds);
+        Map<String, Faction> restoredFactions = CampaignCodec.rebuildFactions(saved);
+        if (!restoredFactions.isEmpty()) {
+            // The constructor already generated a set from the world; replace it, or a reloaded
+            // campaign would face different enemies from the ones it was fighting.
+            engine.factions.clear();
+            engine.factions.putAll(restoredFactions);
+        }
         // The bag was built in the constructor, before the doctrine set existed. Rebuild now, or
         // a restored campaign would silently lose every doctrine effect it had paid for.
         engine.rebuildModifiers();
@@ -692,6 +706,7 @@ public final class GameEngine {
         runEconomyPhase(events);
         runTimelinePhase(events);
         maybeRunRandomEvent(events);
+        runFactionPhase(events);
         runInsurgencyPhase(events);
         runStabilityPhase();
         narrateCrossingsAndDriftAdvisor(morning, events);
@@ -1058,8 +1073,9 @@ public final class GameEngine {
 
             @Override
             public void changeTrust(double delta) {
-                // Routed through the engine so trust modifiers still scale gains.
-                changeAdvisorTrust(delta);
+                // GameEngine.this is required: inside this anonymous class an unqualified
+                // changeAdvisorTrust would resolve to nothing but itself.
+                GameEngine.this.changeAdvisorTrust(delta);
             }
         });
 
@@ -1076,6 +1092,52 @@ public final class GameEngine {
         awardExperience(XP_PER_DILEMMA);
         pendingDilemma = null;
         publishSnapshot(events);
+    }
+
+    /**
+     * The insurgencies take their turn.
+     *
+     * <p>Placed before the insurgency phase so a faction's recruitment and attacks are part of the
+     * same day the growth formula then resolves, rather than landing a day late.</p>
+     */
+    private void runFactionPhase(List<LogEntry> events) {
+        // Spread seeds unowned cells in neighbouring regions; without adoption a campaign would
+        // slowly refill with anonymous insurgents, which is what factions replaced.
+        FactionForge.adoptOrphanCells(new ArrayList<>(regions.values()), factions);
+
+        FactionPhase.run(factions, new FactionPhase.World() {
+            @Override
+            public List<Region> regions() {
+                return new ArrayList<>(GameEngine.this.regions.values());
+            }
+
+            @Override
+            public Region regionById(String id) {
+                return GameEngine.this.regions.get(id);
+            }
+
+            @Override
+            public Rng rng() {
+                return random;
+            }
+
+            @Override
+            public long day() {
+                return day;
+            }
+
+            @Override
+            public void changeAdvisorAuthority(double delta) {
+                advisor.changeAuthority(delta);
+            }
+
+            @Override
+            public void changeAdvisorTrust(double delta) {
+                // Must be qualified: the interface method has the same name as the engine's, so an
+                // unqualified call here recurses into this override until the stack dies.
+                GameEngine.this.changeAdvisorTrust(delta);
+            }
+        }, events);
     }
 
     private void runEconomyPhase(List<LogEntry> events) {
@@ -1470,6 +1532,6 @@ public final class GameEngine {
         }
         save.pendingPerkOffer = pendingPerkOffer;
         save.delayedEvents.addAll(delayedEvents);
-        return CampaignCodec.encode(save, regions.values());
+        return CampaignCodec.encode(save, regions.values(), factions.values());
     }
 }

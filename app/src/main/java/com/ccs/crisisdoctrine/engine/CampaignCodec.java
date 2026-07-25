@@ -4,6 +4,8 @@ import com.ccs.crisisdoctrine.model.Advisor;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.Difficulty;
+import com.ccs.crisisdoctrine.model.Faction;
+import com.ccs.crisisdoctrine.model.Ideology;
 import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.InsurgentCell;
 import com.ccs.crisisdoctrine.model.LogEntry;
@@ -103,6 +105,9 @@ final class CampaignCodec {
         PendingPerkOffer pendingPerkOffer;
         final List<GameEngine.DelayedEvent> delayedEvents = new ArrayList<>();
 
+        /** Faction id → decoded subfields. */
+        final Map<String, Map<String, String>> factionStates = new LinkedHashMap<>();
+
         /** Region id → decoded subfields. Insertion-ordered so restores are reproducible. */
         final Map<String, Map<String, String>> regionStates = new LinkedHashMap<>();
     }
@@ -111,7 +116,8 @@ final class CampaignCodec {
     // Encoding
     // ------------------------------------------------------------------
 
-    static String encode(CampaignSave save, Collection<Region> regions) {
+    static String encode(CampaignSave save, Collection<Region> regions,
+                         Collection<Faction> factions) {
         StringBuilder out = new StringBuilder(2048);
         out.append("version=").append(FORMAT_VERSION).append('\n');
         out.append("day=").append(save.day).append('\n');
@@ -185,6 +191,23 @@ final class CampaignCodec {
                     .append("due=").append(event.getDueDay());
         }
         out.append("delayed=").append(delayed.length() == 0 ? NONE : delayed).append('\n');
+
+        for (Faction faction : factions) {
+            out.append("faction=")
+                    .append("id=").append(faction.getId()).append('|')
+                    .append("name=").append(faction.getDisplayName()).append('|')
+                    .append("leader=").append(faction.getLeaderName()).append('|')
+                    .append("ideology=").append(faction.getIdeology().name()).append('|')
+                    .append("home=").append(faction.getHomeRegionId()).append('|')
+                    .append("treasury=").append(faction.getTreasury()).append('|')
+                    .append("org=").append(faction.getOrganization()).append('|')
+                    .append("legit=").append(faction.getLegitimacy()).append('|')
+                    .append("hostility=").append(faction.getHostility()).append('|')
+                    .append("intel=").append(faction.getKnownLevel()).append('|')
+                    .append("intelProgress=").append(faction.getIntelProgress()).append('|')
+                    .append("defunct=").append(faction.isDefunct())
+                    .append('\n');
+        }
 
         for (Region region : regions) {
             Army garrison = region.getGarrison();
@@ -350,6 +373,14 @@ final class CampaignCodec {
                         }
                     }
                     break;
+                case "faction": {
+                    Map<String, String> f = parseRecord(value);
+                    String id = f.get("id");
+                    if (id != null) {
+                        save.factionStates.put(id, f);
+                    }
+                    break;
+                }
                 case "region": {
                     Map<String, String> f = parseRecord(value, REGION_FIELDS);
                     String id = f.get("id");
@@ -481,6 +512,10 @@ final class CampaignCodec {
      * a name — a partially named record is far more likely to be corruption than a real format,
      * and reading it positionally at least keeps the fields aligned with each other.</p>
      */
+    private static Map<String, String> parseRecord(String value) {
+        return parseRecord(value, new String[0]);
+    }
+
     private static Map<String, String> parseRecord(String value, String... positionalNames) {
         String[] tokens = value.split("\\|");
         Map<String, String> fields = new HashMap<>();
@@ -505,6 +540,36 @@ final class CampaignCodec {
             fields.put(positionalNames[i], tokens[i]);
         }
         return fields;
+    }
+
+    /** Rebuilds factions from a save. Empty for a campaign saved before factions existed. */
+    static Map<String, Faction> rebuildFactions(CampaignSave saved) {
+        Map<String, Faction> factions = new LinkedHashMap<>();
+        for (Map.Entry<String, Map<String, String>> entry : saved.factionStates.entrySet()) {
+            Map<String, String> f = entry.getValue();
+            String name = f.get("name");
+            String leader = f.get("leader");
+            String home = f.get("home");
+            if (name == null || leader == null || home == null) {
+                continue;
+            }
+            Ideology ideology;
+            try {
+                ideology = Ideology.valueOf(f.get("ideology"));
+            } catch (RuntimeException e) {
+                ideology = Ideology.SEPARATIST;
+            }
+            Faction faction = new Faction(entry.getKey(), name, leader, ideology, home);
+            faction.setTreasury(readDouble(f, "treasury", 0.0));
+            faction.setOrganization(readDouble(f, "org", 50.0));
+            faction.setLegitimacy(readDouble(f, "legit", 40.0));
+            faction.setHostility(readDouble(f, "hostility", 70.0));
+            faction.setKnownLevel((int) readDouble(f, "intel", 0.0));
+            faction.setIntelProgress(readDouble(f, "intelProgress", 0.0));
+            faction.setDefunct(Boolean.parseBoolean(f.get("defunct")));
+            factions.put(faction.getId(), faction);
+        }
+        return factions;
     }
 
     /** Applies saved metrics onto the canonical WorldFactory regions, by id. */

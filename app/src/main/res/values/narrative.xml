@@ -64,4 +64,74 @@
     <string-array name="nar_unknown">
         <item>Reports from %1$s reach the ministry, incomplete.</item>
     </string-array>
+    <string-array name="nar_faction_attack">
+        <item>%1$s hits a government position in %2$s. The wounded are brought in after dark.</item>
+        <item>%1$s ambushes a patrol in %2$s and is gone before the reserve arrives.</item>
+        <item>Fighters of %1$s shell the administration building in %2$s. Two floors are unusable.</item>
+        <item>%1$s raids a checkpoint in %2$s. The flag is back up by morning; the crew is not.</item>
+    </string-array>
+
+    <string-array name="nar_unattributed_attack">
+        <item>A bomb goes off in a market in %1$s. Nobody claims it.</item>
+        <item>Gunmen fire on a government convoy in %1$s and disappear. No group takes responsibility.</item>
+        <item>An explosion damages the district office in %1$s. Intelligence has no name to attach to it.</item>
+        <item>A police post in %1$s is attacked at night. Who did it is not yet known.</item>
+    </string-array>
+
+    <string-array name="nar_faction_extort">
+        <item>%1$s begins taxing the markets of %2$s. The receipts are handwritten and honoured.</item>
+        <item>Shopkeepers in %2$s pay %1$s rather than the state. Everyone knows; nobody files a report.</item>
+        <item>%1$s takes a cut of every haulier leaving %2$s.</item>
+        <item>Protection money starts flowing to %1$s out of %2$s.</item>
+    </string-array>
+
+    <string-array name="nar_unattributed_extort">
+        <item>Businesses in %1$s report being taxed by armed men. No group is named.</item>
+        <item>Money is leaving %1$s into somebody\'s hands, and nobody will say whose.</item>
+        <item>Traders in %1$s pay someone for safe passage. The someone is unclear.</item>
+    </string-array>
+
+    <string-array name="nar_faction_recruit">
+        <item>%1$s opens a recruiting office in all but name in %2$s. The queue is young.</item>
+        <item>%1$s is paying its new fighters up front in %2$s. Word travels.</item>
+        <item>Recruiters for %1$s work openly in %2$s now.</item>
+        <item>%1$s swears in a new intake in %2$s. The ceremony is filmed.</item>
+    </string-array>
+
+    <string-array name="nar_unattributed_recruit">
+        <item>Young men are leaving the villages of %1$s. Nobody says where to.</item>
+        <item>Somebody is recruiting in %1$s, and paying well.</item>
+        <item>The census in %1$s no longer matches the streets.</item>
+    </string-array>
+
+    <string-array name="nar_faction_entrench">
+        <item>%1$s digs in around %2$s: checkpoints, lookouts, its own courts.</item>
+        <item>%1$s starts running %2$s like an administration rather than a hideout.</item>
+        <item>Roads into %2$s are watched by %1$s at all hours.</item>
+        <item>%1$s settles into %2$s. Removing it will cost more next month than this one.</item>
+    </string-array>
+
+    <string-array name="nar_unattributed_entrench">
+        <item>Parts of %1$s answer to somebody other than the state now.</item>
+        <item>Checkpoints appear on the roads of %1$s that the army did not put there.</item>
+        <item>The government\'s writ is thinning in %1$s, and it is not clear whose replaces it.</item>
+    </string-array>
+
+    <string-array name="nar_intel_named">
+        <item>Intelligence puts a name to the insurgency: %1$s. Knowing that is half of fighting it.</item>
+        <item>The group operating against the state is identified as %1$s.</item>
+        <item>A captured courier gives up a name — %1$s — and a great deal else.</item>
+    </string-array>
+
+    <string-array name="nar_intel_deepened">
+        <item>The file on %1$s thickens: its aims, its money, the man who signs for both.</item>
+        <item>Intelligence now reads %1$s well enough to predict it.</item>
+        <item>A source inside %1$s starts reporting. What it wants is no longer a guess.</item>
+    </string-array>
+
+    <string-array name="nar_faction_destroyed">
+        <item>%1$s no longer exists as a fighting organisation.</item>
+        <item>The last cell of %1$s is broken up. Its name goes into the archive.</item>
+        <item>%1$s is finished. What remains of it is a court case.</item>
+    </string-array>
 </resources>

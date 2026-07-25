@@ -34,6 +34,17 @@ public final class NarrativeRenderer {
         families.put("ambush", R.array.nar_ambush);
         families.put("funding", R.array.nar_funding);
         families.put("defection", R.array.nar_defection);
+        families.put("faction_attack", R.array.nar_faction_attack);
+        families.put("unattributed_attack", R.array.nar_unattributed_attack);
+        families.put("faction_extort", R.array.nar_faction_extort);
+        families.put("unattributed_extort", R.array.nar_unattributed_extort);
+        families.put("faction_recruit", R.array.nar_faction_recruit);
+        families.put("unattributed_recruit", R.array.nar_unattributed_recruit);
+        families.put("faction_entrench", R.array.nar_faction_entrench);
+        families.put("unattributed_entrench", R.array.nar_unattributed_entrench);
+        families.put("intel_named", R.array.nar_intel_named);
+        families.put("intel_deepened", R.array.nar_intel_deepened);
+        families.put("faction_destroyed", R.array.nar_faction_destroyed);
         FAMILIES = Collections.unmodifiableMap(families);
     }
 

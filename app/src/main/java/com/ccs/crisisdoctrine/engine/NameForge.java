@@ -66,6 +66,40 @@ final class NameForge {
         return names;
     }
 
+    private static final String[] FACTION_HEADS = {
+            "Free", "United", "Sons of", "Army of", "Council of", "Front of",
+            "Brotherhood of", "Guard of", "Movement of"};
+
+    private static final String[] PERSON_FIRST = {
+            "Aran", "Sevik", "Dolan", "Marek", "Ilan", "Rusko", "Teodor", "Vasil",
+            "Nadia", "Lira", "Sona", "Yeva", "Milen", "Radan", "Orest", "Zoran"};
+
+    private static final String[] PERSON_LAST = {
+            "Verkos", "Azarian", "Doln", "Meskar", "Torin", "Vasek", "Ranov", "Halim",
+            "Sethric", "Kovan", "Miros", "Danev", "Osk", "Bela", "Turan", "Ivek"};
+
+    /**
+     * A faction's name: a form of words plus an invented place or root.
+     *
+     * <p>The form is English here and transliterated for Cyrillic locales along with everything
+     * else generated. That is a real limitation — "Free Verhav" transliterates to "Фрі Верхав"
+     * rather than translating to "Вільний Верхав" — and it is the honest cost of names being
+     * literal text the engine invents. Translating the form would need the head words to be
+     * resources and the name assembled in the UI, which is a later job.</p>
+     */
+    static String factionName(Rng rng, com.ccs.crisisdoctrine.model.Ideology ideology) {
+        String head = FACTION_HEADS[rng.nextInt(FACTION_HEADS.length)];
+        String root = PREFIXES[rng.nextInt(PREFIXES.length)]
+                + ROOTS[rng.nextInt(ROOTS.length)];
+        return head + " " + root;
+    }
+
+    /** A leader's name. Two parts, so a faction has someone to be led by. */
+    static String personName(Rng rng) {
+        return PERSON_FIRST[rng.nextInt(PERSON_FIRST.length)] + " "
+                + PERSON_LAST[rng.nextInt(PERSON_LAST.length)];
+    }
+
     private static String compose(Rng rng) {
         String prefix = PREFIXES[rng.nextInt(PREFIXES.length)];
         String root = ROOTS[rng.nextInt(ROOTS.length)];

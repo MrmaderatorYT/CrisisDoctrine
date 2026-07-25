@@ -78,6 +78,27 @@ def main():
                     "$s, because LogEntry arguments are always Strings"
                     % (key, index, conversion))
 
+    # Android requires an apostrophe inside a resource body to be escaped. aapt's error for this
+    # names neither the file nor the string, so it is expensive to find by hand — and easy to
+    # reintroduce every time prose is added.
+    for folder in ["values"] + [n for n in os.listdir(RES_DIR) if n.startswith("values-")]:
+        for filename in ("strings.xml", "narrative.xml"):
+            path = os.path.join(RES_DIR, folder, filename)
+            if not os.path.exists(path):
+                continue
+            body = io.open(path, encoding="utf-8").read()
+            for pattern in (r"<string name=\"([^\"]+)\">(.*?)</string>",
+                            r"<item>(.*?)</item>"):
+                for match in re.finditer(pattern, body, re.S):
+                    text = match.group(match.lastindex)
+                    label = match.group(1) if match.lastindex > 1 else text[:40]
+                    for i, ch in enumerate(text):
+                        if ch == "'" and (i == 0 or text[i - 1] != "\\"):
+                            problems.append(
+                                "%s/%s: unescaped apostrophe in %s"
+                                % (folder, filename, label))
+                            break
+
     base_arrays = read_arrays("values")
     for name, count in sorted(base_arrays.items()):
         if count == 0:
