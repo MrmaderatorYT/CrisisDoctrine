@@ -5,9 +5,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import com.ccs.crisisdoctrine.engine.DilemmaCatalog;
 import com.ccs.crisisdoctrine.engine.GameEngine;
 import com.ccs.crisisdoctrine.engine.WorldFactory;
 import com.ccs.crisisdoctrine.model.GameCommand;
+import com.ccs.crisisdoctrine.model.DilemmaTemplate;
 import com.ccs.crisisdoctrine.model.GameState;
 import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.LogEntry;
@@ -86,7 +88,12 @@ public class GameEngineSmokeTest {
     /** A story dilemma blocks the next day; answer the free option to move on. */
     private void answerDilemmaIfPending(GameState state) throws InterruptedException {
         if (state.getPendingDilemma() != null) {
-            int freeOption = state.getPendingDilemma().getType().getOptionCost(0) == 0.0 ? 0 : 1;
+            // Dilemmas became data in P8: PendingDilemma carries a template id, and option costs
+            // live on the template rather than on an enum.
+            DilemmaTemplate template =
+                    DilemmaCatalog.byId(state.getPendingDilemma().getTemplateId());
+            int freeOption = template != null
+                    && template.getOptions().get(0).getTreasuryCost() == 0.0 ? 0 : 1;
             GameState after = awaitNextSnapshot(() -> engine.resolveDilemma(freeOption));
             assertEquals(null, after.getPendingDilemma());
         }

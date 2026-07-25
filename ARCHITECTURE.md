@@ -1,205 +1,200 @@
 # Crisis Doctrine — Architecture
 
-A turn-based **text RPG** for Android: you play the Emergency Advisor of the fictional republic of Veridia, reading a narrative campaign journal and issuing orders through choice buttons — Hearts-of-Iron-style national management crossed with Rebel-Inc-style counter-insurgency, told entirely in prose. Java + XML views, MVVM, with the simulation fully decoupled from the UI.
+A turn-based **text RPG** for Android: you play the Emergency Advisor of a republic coming apart,
+reading a narrative journal and governing through choices. Hearts-of-Iron-style national management
+crossed with counter-insurgency, told in prose. Java + XML views, MVVM, the simulation fully
+decoupled from the UI.
+
+> **This document is checked against the code.** The previous version described a generator script
+> for the pixel art that no longer existed, which cost real time to discover. If something here
+> disagrees with the source, the source is right and this file is a bug.
+
+64 Java files, ~12,800 lines. 338 strings and 23 narrative pools per locale (English, Ukrainian).
+
+---
 
 ## 1. Module map
 
 ```
 com.ccs.crisisdoctrine
-├── model/                     Pure data. Zero Android imports.
-│   ├── Region.java            Stability, insurgent presence, infrastructure, resources,
-│   │                          corruption, support, budget, garrison, adjacency.
-│   ├── Army.java              Government garrison: units, experience, suppression, upkeep.
-│   ├── InsurgentCell.java     Fighters + funding → recruitment power per region.
-│   ├── Advisor.java           The player character: Authority, Trust, Resolve.
-│   ├── PolicyDecision.java    Orders: cost, effects, stat gates and stat consequences.
-│   ├── GameCommand.java       Immutable (decision, targetRegionId) pair.
-│   ├── LogEntry.java          Language-neutral narrative event: Kind + args.
-│   ├── DilemmaType.java       Story dilemmas: two options each, with treasury costs.
-│   ├── PendingDilemma.java    An unanswered dilemma (type + target region).
-│   ├── Perk.java              Advisor specializations (income, suppression, reform, outreach).
-│   ├── PendingPerkOffer.java  A level-up reward: pick one of two perks.
-│   ├── AdvisorArchetype.java  Campaign-start persona: General / Technocrat / Populist.
-│   ├── Difficulty.java        Cadet / Advisor / Marshal: treasury + insurgency factor.
-│   ├── GameStatus.java        RUNNING / VICTORY / three flavours of DEFEAT.
-│   └── GameState.java         Immutable snapshot: regions, advisor, action points,
-│                              status, pending dilemma/perk offer, step's LogEntries.
-├── engine/                    The simulation. Zero Android imports → JVM-testable.
-│   ├── SimulationRules.java   Every balance formula, as pure static functions.
-│   ├── GameEngine.java        Turn pipeline, orders, random events, dilemmas with
-│   │                          delayed consequences, timeline beats, progression,
-│   │                          character quotes, win/loss, autosave hook.
-│   ├── CampaignCodec.java     Line-based save format: encode / decode / apply.
-│   └── WorldFactory.java      Opening scenario (6 regions of Veridia).
-├── viewmodel/
-│   └── GameViewModel.java     Owns the engine; accumulates the journal; drives the
-│                              choice-panel state machine; LiveData everywhere.
-└── ui/                        Rendering only. No game logic.
-    ├── LogAdapter.java        RecyclerView adapter: LogEntry -> icon + localized prose.
-    ├── RegionCardAdapter.java Horizontal dashboard of pixel-art region cards.
-    ├── RegionArt.java         region id → landscape thumbnail drawable.
-    ├── RegionNames.java       name keys (regions, perks) → localized strings.
-    └── SoundManager.java      SoundPool wrapper over generated chiptune WAVs.
-MainActivity.java              Pure View: status strip, dashboard, journal, choices, sfx.
+├── model/       Pure data. Zero Android imports.
+├── engine/      The simulation. Zero Android imports → runs on a plain JVM.
+├── viewmodel/   GameViewModel: owns the engine, derives everything the UI shows.
+└── ui/          Rendering only. No game logic.
+    └── model/   UI-facing value types (ChoiceOption, TextRef, TakeoverState…)
 ```
 
-The dependency rule points one way only: `ui → viewmodel → engine → model`. Nothing in `model/` or `engine/` knows Android exists, which is what lets whole campaigns run headlessly under JUnit (`GameEngineSmokeTest`) and in tuning scripts.
+The dependency rule points one way: `ui → viewmodel → engine → model`. Nothing in `model/` or
+`engine/` knows Android exists, which is what lets whole campaigns run headlessly.
 
-## 2. Class diagram and object interactions
+### engine/
 
-```mermaid
-classDiagram
-    direction LR
+| | |
+|---|---|
+| `GameEngine` | The turn pipeline, orders, and the single simulation thread |
+| `SimulationRules` | Region-level formulas, as pure static functions |
+| `CampaignCodec` | Save format v2: line-based, named subfields, migrating |
+| `Rng` | Seeded randomness that counts its draws so a save can restore the stream |
+| `WorldFactory` | The hand-authored six-region scenario (Veridia) |
+| `WorldGenerator` · `NameForge` | Generated republics: positions, terrain, connected graph, invented names |
+| `SupplyNetwork` | BFS from supply hubs; an unsupplied garrison projects a quarter strength |
+| `DoctrineCatalog` · `DoctrineRules` | 20 doctrines across 5 branches, with prerequisites and exclusions |
+| `DilemmaCatalog` · `EffectInterpreter` | 8 dilemmas as data; one interpreter applies their effects |
+| `FactionForge` · `FactionPhase` | Named insurgencies with ideology, and their daily turn |
+| `AgreementCatalog` · `DiplomacyPhase` | Four foreign powers, eight agreements, covert sponsorship |
+| `OrderRules` | The single authority on whether an order is allowed, and why not |
 
-    class MainActivity {
-        +renderState(GameState)
-        +renderJournal(List~LogEntry~)
-        +renderChoices()
-    }
-    class LogAdapter {
-        +resolveText(Context, LogEntry)$ String
-    }
-    class GameViewModel {
-        -GameEngine engine
-        -List~LogEntry~ journalEntries
-        +LiveData~GameState~ gameState
-        +LiveData~List~LogEntry~~ journal
-        +LiveData~ChoicePanel~ choicePanel
-        +issueOrder(PolicyDecision)
-        +nextDay()
-        +startNewCampaign()
-    }
-    class GameEngine {
-        -ExecutorService simulationExecutor
-        -Map~String,Region~ regions
-        -Advisor advisor
-        -int actionPointsLeft
-        +requestOrder(GameCommand)
-        +requestNextDay()
-        -advanceDay()
-    }
-    class SimulationRules {
-        +nextStability()$ double
-        +nextInsurgentPresence()$ double
-        +regionIncome()$ double
-    }
-    class Region
-    class Army
-    class InsurgentCell
-    class Advisor {
-        +getOrdersPerDay() int
-    }
-    class PolicyDecision {
-        <<enumeration>>
-        +isUnlockedFor(Advisor) boolean
-    }
-    class LogEntry {
-        <<immutable>>
-        +Kind kind
-        +String[] args
-    }
-    class GameState {
-        <<immutable>>
-        +getEvents() List~LogEntry~
-    }
+### The dependency rule has one deliberate exception
 
-    MainActivity --> GameViewModel : observes LiveData
-    MainActivity --> LogAdapter : submits journal
-    GameViewModel --> GameEngine : requestOrder / requestNextDay
-    GameEngine --> SimulationRules : applies formulas
-    GameEngine --> Region : owns live world state
-    GameEngine --> Advisor : owns player stats
-    GameEngine ..> LogEntry : narrates steps
-    GameEngine ..> GameState : publishes per step
-    GameState o-- Region : deep copies
-    GameState o-- LogEntry : step events
-    Region o-- Army : garrison 0..1
-    Region o-- InsurgentCell : always 1
-    GameViewModel ..> GameCommand : creates
-    GameCommand --> PolicyDecision
-    PolicyDecision ..> Advisor : stat gates
-```
+`ui/model/ChoiceFactory` imports from `engine/` (the catalogues and rules) and from `R`. It is the
+translation layer between the two, and putting it in `ui/` keeps `engine/` free of resource ids.
 
-Three flows tie these objects together. The **command flow**: a choice button → `GameViewModel.issueOrder()` → immutable `GameCommand` → `GameEngine.requestOrder()` resolves it immediately on the simulation thread (validating treasury, action points and the advisor's stat gates), emits an `ORDER_*` log entry and publishes a snapshot — the player reads the consequence of their choice at once, RPG-style. The **turn flow**: "Next day" → `advanceDay()` runs the day pipeline (§3) and publishes one snapshot carrying all of that day's narration. The **journal flow**: the ViewModel appends each snapshot's `events` to its accumulated list and posts it; `LogAdapter` turns language-neutral entries into localized prose at render time.
+---
 
-Armies and insurgents interact only indirectly, through region metrics: a garrison's `suppressionPower` raises stability and cuts insurgent presence and fighters each day; an `InsurgentCell`'s `recruitmentPower` — fed by discontent, corruption and funding — pushes presence up, which drags stability down and, above the spread threshold, seeds cells in adjacent regions. The advisor sits on top: `PolicyDecision` gates check Authority/Trust, and outcomes (stabilized regions, collapses, scandals, ambushes) feed back into Authority, Trust and Resolve — which in turn sets tomorrow's action points.
+## 2. The turn
 
-## 3. The turn
-
-One turn = one in-game day. Orders resolve during the planning phase; then:
+One turn = one in-game day. Orders resolve immediately during planning; then:
 
 ```java
-private void advanceDay() {
-    day++;                                   // DAY_HEADER entry
-    runEconomyPhase(events);                 // income − budgets − upkeep; ECONOMY entry
-    runTimelinePhase(events);                // scripted beats: days 10 / 25 / 50
-    maybeRunRandomEvent(events);             // 40%: scandal / aid / ambush / funding / defection
-    runInsurgencyPhase(events);              // recruitment, combat, presence, spread (SPREAD entries)
-    runStabilityPhase();                     // stability, support drift, corruption creep
-    narrateCrossingsAndDriftAdvisor(...);    // threshold narration + advisor consequences
-    advisor.addExperience(XP_PER_DAY);       // survival XP
-    evaluateEnding(events);                  // VICTORY / DEFEAT_* checks
-    maybeSpawnDilemma(events);               // 30% (3-day cooldown): a story dilemma
-    maybeOfferPerk(events);                  // banked level-ups become a two-perk offer
-    actionPointsLeft = advisor.getOrdersPerDay();
-    publishSnapshot(events);
-}
+day++;
+processDelayedConsequences(events);  // choices made days ago land now
+runEconomyPhase(events);             // income − expenses − debt interest
+runSupplyPhase();                    // BFS from hubs; age cut routes
+runDiplomacyPhase(events);           // attitudes drift, sponsorship, agreements lapse
+runFactionPhase(events);             // each insurgency takes one action
+runInsurgencyPhase(events);          // recruitment, combat, presence, spread
+runStabilityPhase();
+runTimelinePhase(events);            // recurring chapter beats, escalating
+narrateCrossingsAndDriftAdvisor(...);
+evaluateEnding(events);              // crisis states, not endings — see §6
+maybeSpawnDilemma(events);
+maybeOfferPerk(events);
+publishSnapshot(events);
 ```
 
-The timeline phase gives the systemic sim a tension curve: day 10 a **coordinated offensive** reinforces the two hottest insurgencies; day 25 **parliamentary elections** convert national stability into Authority (won or lost); day 50 **war of attrition** — foreign money starts dripping into every active cell, a soft timer that punishes turtling. Progression rides the same loop: orders, dilemmas, broken insurgencies and stabilized regions grant XP; crossing a level threshold banks a perk point that `maybeOfferPerk` converts into a modal two-perk choice (Logistician +15% income, Field Commander +25% suppression, Reformer +50% development orders, Orator +50% trust gains). Perk effects are applied at four well-defined points in the engine (`policyEffectScale`, `effectiveSuppression`, income multiplier, `changeAdvisorTrust`), so adding a perk is one enum row plus one hook.
+Ordering is load-bearing in two places: supply runs before the faction phase so a road cut
+yesterday is already throttling today, and diplomacy runs before factions so sponsorship money is
+in hand the same day it is sent.
 
-Dilemmas are the interactive-fiction layer: context-picked two-option story events (a truce offer from the hottest insurgency, a hostage crisis in a garrisoned region, a foreign aid package, a refugee column at the weakest region). A pending dilemma is **modal** — the engine refuses orders and day advancement until `resolveDilemma(option)` answers it — and every option trades across the axes the player already manages: treasury, insurgent strength, support, Authority, Trust, Resolve. Adding a new dilemma is one `DilemmaType` row, three `LogEntry.Kind`s, one effects branch and five strings per language.
+---
 
-Choices also **echo**: resolving a dilemma may schedule a `DelayedEvent` (an accepted truce later collapses 35% of the time or visibly holds; a paid ransom breeds a kidnapping wave; accepted foreign aid calls in its favours a week later; a turned-away refugee column fuels recruiters). `processDelayedConsequences` fires due events at dawn, so the journal reads as cause and effect days apart. Four named characters (defence and finance ministers, a colonel, the press secretary) comment on key beats via `QUOTE` entries — speaker key plus quote key, rendered with pixel portraits.
+## 3. Thread-safety (single-writer)
 
-Campaign setup is data, not scenery: the chosen `AdvisorArchetype` sets starting Authority/Trust/Resolve (and the Technocrat's treasury bonus), and `Difficulty` sets the starting treasury plus a global multiplier on insurgent recruitment, applied at the two recruitment sites in the insurgency phase.
+All mutable world state is touched **only** by the single-threaded `simulationExecutor`. Public
+`request*` methods post work and return immediately. Outbound, the engine publishes immutable
+deep-copy `GameState` snapshots; the ViewModel bridges to the main thread with `postValue`.
 
-**Persistence** is engine-native: after every snapshot the engine feeds `CampaignCodec.encode(...)` into a save sink (the ViewModel writes it to `filesDir`, on an I/O executor). The codec is a line-based `key=value` format — every value is a number, an enum name or a region id, so no JSON dependency and no escaping; region lines carry only mutable state, and `fromSave` rebuilds the canonical world via `WorldFactory` before applying them. The ViewModel mirrors the recent journal to a second file; "Continue" restores both, and a finished campaign deletes its save.
+**Two hazards that have actually bitten, both worth knowing before editing:**
 
-Narration is threshold-based rather than a value dump: the engine remembers each region's morning values and emits an entry only when a line is crossed (insurgency above 60 / below 30, stability below 25 / above 70) — the journal reads like dispatches, not telemetry. Cross-region spread is collected first and applied after the loop, so region iteration order never decides which neighbour gets infected; a newly seeded region generates a SPREAD headline.
+1. **`copy()` must copy collections, not share them.** `Region`, `Faction` and `DiplomacyState` all
+   hold maps or sets. A shared reference lets the UI thread read a table the simulation is
+   mid-edit. `InsurgentCell.copy()` silently dropped a field once.
+2. **Anonymous callback implementations recurse.** `FactionPhase.World` and
+   `EffectInterpreter.World` declare methods with the same names as `GameEngine`'s. An unqualified
+   call inside them resolves to the override, not the engine method — `StackOverflowError`. This
+   has happened three times. **Always write `GameEngine.this.method(...)`.**
 
-Endings: victory when every region's insurgent presence ≤ 5 and average stability ≥ 60 (after day 5); defeat when average stability < 15, when the advisor's authority hits 0, or when insurgents overrun 3+ regions at ≥ 90 presence.
+`runOnSimulationThread` catches `Throwable`, latches a fault flag and notifies the listener, so a
+dead step surfaces as a message rather than a frozen button. That guard caught both recursions.
 
-## 4. Thread-safety model (single-writer principle)
+---
 
-All mutable world state — regions, treasury, advisor, action points — is touched only by the single-threaded `simulationExecutor`. Public `requestOrder`/`requestNextDay` post work to it and return immediately, so a heavy turn can never freeze the UI; the executor's FIFO queue serializes concurrent requests without a single lock. Inbound data crosses the boundary as immutable `GameCommand`s captured by the posted closures; outbound, the engine publishes immutable deep-copy `GameState` snapshots (regions, advisor and events all detached), and the ViewModel bridges them to the main thread with `LiveData.postValue()` — the one LiveData mutator that is legal off the main thread.
+## 4. The modifier bag
 
-The one shared mutable structure outside the engine is the ViewModel's accumulated journal, appended from the simulation thread (engine events) and the main thread (on-demand situation reports); a small `synchronized` block guards it and each append posts a fresh copy of the list. Rotation is covered for free: the ViewModel (and the engine it owns) survives configuration changes, and the new Activity immediately receives the latest snapshot, the full journal and the current choice panel. `onCleared()` shuts the executor down; every posted task runs inside a catch-all with logging so one bad step cannot kill the queue.
+`ModifierKey` names 21 quantities; `ModifierBag` composes contributions from **sources**, keyed by
+id. MULT keys multiply and are clamped at zero; FLAT keys add.
 
-## 5. Balance formulas and the RPG layer
+Everything that changes the simulation is a source: perks, doctrines, budget posture, foreign
+agreements, chapter pressure, the emergency, the default, veteran merits. That is what lets an
+agreement expire with a single `removeSource`.
 
-All world tuning lives in `SimulationRules`, one constant per lever; values clamp to `[0, 100]`.
+The bag is **rebuilt wholesale** from its sources whenever a source set changes. It is derived
+state, and an incremental path accumulates stale effects. Sources built *outside* `rebuildModifiers`
+— chapter pressure, the emergency, the default — must be re-applied in `fromSave`, or a reloaded
+campaign silently gets easier.
 
-| Quantity | Formula (per day) |
-|---|---|
-| Stability | `S' = S + Budget·0.05 − Corruption·0.10 − Insurgency·0.08 + Suppression·0.06` |
-| Insurgent presence | `I' = I + [Recruit·(0.5 + Discontent) + Corruption·0.03]·(1 − I/100) − Suppression·0.35 − Infra·0.02` |
-| Region income | `Res · (0.2 + 0.8·Infra/100) · (1 − Corruption·0.004)` |
-| Popular support | drifts 5%/day toward `30 + Stability·0.5 − Corruption·0.2` |
-| Corruption | `C' = C + Budget·0.002 − 0.10` |
-| Spread | presence > 60 adds 0.5/day to each neighbour and seeds a 5-fighter cell |
-| Suppression | `units · 1.2 · (0.5 + experience)` |
+> A key that nothing reads is a doctrine making a promise it does not keep. Four such keys have
+> shipped and been caught. `tools/` has a check for it.
 
-The stability line is the design-spec core formula `S' = S + Budget×0.05 − Corruption×0.1`, extended with the terms that link the layers; insurgency growth is logistic (`×(1 − I/100)`) so hotspots accelerate while small, saturate near 100, and stay beatable.
+---
 
-The RPG layer sits in `Advisor` and `PolicyDecision`: sweeps need Authority 45 and cost Trust 8; anti-corruption needs Authority 30 and pays Authority 3; hearts-and-minds needs Trust 20 and pays Trust 5; withdrawing troops costs Authority 2. Stabilizing a region grants Authority +3 / Resolve +3, a collapse costs Authority 4 / Resolve 3, Trust drifts 10%/day toward national support, and Resolve sets the daily action points (1 / 2 / 3 below 30, below 70, above).
+## 5. Narrative: recipes, not prose
 
-The arc was validated headlessly (seeded RNG, scripted players): a passive advisor loses on day ~34 (DEFEAT_STABILITY); competent play — garrisons, sweeps, anti-corruption — holds the republic indefinitely; and adding a mop-up doctrine (redeploying idle garrisons onto residual cells) wins on day ~29. Losing is easy, surviving is work, winning takes doctrine — and residual cells (a handful of fighters kept alive by corruption) make victory a deliberate final act, not a passive drift.
+The engine never writes sentences. It emits a `NarrativeRecipe`: a template family, a **variant
+seed**, and slots. The UI holds one array of interchangeable phrasings per family per language.
 
-## 6. UI structure
+The variant is a seed, not an index, and that is the whole design: each locale resolves
+`seed mod its own array length`, so English and Ukrainian can carry different numbers of phrasings.
+An index would make the tenth English variant an out-of-bounds crash in a language with eight.
 
-The screen is a vertical `LinearLayout`: a status strip (day, treasury, national stability, Authority/Trust/Resolve, level, orders left, sound toggle — every value with a live contentDescription), the **region dashboard**, the campaign journal, and the choice panel. The dashboard is a horizontal strip of pixel-art region cards — procedurally generated 32×20 landscapes (`region_*.png`), name, stability/insurgency mini-bars, a tank badge for garrisons and a fist badge past 60% insurgency — and tapping a card opens the order panel for that region directly, replacing the old menu-driven region picker. Sound is a thin `SoundPool` layer over seven generated square-wave WAVs (`res/raw/sfx_*.wav`); each journal update plays the single most dramatic new entry's cue (defeat > victory > alert > setback > progress > new day > order blip), and the toggle lives in the status strip with its state in the ViewModel. The journal is a `RecyclerView` + `ListAdapter`; since the list is append-only and entries immutable, DiffUtil compares by reference and a new day re-binds nothing that already exists. Day headers are a second view type; entry color encodes category (setback red, progress green, own orders blue, dilemma prompts amber).
+This is also why prose is not generated in Java. A composer written in code would be English-shaped
+— word order, agreement, prepositions — and would leave Ukrainian broken in ways no engine work
+could fix. Ukrainian pools use `у регіоні %1$s` rather than `у %1$s`, because `RegionNames` yields
+the nominative; that constraint lives with the translator, in the resource.
 
-Every journal entry carries a 16×16 **pixel-art icon** (23 sprites in `drawable-nodpi/px_*.png`, authored as character grids and generated by script at ×8 scale, so the source of truth is editable text). Icons are chosen per `Kind` in `LogAdapter` — a tank for deployments, a burning ruin for collapses, a white flag for defections, an alert diamond for dilemmas — and are marked `importantForAccessibility="no"`: they are redundant with the prose, so TalkBack reads clean sentences, not icon noise. When a dilemma is pending, `MainActivity` replaces whatever choice panel is open with the two dilemma options (unaffordable ones disabled, costs from `DilemmaType`), which makes the modality visible as well as enforced.
+Generated proper nouns travel as literal text and are **transliterated** at render time for
+Cyrillic locales, controlled by a `bool` resource rather than a hardcoded language list.
 
-`LogEntry` is the localization pivot: the engine never produces prose, only `Kind + args`; `LogAdapter.resolveText()` picks the `log_*` template for the current locale and runs every argument through `RegionNames`, which maps region name keys to localized names and passes numbers through untouched. Switching language re-renders the entire journal correctly — including entries generated before the switch.
+---
 
-The choice panel is a small state machine in the ViewModel (`MAIN → PICK_REGION → PICK_ORDER`, plus `GAME_OVER`): MainActivity renders it as dynamically created full-width `MaterialButton`s. Order buttons show cost inline, and a stat-locked order stays visible but disabled with the requirement in its label ("… — requires authority 45") — locked options that show their unlock condition are half the RPG.
+## 6. Endless structure
 
-## 7. Accessibility and localization
+There is one terminal ending: authority reaching zero. Everything else is a crisis to survive.
 
-Choice buttons are real buttons — TalkBack gets label, disabled state and the cost via contentDescription for free. Status-strip values re-set their descriptions on every render ("Advisor authority 52 of 100"), the journal is ordinary focusable text, and locked orders read their requirement aloud as part of the label. Localization is complete for English (`values/strings.xml`) and Ukrainian (`values-uk/strings.xml`) — 68 strings each, placeholder-parity checked by script; all templates use positional placeholders so translations reorder freely.
+- Collapsing stability → a **state of emergency** with hysteresis between entry and exit, so a
+  metric drifting across one line cannot declare and lift it on alternating days.
+- Overrun regions → reported and escalating, not fatal.
+- Securing the republic → an **accolade** with a legacy score. Play continues; a game that ends
+  when you win cannot be endless.
 
-## 8. Extension roadmap
+Chapter beats recur on a 15-day cycle with rising pressure, replacing three one-shot dates after
+which nothing scripted ever happened again.
 
-Natural next modules, in rough order of value: save/load by serializing world + journal to JSON in `filesDir` from the simulation thread; a proper event deck (multi-stage narrative events with choices — the LogEntry/choice-panel machinery already supports it); advisor creation (starting stat trade-offs) and difficulty presets; more order types (negotiations, intelligence, curfews) as new `PolicyDecision` rows; achievements keyed on `GameStatus` and campaign length; and Room persistence + Hilt DI once the object graph grows past hand-wiring.
+---
+
+## 7. Save format
+
+Line-based `key=value`, format version 2. Compound records use **named** subfields
+(`region=id=verhava|stab=78.0|…`), so fields can be added, reordered or dropped. Format 1's
+positional records are still readable, and are migrated on load.
+
+Versioning is forward-only: only a save from the *future* is refused. Format 1 demanded exact
+equality, so every schema change destroyed in-progress campaigns.
+
+Writes stage to `.tmp` and rename. An unreadable save is renamed `.corrupt`, never deleted.
+
+Persisted: world geometry (so a generated republic reloads as itself), RNG seed and draw count,
+doctrines and lockouts, factions with intel level, diplomacy, debt, posture, chapter, supply hubs
+and cut routes.
+
+---
+
+## 8. Tooling
+
+```bash
+python3 tools/gen_assets.py verify   # PNGs still match their text grids
+python3 tools/l10n_check.py          # locales agree; no unescaped apostrophes
+python3 tools/strings_check.py       # code agrees with the resources
+```
+
+`tools/gen_assets.py` is the source of truth for every sprite; `tools/grids/*.txt` are editable
+character grids. `tools/README.md` explains the pipeline and why it exists.
+
+---
+
+## 9. What is not done
+
+Stated plainly, because a document that only describes what works is how the last one went wrong.
+
+- **No screenshots have ever been taken.** Every UI decision in this codebase is build-checked and
+  reviewed by the player, never seen by its author.
+- **The sound generator is lost.** `res/raw/sfx_*.wav` are seven orphaned binaries with no source.
+- **Faction names transliterate rather than translate:** `Free Verhav` → `Фрі Верхав`, not
+  `Вільний Верхав`. Fixing it needs the head words as resources and the name assembled in the UI.
+- **Generated regions have no localized descriptor** — `Вергав`, not `Столичний округ Вергава`.
+- **Doctrine branch headings occupy one of the three visible option rows.**
+- **12-region worlds start at a structural deficit.** Arguably correct; unverified as fun.
+- **Content is thin for the machinery**: 8 dilemmas, 20 doctrines, 23 narrative families. All three
+  scale by adding data, not code.
+- **Tests are deliberately minimal** (13, inherited). Verification is done by throwaway JVM
+  harnesses run against `app/build` classes, not committed.
