@@ -29,6 +29,7 @@ public final class ChoiceOption {
         BEGIN_NEW_CAMPAIGN,
         CHOOSE_ARCHETYPE,
         CHOOSE_DIFFICULTY,
+        CHOOSE_WORLD,
         BACK_TO_SETUP_HOME,
         SELECT_REGION,
         ISSUE_ORDER,

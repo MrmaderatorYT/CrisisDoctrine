@@ -30,6 +30,19 @@ public class Region {
 
     private final List<String> adjacentRegionIds;
 
+    /**
+     * Geography. Final, because a region does not move: terrain and position are identity, and
+     * making them mutable would mean the map could change under a snapshot the UI is drawing.
+     */
+    private final Terrain terrain;
+
+    /** Abstract map coordinates, 0..1000. Not screen pixels — the map view scales them. */
+    private final int mapX;
+    private final int mapY;
+
+    /** Thousands of people. Scales income and how many fighters the insurgency can draw on. */
+    private double population;
+
     // --- Core metrics (0..100) ---
     private double stability;
     private double insurgentPresence;
@@ -49,16 +62,34 @@ public class Region {
     /** Local insurgent organisation; never null — a defeated cell simply has zero fighters. */
     private InsurgentCell insurgentCell;
 
+    /**
+     * Legacy constructor: plains at the origin.
+     *
+     * <p>Kept so the hand-authored scenario and existing callers compile unchanged. A generated
+     * world always uses the full constructor.</p>
+     */
     public Region(String id, String nameKey, List<String> adjacentRegionIds) {
+        this(id, nameKey, adjacentRegionIds, Terrain.PLAINS, 0, 0, 100.0);
+    }
+
+    public Region(String id, String nameKey, List<String> adjacentRegionIds, Terrain terrain,
+                  int mapX, int mapY, double population) {
         this.id = Objects.requireNonNull(id, "id");
         this.nameKey = Objects.requireNonNull(nameKey, "nameKey");
         this.adjacentRegionIds = Collections.unmodifiableList(new ArrayList<>(adjacentRegionIds));
+        this.terrain = Objects.requireNonNull(terrain, "terrain");
+        this.mapX = mapX;
+        this.mapY = mapY;
+        this.population = Math.max(0.0, population);
         this.insurgentCell = new InsurgentCell(0, 0.0);
     }
 
     /** Deep copy used to build immutable {@code GameState} snapshots for the UI thread. */
     public Region copy() {
-        Region copy = new Region(id, nameKey, adjacentRegionIds);
+        // Geography goes through the constructor because it is final. Everything mutable is copied
+        // by value below; anything added later that is a collection must be copied, not shared —
+        // a shared reference here would let the UI thread read half-mutated world state.
+        Region copy = new Region(id, nameKey, adjacentRegionIds, terrain, mapX, mapY, population);
         copy.stability = stability;
         copy.insurgentPresence = insurgentPresence;
         copy.infrastructure = infrastructure;
@@ -69,6 +100,26 @@ public class Region {
         copy.garrison = garrison == null ? null : garrison.copy();
         copy.insurgentCell = insurgentCell.copy();
         return copy;
+    }
+
+    public Terrain getTerrain() {
+        return terrain;
+    }
+
+    public int getMapX() {
+        return mapX;
+    }
+
+    public int getMapY() {
+        return mapY;
+    }
+
+    public double getPopulation() {
+        return population;
+    }
+
+    public void setPopulation(double population) {
+        this.population = Math.max(0.0, population);
     }
 
     private static double clamp(double value) {

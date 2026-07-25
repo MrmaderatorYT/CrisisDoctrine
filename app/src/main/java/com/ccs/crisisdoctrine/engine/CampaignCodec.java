@@ -12,6 +12,7 @@ import com.ccs.crisisdoctrine.model.PendingDilemma;
 import com.ccs.crisisdoctrine.model.PendingPerkOffer;
 import com.ccs.crisisdoctrine.model.Perk;
 import com.ccs.crisisdoctrine.model.Region;
+import com.ccs.crisisdoctrine.model.Terrain;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -201,6 +202,18 @@ final class CampaignCodec {
                     .append("funding=").append(cell.getFunding()).append('|')
                     .append("army=").append(garrison == null
                             ? NONE : garrison.getUnitCount() + ":" + garrison.getExperience())
+                    .append('|')
+                    // Geometry, so a generated world can be rebuilt exactly. Format 1 was
+                    // "geometry-free by design", which was fine while the only world was
+                    // hardcoded and silently fatal the moment one was generated: restore
+                    // rebuilt Veridia and matched saved metrics by id, so a generated
+                    // campaign came back as a different country with none of its state.
+                    .append("name=").append(region.getNameKey()).append('|')
+                    .append("terrain=").append(region.getTerrain().name()).append('|')
+                    .append("x=").append(region.getMapX()).append('|')
+                    .append("y=").append(region.getMapY()).append('|')
+                    .append("pop=").append(region.getPopulation()).append('|')
+                    .append("adj=").append(joinList(region.getAdjacentRegionIds()))
                     .append('\n');
         }
         return out.toString();
@@ -386,6 +399,59 @@ final class CampaignCodec {
     private static final String[] REGION_FIELDS = {
             "id", "stab", "pres", "infra", "corr", "supp", "res", "budget",
             "fighters", "funding", "army"};
+
+    private static String joinList(List<String> values) {
+        if (values.isEmpty()) {
+            return NONE;
+        }
+        StringBuilder out = new StringBuilder();
+        for (String value : values) {
+            if (out.length() > 0) {
+                out.append(',');
+            }
+            out.append(value);
+        }
+        return out.toString();
+    }
+
+    /**
+     * Rebuilds the world's geography from a save, or returns null when the save has none.
+     *
+     * <p>A format-1 save, or any save written before geometry was persisted, returns null and the
+     * caller falls back to the hand-authored scenario — which is correct for those campaigns,
+     * because that is the world they were actually played in.</p>
+     */
+    static List<Region> rebuildWorld(CampaignSave saved) {
+        List<Region> regions = new ArrayList<>();
+        for (Map.Entry<String, Map<String, String>> entry : saved.regionStates.entrySet()) {
+            Map<String, String> f = entry.getValue();
+            String name = f.get("name");
+            String terrainName = f.get("terrain");
+            if (name == null || terrainName == null) {
+                return null; // Pre-geometry save: not enough to rebuild.
+            }
+            Terrain terrain;
+            try {
+                terrain = Terrain.valueOf(terrainName);
+            } catch (IllegalArgumentException e) {
+                terrain = Terrain.PLAINS; // Unknown terrain from a newer build.
+            }
+            List<String> adjacent = new ArrayList<>();
+            String adj = f.get("adj");
+            if (adj != null && !NONE.equals(adj)) {
+                for (String id : adj.split(",")) {
+                    String trimmed = id.trim();
+                    if (!trimmed.isEmpty()) {
+                        adjacent.add(trimmed);
+                    }
+                }
+            }
+            regions.add(new Region(entry.getKey(), name, adjacent, terrain,
+                    (int) readDouble(f, "x", 0.0), (int) readDouble(f, "y", 0.0),
+                    readDouble(f, "pop", 100.0)));
+        }
+        return regions.isEmpty() ? null : regions;
+    }
 
     private static int readVersion(String data) {
         for (String line : data.split("\n")) {

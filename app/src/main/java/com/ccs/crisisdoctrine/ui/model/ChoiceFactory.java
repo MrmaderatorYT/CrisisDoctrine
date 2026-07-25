@@ -6,6 +6,7 @@ import com.ccs.crisisdoctrine.R;
 import com.ccs.crisisdoctrine.engine.DoctrineCatalog;
 import com.ccs.crisisdoctrine.engine.DoctrineRules;
 import com.ccs.crisisdoctrine.engine.OrderRules;
+import com.ccs.crisisdoctrine.engine.WorldGenerator;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.DilemmaType;
@@ -98,6 +99,33 @@ public final class ChoiceFactory {
         return new ChoicePanelState(TextRef.res(R.string.setup_difficulty_title), options);
     }
 
+    /**
+     * The last setup step. Veridia is kept as an explicit option, not a legacy fallback: it is the
+     * tuned opening scenario, and a generated republic is a rougher, different experience.
+     */
+    public static ChoicePanelState setupWorld() {
+        List<ChoiceOption> options = new ArrayList<>();
+        options.add(ChoiceOption.of(ChoiceOption.Action.CHOOSE_WORLD,
+                        TextRef.res(R.string.world_veridia))
+                .operand("0")
+                .subtitle(TextRef.res(R.string.world_veridia_desc))
+                .icon(R.drawable.region_verhava)
+                .accent(ChoiceOption.Accent.PRIMARY)
+                .build());
+        for (Integer size : WorldGenerator.offeredSizes()) {
+            options.add(ChoiceOption.of(ChoiceOption.Action.CHOOSE_WORLD,
+                            TextRef.res(R.string.world_generated, size))
+                    .operand(String.valueOf(size))
+                    .subtitle(TextRef.res(R.string.world_generated_desc))
+                    .icon(R.drawable.px_scroll)
+                    .build());
+        }
+        options.add(ChoiceOption.of(ChoiceOption.Action.BEGIN_NEW_CAMPAIGN,
+                        TextRef.res(R.string.choice_back))
+                .build());
+        return new ChoicePanelState(TextRef.res(R.string.setup_world_title), options);
+    }
+
     // ------------------------------------------------------------------
     // In-game
     // ------------------------------------------------------------------
@@ -181,7 +209,7 @@ public final class ChoiceFactory {
                         TextRef.nameKey(dilemma.getRegionNameKey()), options)
                 .kicker(TextRef.res(R.string.dilemma_kicker))
                 .body(TextRef.res(dilemmaPrompt(type), dilemma.getRegionNameKey()))
-                .art(RegionArt.resolve(dilemma.getRegionId()))
+                .art(dilemmaArt(state, dilemma))
                 .icon(dilemmaIcon(type))
                 .requireConfirmation()
                 .build();
@@ -441,6 +469,13 @@ public final class ChoiceFactory {
             default:
                 return R.drawable.px_press;
         }
+    }
+
+    private static Integer dilemmaArt(GameState state, PendingDilemma dilemma) {
+        Region region = state.findRegion(dilemma.getRegionId());
+        return region == null
+                ? RegionArt.resolve(dilemma.getRegionId())
+                : RegionArt.resolveByTerrain(region.getId(), region.getTerrain());
     }
 
     private static int dilemmaPrompt(DilemmaType type) {

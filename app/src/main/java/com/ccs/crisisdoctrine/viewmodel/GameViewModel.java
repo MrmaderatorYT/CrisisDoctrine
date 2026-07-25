@@ -10,6 +10,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.ccs.crisisdoctrine.engine.GameEngine;
 import com.ccs.crisisdoctrine.engine.WorldFactory;
+import com.ccs.crisisdoctrine.engine.WorldGenerator;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.GameCommand;
@@ -53,7 +54,8 @@ public class GameViewModel extends AndroidViewModel {
 
     /** Which set of choices the bottom panel is showing. */
     public enum ChoicePanel {
-        SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, MAIN, PICK_ORDER, DOCTRINES, GAME_OVER
+        SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, SETUP_WORLD,
+        MAIN, PICK_ORDER, DOCTRINES, GAME_OVER
     }
 
     private static final Logger LOG = Logger.getLogger(GameViewModel.class.getName());
@@ -93,6 +95,7 @@ public class GameViewModel extends AndroidViewModel {
 
     private String orderRegionId;
     private AdvisorArchetype pendingArchetype;
+    private Difficulty pendingDifficulty;
     private int soundedJournalSize;
 
     public GameViewModel(@NonNull Application application) {
@@ -167,6 +170,9 @@ public class GameViewModel extends AndroidViewModel {
                 return;
             case SETUP_DIFFICULTY:
                 choices.setValue(ChoiceFactory.setupDifficulty());
+                return;
+            case SETUP_WORLD:
+                choices.setValue(ChoiceFactory.setupWorld());
                 return;
             default:
                 break;
@@ -272,9 +278,23 @@ public class GameViewModel extends AndroidViewModel {
     }
 
     public void chooseDifficulty(Difficulty difficulty) {
+        pendingDifficulty = difficulty;
+        choicePanel.setValue(ChoicePanel.SETUP_WORLD);
+    }
+
+    /**
+     * The last setup step: which world to play.
+     *
+     * <p>{@code 0} means the hand-authored Veridia; anything else is a generated republic of that
+     * many regions. Keeping the authored scenario as an explicit choice matters — it is the tuned
+     * opening, and a generated world is a different, rougher experience.</p>
+     */
+    public void chooseWorld(int regionCount) {
         AdvisorArchetype archetype =
                 pendingArchetype == null ? AdvisorArchetype.TECHNOCRAT : pendingArchetype;
-        launchNewCampaign(archetype, difficulty);
+        Difficulty difficulty =
+                pendingDifficulty == null ? Difficulty.ADVISOR : pendingDifficulty;
+        launchNewCampaign(archetype, difficulty, regionCount);
     }
 
     public void backToSetupHome() {
@@ -282,10 +302,14 @@ public class GameViewModel extends AndroidViewModel {
         choicePanel.setValue(ChoicePanel.SETUP_HOME);
     }
 
-    private void launchNewCampaign(AdvisorArchetype archetype, Difficulty difficulty) {
+    private void launchNewCampaign(AdvisorArchetype archetype, Difficulty difficulty,
+                                  int regionCount) {
         resetJournal();
-        engine = new GameEngine(WorldFactory.createInitialWorld(),
-                System.nanoTime(), archetype, difficulty);
+        long seed = System.nanoTime();
+        List<Region> world = regionCount <= 0
+                ? WorldFactory.createInitialWorld()
+                : WorldGenerator.generate(seed, regionCount);
+        engine = new GameEngine(world, seed, archetype, difficulty);
         wireEngine();
         engine.start();
         choicePanel.setValue(ChoicePanel.MAIN);
@@ -376,6 +400,16 @@ public class GameViewModel extends AndroidViewModel {
                 Difficulty difficulty = parseEnum(
                         Difficulty.class, option.getOperand(), Difficulty.ADVISOR);
                 chooseDifficulty(difficulty);
+                break;
+            }
+            case CHOOSE_WORLD: {
+                int regions = 0;
+                try {
+                    regions = Integer.parseInt(option.getOperand());
+                } catch (RuntimeException e) {
+                    LOG.warning("Unreadable world size: " + option.getOperand());
+                }
+                chooseWorld(regions);
                 break;
             }
             case BACK_TO_SETUP_HOME:

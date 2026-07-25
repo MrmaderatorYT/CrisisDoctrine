@@ -271,4 +271,17 @@
     <string name="log_emergency_lifted">The emergency is lifted. Ministries reopen on ordinary hours; the powers go back in the drawer, and everyone remembers where the drawer is.</string>
     <string name="log_regions_overrun">%1$s regions are effectively out of government hands. The maps in the briefing room have stopped being updated in those areas.</string>
     <string name="log_republic_secured">No organised insurgency remains. The republic is secured — for now. Legacy: %1$s.</string>
+    <string name="setup_world_title">Which republic?</string>
+    <string name="world_veridia">Veridia</string>
+    <string name="world_veridia_desc">The authored scenario: six regions, tuned opening, the Azar Highlands already slipping.</string>
+    <string name="world_generated">Generated republic — %1$d regions</string>
+    <string name="world_generated_desc">A new country every campaign: terrain, borders and names drawn from a seed.</string>
+    <string name="terrain_plains">Plains</string>
+    <string name="terrain_hills">Hills</string>
+    <string name="terrain_mountains">Mountains</string>
+    <string name="terrain_forest">Forest</string>
+    <string name="terrain_urban">Urban</string>
+    <string name="terrain_desert">Desert</string>
+    <string name="terrain_marsh">Marshland</string>
+    <string name="terrain_coast">Coast</string>
 </resources>

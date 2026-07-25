@@ -371,7 +371,14 @@ public final class GameEngine {
         Rng rng = saved.hasSeed
                 ? Rng.restore(saved.randomSeed, saved.rngDraws)
                 : new Rng(System.nanoTime());
-        GameEngine engine = new GameEngine(WorldFactory.createInitialWorld(), rng,
+        // Geometry from the save when it has any; the hand-authored scenario otherwise. Without
+        // this a generated campaign reloaded as Veridia and every metric was applied to region ids
+        // that did not exist, so the world came back untouched and the campaign was gone.
+        List<Region> world = CampaignCodec.rebuildWorld(saved);
+        if (world == null) {
+            world = WorldFactory.createInitialWorld();
+        }
+        GameEngine engine = new GameEngine(world, rng,
                 saved.advisor, saved.archetype, saved.difficulty, saved.treasury);
         engine.day = saved.day;
         engine.armiesInReserve = saved.armiesInReserve;
@@ -580,7 +587,7 @@ public final class GameEngine {
                 break;
         }
 
-        treasury -= decision.getTreasuryCost();
+        treasury -= modifiers.scale(ModifierKey.ORDER_COST_MULT, decision.getTreasuryCost());
         actionPointsLeft--;
         applyImmediateEffects(decision, region);
         advisor.changeAuthority(decision.getAuthorityDelta());
@@ -618,8 +625,12 @@ public final class GameEngine {
         if (!region.hasGarrison()) {
             return 0.0;
         }
+        // Terrain is the point of the map layer: mountains at 0.65 mean a garrison there projects
+        // barely two thirds of its strength, so some regions genuinely cannot be held by force and
+        // have to be negotiated with instead.
         return modifiers.scale(ModifierKey.SUPPRESSION_MULT,
-                region.getGarrison().getSuppressionPower());
+                region.getGarrison().getSuppressionPower()
+                        * region.getTerrain().getSuppressionFactor());
     }
 
     /** Mirrors the checks the UI uses to enable buttons; the engine stays authoritative. */
@@ -1049,11 +1060,16 @@ public final class GameEngine {
         double income = 0.0;
         double expenses = 0.0;
         for (Region region : regions.values()) {
+            // Terrain scales income too: a port is worth more than a marsh at the same
+            // infrastructure, which is what gives the map economic geography and not just
+            // military geography.
             income += SimulationRules.regionIncome(
-                    region.getResourceOutput(), region.getInfrastructure(), region.getCorruption());
+                    region.getResourceOutput(), region.getInfrastructure(), region.getCorruption())
+                    * region.getTerrain().getIncomeFactor();
             expenses += region.getBudgetPerTick();
             if (region.hasGarrison()) {
-                expenses += region.getGarrison().getUpkeepPerTick();
+                expenses += modifiers.scale(ModifierKey.UPKEEP_MULT,
+                        region.getGarrison().getUpkeepPerTick());
             }
         }
         income = modifiers.scale(ModifierKey.INCOME_MULT,
@@ -1197,8 +1213,13 @@ public final class GameEngine {
 
             // Recruitment feeds on discontent, saturates as the region fills up;
             // suppression causes casualties. Difficulty scales insurgent recruitment.
-            double recruitmentPower =
-                    cell.getRecruitmentPower() * difficulty.getInsurgencyFactor();
+            // Terrain and the modifier bag both scale recruitment. Cover is worth fighters, which
+            // is what stops rugged terrain from being merely poor; INSURGENT_RECRUITMENT_MULT is
+            // where chapter pressure and the Security/Foreign doctrines actually land.
+            double recruitmentPower = modifiers.scale(ModifierKey.INSURGENT_RECRUITMENT_MULT,
+                    cell.getRecruitmentPower()
+                            * difficulty.getInsurgencyFactor()
+                            * (1.0 + region.getTerrain().getInsurgentDefenceBonus()));
             double discontent = 1.0 - region.getPopulationSupport() / 100.0;
             double headroom = 1.0 - region.getInsurgentPresence() / 100.0;
             int recruits = (int) Math.round(recruitmentPower * discontent * 2.0 * headroom);

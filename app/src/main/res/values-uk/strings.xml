@@ -271,4 +271,17 @@
     <string name="log_emergency_lifted">Надзвичайний стан скасовано. Міністерства повертаються до звичайного графіка; повноваження ховають у шухляду — і всі пам\'ятають, де ця шухляда.</string>
     <string name="log_regions_overrun">Регіонів фактично поза контролем уряду: %1$s. Карти в брифінг-залі в цих районах більше не оновлюють.</string>
     <string name="log_republic_secured">Організованого повстанського спротиву не залишилося. Республіку забезпечено — поки що. Спадок: %1$s.</string>
+    <string name="setup_world_title">Яка республіка?</string>
+    <string name="world_veridia">Верідія</string>
+    <string name="world_veridia_desc">Авторський сценарій: шість регіонів, збалансований початок, Азарське нагір\'я вже сповзає.</string>
+    <string name="world_generated">Згенерована республіка — регіонів: %1$d</string>
+    <string name="world_generated_desc">Нова країна щокампанії: рельєф, кордони й назви виводяться з seed.</string>
+    <string name="terrain_plains">Рівнина</string>
+    <string name="terrain_hills">Пагорби</string>
+    <string name="terrain_mountains">Гори</string>
+    <string name="terrain_forest">Ліс</string>
+    <string name="terrain_urban">Місто</string>
+    <string name="terrain_desert">Пустеля</string>
+    <string name="terrain_marsh">Заболочення</string>
+    <string name="terrain_coast">Узбережжя</string>
 </resources>

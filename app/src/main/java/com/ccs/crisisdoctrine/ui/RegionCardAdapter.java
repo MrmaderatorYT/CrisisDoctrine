@@ -94,7 +94,7 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
             int stability = region.getStabilityPercent();
             int insurgency = region.getInsurgentPresencePercent();
 
-            artView.setImageResource(RegionArt.resolve(region.getId()));
+            artView.setImageResource(RegionArt.resolveByTerrain(region.getId(), region.getTerrain()));
             nameView.setText(name);
             stabilityBar.setProgress(stability);
             insurgencyBar.setProgress(insurgency);
