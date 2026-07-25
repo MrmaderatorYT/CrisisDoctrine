@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- MaxHeightRecyclerView caps its measured height at this fraction of the window height,
-         so a growing list scrolls rather than crowding out the view above it. -->
-    <declare-styleable name="MaxHeightRecyclerView">
-        <attr name="maxHeightFraction" format="float" />
+    <!--
+        PeekRecyclerView is exactly this many rows tall and scrolls the rest.
+
+        A row count rather than a fraction of the screen: a fraction shows a different number of
+        options on every device and can cut a row in half, which reads as a rendering fault instead
+        of "there is more below".
+    -->
+    <declare-styleable name="PeekRecyclerView">
+        <attr name="visibleItems" format="integer" />
     </declare-styleable>
 </resources>

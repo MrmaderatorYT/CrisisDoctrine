@@ -8,8 +8,8 @@
                        because it is reference material and the journal is what gets read.
       3. Journal       the narrative dispatches. Given all remaining height, because reading it
                        is the game.
-      4. Choice panel  capped at 38% of the screen so a long order list scrolls inside itself
-                       instead of squeezing the journal down to a couple of lines.
+      4. Choice panel  exactly three options tall; the rest scrolls inside it, so a long
+                       order list never squeezes the journal.
 
     The journal is the only weighted child, so the panel growing never starves it below its own
     minimum: layout_weight resolves after the panel's measured height is capped.
@@ -103,16 +103,23 @@
                 tools:text="Order for: Azar Highlands"
                 tools:visibility="visible" />
 
-            <!-- The panel scrolls internally past 38% of the screen; the journal keeps the rest.
-                 Was 45%, which at eight orders left the journal a sliver. -->
-            <com.ccs.crisisdoctrine.ui.MaxHeightRecyclerView
+            <!--
+                Three options tall, the rest scrolled. Sized by row count rather than by a share of
+                the screen, so the panel is the same shape on every device and never ends mid-row.
+                The scrollbar is deliberately visible: it is the only thing telling the player that
+                there is more below the third option.
+            -->
+            <com.ccs.crisisdoctrine.ui.PeekRecyclerView
                 android:id="@+id/recycler_choices"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:clipToPadding="false"
                 android:contentDescription="@string/cd_choices"
+                android:fadeScrollbars="false"
+                android:scrollbarThumbVertical="@color/outline_strong"
+                android:scrollbars="vertical"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                app:maxHeightFraction="0.38"
+                app:visibleItems="3"
                 tools:itemCount="3"
                 tools:listitem="@layout/item_choice_option" />
         </LinearLayout>
