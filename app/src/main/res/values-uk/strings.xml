@@ -287,4 +287,27 @@
     <string name="choice_leave_campaign">Вийти в головне меню</string>
     <string name="choice_leave_campaign_desc">Кампанію збережено; ви зможете продовжити її пізніше.</string>
     <string name="cd_cost_capital">Вартість: %1$d політичного капіталу</string>
+    <string name="dilemma_unknown_dismiss">Відкласти справу</string>
+    <string name="dilemma_strike_prompt">Транспортні профспілки регіону %1$s припиняють роботу. Без складів до кінця тижня до столиці й зі столиці не рухається ніщо.</string>
+    <string name="dilemma_strike_opt_concede">Погодитися на умови</string>
+    <string name="dilemma_strike_concede_effect">Підтримка +10 · довіра +5 · влада −4. Угоду оплачує скарбниця.</string>
+    <string name="dilemma_strike_opt_break">Зламати страйк</string>
+    <string name="dilemma_strike_break_effect">Влада +4 · підтримка −12 · довіра −6 · повстанці зростають. Порядок відновлено — і запам\'ятано.</string>
+    <string name="dilemma_strike_opt_negotiate">Домовитися тихо</string>
+    <string name="dilemma_strike_negotiate_effect">Підтримка +4 · довіра +2 · корупція +3. Дешевше за поступки і менш чисто.</string>
+    <string name="dilemma_informant_prompt">До гарнізонної управи в регіоні %1$s заходить чоловік зі списком імен і ціною.</string>
+    <string name="dilemma_informant_opt_pay">Заплатити за список</string>
+    <string name="dilemma_informant_pay_effect">Бійців −25 · повстанці −6 · корупція +4. Імена справжні; практика — ні.</string>
+    <string name="dilemma_informant_opt_refuse">Відмовити й зафіксувати</string>
+    <string name="dilemma_informant_refuse_effect">Влада +2. Список виходить назад за двері.</string>
+    <string name="dilemma_officer_prompt">Офіцера гарнізону в регіоні %1$s знято на відео, як він побиває затриманого. Запис уже розходиться.</string>
+    <string name="dilemma_officer_opt_shield">Прикрити офіцера</string>
+    <string name="dilemma_officer_shield_effect">Влада +3 · довіра −7 · підтримка −6. Армія змикає лави, і це бачать усі.</string>
+    <string name="dilemma_officer_opt_prosecute">Віддати під суд</string>
+    <string name="dilemma_officer_prosecute_effect">Довіра +6 · підтримка +5 · влада −4. Казарми цього не забудуть.</string>
+    <string name="dilemma_harvest_prompt">Урожай у регіоні %1$s зібрано, і скарбниця на нього дивиться.</string>
+    <string name="dilemma_harvest_opt_requisition">Реквізувати надлишок</string>
+    <string name="dilemma_harvest_requisition_effect">Скарбниця +220 · підтримка −10 · повстанці +5. Зерно зараз, рекрути потім.</string>
+    <string name="dilemma_harvest_opt_leave">Залишити людям</string>
+    <string name="dilemma_harvest_leave_effect">Підтримка +6 · стабільність +3. Грошей немає, зате провінція тиха.</string>
 </resources>

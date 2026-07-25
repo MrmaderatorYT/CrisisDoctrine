@@ -4,7 +4,6 @@ import com.ccs.crisisdoctrine.model.Advisor;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.Difficulty;
-import com.ccs.crisisdoctrine.model.DilemmaType;
 import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.InsurgentCell;
 import com.ccs.crisisdoctrine.model.LogEntry;
@@ -98,7 +97,8 @@ final class CampaignCodec {
         final Set<String> ownedDoctrineIds = new LinkedHashSet<>();
         final Set<String> lockedOutDoctrineIds = new LinkedHashSet<>();
 
-        DilemmaType pendingDilemmaType;
+        /** Template id of the open dilemma, or null. */
+        String pendingDilemmaId;
         String pendingDilemmaRegionId;
         PendingPerkOffer pendingPerkOffer;
         final List<GameEngine.DelayedEvent> delayedEvents = new ArrayList<>();
@@ -157,10 +157,10 @@ final class CampaignCodec {
         out.append("perks=").append(perks.length() == 0 ? NONE : perks).append('\n');
 
         out.append("pendingDilemma=");
-        if (save.pendingDilemmaType == null) {
+        if (save.pendingDilemmaId == null) {
             out.append(NONE);
         } else {
-            out.append("type=").append(save.pendingDilemmaType.name()).append('|')
+            out.append("id=").append(save.pendingDilemmaId).append('|')
                     .append("region=").append(save.pendingDilemmaRegionId);
         }
         out.append('\n');
@@ -320,8 +320,15 @@ final class CampaignCodec {
                     break;
                 case "pendingDilemma":
                     if (!NONE.equals(value)) {
-                        Map<String, String> f = parseRecord(value, "type", "region");
-                        save.pendingDilemmaType = DilemmaType.valueOf(f.get("type"));
+                        Map<String, String> f = parseRecord(value, "id", "region");
+                        // "id" is the current field; "type" is the old DilemmaType name, which
+                        // is migrated so an open dilemma survives the change instead of being
+                        // dropped mid-decision.
+                        String templateId = f.get("id");
+                        if (templateId == null) {
+                            templateId = DilemmaCatalog.migrateLegacyType(f.get("type"));
+                        }
+                        save.pendingDilemmaId = templateId;
                         save.pendingDilemmaRegionId = f.get("region");
                     }
                     break;

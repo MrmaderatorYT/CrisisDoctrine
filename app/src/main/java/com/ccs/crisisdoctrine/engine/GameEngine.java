@@ -4,7 +4,7 @@ import com.ccs.crisisdoctrine.model.Advisor;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.Difficulty;
-import com.ccs.crisisdoctrine.model.DilemmaType;
+import com.ccs.crisisdoctrine.model.DilemmaTemplate;
 import com.ccs.crisisdoctrine.model.DoctrineNode;
 import com.ccs.crisisdoctrine.model.DoctrineState;
 import com.ccs.crisisdoctrine.model.GameCommand;
@@ -417,11 +417,11 @@ public final class GameEngine {
             engine.modifiers.add(EMERGENCY_SOURCE, ModifierKey.TRUST_GAIN_MULT, -0.30);
         }
         CampaignCodec.applyRegionStates(saved, engine.regions);
-        if (saved.pendingDilemmaType != null) {
+        if (saved.pendingDilemmaId != null) {
             Region region = engine.regions.get(saved.pendingDilemmaRegionId);
             if (region != null) {
                 engine.pendingDilemma = new PendingDilemma(
-                        saved.pendingDilemmaType, region.getId(), region.getNameKey());
+                        saved.pendingDilemmaId, region.getId(), region.getNameKey());
             }
         }
         engine.pendingPerkOffer = saved.pendingPerkOffer;
@@ -924,143 +924,155 @@ public final class GameEngine {
     // Dilemmas — simulation thread only
     // ------------------------------------------------------------------
 
+    /**
+     * Offers a dilemma, chosen from the catalogue by what the world can currently support.
+     *
+     * <p>Eligibility is declared on each template rather than written here. The old version listed
+     * its four candidates inline, including a literal region id — {@code "verhava"} — so the
+     * foreign-aid dilemma only made sense in the hand-authored scenario and silently targeted
+     * whatever happened to be first in a generated world.</p>
+     */
     private void maybeSpawnDilemma(List<LogEntry> events) {
-        if (status.isGameOver() || pendingDilemma != null
+        if (status.isGameOver() || pendingDilemma != null || pendingPerkOffer != null
                 || day - lastDilemmaDay < DILEMMA_COOLDOWN_DAYS
                 || random.nextDouble() >= DAILY_DILEMMA_CHANCE) {
             return;
         }
         List<Region> all = new ArrayList<>(regions.values());
-        List<PendingDilemma> candidates = new ArrayList<>();
-
-        Region hottest = pickMostInsurgentRegion(all);
-        if (hottest.getInsurgentPresence() >= TRUCE_MIN_PRESENCE) {
-            candidates.add(new PendingDilemma(
-                    DilemmaType.TRUCE_OFFER, hottest.getId(), hottest.getNameKey()));
-        }
-        Region garrisoned = pickGarrisonedRegion(all);
-        if (garrisoned != null) {
-            candidates.add(new PendingDilemma(
-                    DilemmaType.HOSTAGE_CRISIS, garrisoned.getId(), garrisoned.getNameKey()));
-        }
-        Region aidTarget = regions.containsKey("verhava") ? regions.get("verhava") : all.get(0);
-        candidates.add(new PendingDilemma(
-                DilemmaType.FOREIGN_AID, aidTarget.getId(), aidTarget.getNameKey()));
-        Region weakest = all.get(0);
-        for (Region region : all) {
-            if (region.getStability() < weakest.getStability()) {
-                weakest = region;
-            }
-        }
-        candidates.add(new PendingDilemma(
-                DilemmaType.REFUGEE_WAVE, weakest.getId(), weakest.getNameKey()));
-
-        pendingDilemma = candidates.get(random.nextInt(candidates.size()));
-        lastDilemmaDay = day;
-        events.add(entry(promptKind(pendingDilemma.getType()), pendingDilemma.getRegionNameKey()));
-    }
-
-    private static LogEntry.Kind promptKind(DilemmaType type) {
-        switch (type) {
-            case TRUCE_OFFER:
-                return LogEntry.Kind.DILEMMA_TRUCE_PROMPT;
-            case HOSTAGE_CRISIS:
-                return LogEntry.Kind.DILEMMA_HOSTAGE_PROMPT;
-            case FOREIGN_AID:
-                return LogEntry.Kind.DILEMMA_AID_PROMPT;
-            case REFUGEE_WAVE:
-            default:
-                return LogEntry.Kind.DILEMMA_REFUGEE_PROMPT;
-        }
-    }
-
-    private void applyDilemmaChoice(int optionIndex) {
-        if (pendingDilemma == null || status.isGameOver()
-                || optionIndex < 0 || optionIndex >= DilemmaType.OPTION_COUNT) {
+        if (all.isEmpty()) {
             return;
         }
-        DilemmaType type = pendingDilemma.getType();
-        if (treasury < type.getOptionCost(optionIndex)) {
-            return; // UI disables unaffordable options; the engine stays authoritative.
+
+        List<DilemmaTemplate> eligible = new ArrayList<>();
+        List<Region> subjects = new ArrayList<>();
+        for (DilemmaTemplate template : DilemmaCatalog.all()) {
+            Region subject = pickSubject(template, all);
+            if (subject == null
+                    || subject.getInsurgentPresence() < template.getMinimumPresence()) {
+                continue;
+            }
+            eligible.add(template);
+            subjects.add(subject);
         }
-        Region region = regions.get(pendingDilemma.getRegionId());
-        if (region == null) {
+        if (eligible.isEmpty()) {
+            return;
+        }
+
+        int pick = random.nextInt(eligible.size());
+        DilemmaTemplate template = eligible.get(pick);
+        Region subject = subjects.get(pick);
+        pendingDilemma = new PendingDilemma(
+                template.getId(), subject.getId(), subject.getNameKey());
+        lastDilemmaDay = day;
+        // The prompt goes through the narrative pipeline, so a dilemma needs no Kind of its own.
+        events.add(new LogEntry(LogEntry.Kind.NARRATIVE_TENSE, day,
+                template.getPromptKey(), "0", subject.getNameKey()));
+    }
+
+    /** Which region a template is about, or null when the world offers no valid subject. */
+    private Region pickSubject(DilemmaTemplate template, List<Region> all) {
+        switch (template.getSubject()) {
+            case HOTTEST:
+                return pickMostInsurgentRegion(all);
+            case GARRISONED:
+                return pickGarrisonedRegion(all);
+            case WEAKEST: {
+                Region weakest = null;
+                for (Region region : all) {
+                    if (weakest == null || region.getStability() < weakest.getStability()) {
+                        weakest = region;
+                    }
+                }
+                return weakest;
+            }
+            case LARGEST: {
+                Region largest = null;
+                for (Region region : all) {
+                    if (largest == null || region.getPopulation() > largest.getPopulation()) {
+                        largest = region;
+                    }
+                }
+                return largest;
+            }
+            case ANY:
+            default:
+                return all.get(random.nextInt(all.size()));
+        }
+    }
+
+    /**
+     * Answers the pending dilemma by running its option's declared effects.
+     *
+     * <p>This was a switch with eight branches, one per (dilemma, option) pair, and it is the reason
+     * there were only ever four dilemmas. It is now the same code for every dilemma in the catalogue
+     * and every one added later.</p>
+     */
+    private void applyDilemmaChoice(int optionIndex) {
+        if (pendingDilemma == null || status.isGameOver()) {
+            return;
+        }
+        DilemmaTemplate template = DilemmaCatalog.byId(pendingDilemma.getTemplateId());
+        if (template == null) {
+            // A save naming a dilemma this build no longer has. Clear it rather than deadlock the
+            // campaign: a pending dilemma blocks both orders and day advancement.
+            LOG.warning("Unknown dilemma template: " + pendingDilemma.getTemplateId());
+            pendingDilemma = null;
+            publishSnapshot(new ArrayList<LogEntry>());
+            return;
+        }
+        if (optionIndex < 0 || optionIndex >= template.getOptionCount()) {
+            return;
+        }
+        DilemmaTemplate.Option option = template.getOptions().get(optionIndex);
+        if (treasury < option.getTreasuryCost()) {
+            return; // The UI disables unaffordable options; the engine stays authoritative.
+        }
+        final Region subject = regions.get(pendingDilemma.getRegionId());
+        if (subject == null) {
             pendingDilemma = null;
             return;
         }
-        treasury -= type.getOptionCost(optionIndex);
+        treasury -= option.getTreasuryCost();
+
+        final List<Region> all = new ArrayList<>(regions.values());
+        EffectInterpreter.apply(option.getEffects(), new EffectInterpreter.World() {
+            @Override
+            public Region subjectRegion() {
+                return subject;
+            }
+
+            @Override
+            public Region hottestRegion() {
+                return pickMostInsurgentRegion(all);
+            }
+
+            @Override
+            public Advisor advisor() {
+                return advisor;
+            }
+
+            @Override
+            public void changeTreasury(double delta) {
+                treasury = Math.max(0.0, treasury + delta);
+            }
+
+            @Override
+            public void changeTrust(double delta) {
+                // Routed through the engine so trust modifiers still scale gains.
+                changeAdvisorTrust(delta);
+            }
+        });
+
+        for (DilemmaTemplate.FollowUp followUp : option.getFollowUps()) {
+            if (followUp.getChance() >= 1.0 || random.nextDouble() < followUp.getChance()) {
+                scheduleDelayed(followUp.getKind(), subject.getId(),
+                        followUp.getMinDays(), followUp.getExtraDays());
+            }
+        }
 
         List<LogEntry> events = new ArrayList<>(1);
-        InsurgentCell cell = region.getInsurgentCell();
-        switch (type) {
-            case TRUCE_OFFER:
-                if (optionIndex == 0) {
-                    region.setInsurgentPresence(region.getInsurgentPresence() + TRUCE_PRESENCE_CUT);
-                    cell.setFighters((int) Math.round(cell.getFighters() * TRUCE_FIGHTER_KEEP_RATIO));
-                    changeAdvisorTrust(5.0);
-                    advisor.changeAuthority(-5.0);
-                    events.add(entry(LogEntry.Kind.DILEMMA_TRUCE_ACCEPTED, region.getNameKey()));
-                    // The truce echoes later: it either collapses or visibly holds.
-                    if (random.nextDouble() < TRUCE_BREAK_CHANCE) {
-                        scheduleDelayed(LogEntry.Kind.TRUCE_BROKEN, region.getId(), 5, 5);
-                    } else {
-                        scheduleDelayed(LogEntry.Kind.TRUCE_HELD, region.getId(), 7, 3);
-                    }
-                } else {
-                    advisor.changeAuthority(3.0);
-                    advisor.changeResolve(2.0);
-                    region.setInsurgentPresence(region.getInsurgentPresence() + 5.0);
-                    events.add(entry(LogEntry.Kind.DILEMMA_TRUCE_REFUSED, region.getNameKey()));
-                }
-                break;
-            case HOSTAGE_CRISIS:
-                if (optionIndex == 0) {
-                    cell.setFighters(cell.getFighters() - HOSTAGE_FIGHTERS_KILLED);
-                    region.setPopulationSupport(region.getPopulationSupport() - 8.0);
-                    changeAdvisorTrust(-5.0);
-                    advisor.changeAuthority(3.0);
-                    events.add(entry(LogEntry.Kind.DILEMMA_HOSTAGE_STORMED, region.getNameKey()));
-                } else {
-                    changeAdvisorTrust(4.0);
-                    cell.setFunding(cell.getFunding() + 20.0);
-                    events.add(entry(LogEntry.Kind.DILEMMA_HOSTAGE_PAID, region.getNameKey()));
-                    // Paying once teaches the wrong lesson.
-                    if (random.nextDouble() < KIDNAP_REPEAT_CHANCE) {
-                        scheduleDelayed(LogEntry.Kind.KIDNAP_WAVE, region.getId(), 4, 5);
-                    }
-                }
-                break;
-            case FOREIGN_AID:
-                if (optionIndex == 0) {
-                    treasury += FOREIGN_AID_MONEY;
-                    region.setCorruption(region.getCorruption() + FOREIGN_AID_CORRUPTION);
-                    events.add(entry(LogEntry.Kind.DILEMMA_AID_ACCEPTED, region.getNameKey()));
-                    events.add(entry(LogEntry.Kind.QUOTE, "speaker_fin", "quote_fin_aid"));
-                    scheduleDelayed(LogEntry.Kind.AID_STRINGS, region.getId(), 7, 0);
-                } else {
-                    advisor.changeAuthority(2.0);
-                    changeAdvisorTrust(2.0);
-                    events.add(entry(LogEntry.Kind.DILEMMA_AID_DECLINED, region.getNameKey()));
-                }
-                break;
-            case REFUGEE_WAVE:
-            default:
-                if (optionIndex == 0) {
-                    region.setPopulationSupport(region.getPopulationSupport() + REFUGEE_SUPPORT_BONUS);
-                    changeAdvisorTrust(4.0);
-                    events.add(entry(LogEntry.Kind.DILEMMA_REFUGEE_SHELTERED, region.getNameKey()));
-                    scheduleDelayed(LogEntry.Kind.REFUGEE_GRATITUDE, region.getId(), 5, 3);
-                } else {
-                    region.setPopulationSupport(region.getPopulationSupport() + REFUGEE_SUPPORT_PENALTY);
-                    region.setInsurgentPresence(region.getInsurgentPresence() + 4.0);
-                    advisor.changeAuthority(1.0);
-                    events.add(entry(LogEntry.Kind.DILEMMA_REFUGEE_CLOSED, region.getNameKey()));
-                    if (random.nextDouble() < REFUGEE_BACKLASH_CHANCE) {
-                        scheduleDelayed(LogEntry.Kind.REFUGEE_BACKLASH, region.getId(), 3, 4);
-                    }
-                }
-                break;
-        }
+        events.add(new LogEntry(LogEntry.Kind.NARRATIVE_NEUTRAL, day,
+                option.getEffectKey(), "0", subject.getNameKey()));
         awardExperience(XP_PER_DILEMMA);
         pendingDilemma = null;
         publishSnapshot(events);
@@ -1453,7 +1465,7 @@ public final class GameEngine {
         save.ownedDoctrineIds.addAll(doctrines.getOwnedIds());
         save.lockedOutDoctrineIds.addAll(doctrines.getLockedOutIds());
         if (pendingDilemma != null) {
-            save.pendingDilemmaType = pendingDilemma.getType();
+            save.pendingDilemmaId = pendingDilemma.getTemplateId();
             save.pendingDilemmaRegionId = pendingDilemma.getRegionId();
         }
         save.pendingPerkOffer = pendingPerkOffer;

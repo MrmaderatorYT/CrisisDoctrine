@@ -3,13 +3,14 @@ package com.ccs.crisisdoctrine.ui.model;
 import androidx.annotation.Nullable;
 
 import com.ccs.crisisdoctrine.R;
+import com.ccs.crisisdoctrine.engine.DilemmaCatalog;
 import com.ccs.crisisdoctrine.engine.DoctrineCatalog;
 import com.ccs.crisisdoctrine.engine.DoctrineRules;
 import com.ccs.crisisdoctrine.engine.OrderRules;
 import com.ccs.crisisdoctrine.engine.WorldGenerator;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Difficulty;
-import com.ccs.crisisdoctrine.model.DilemmaType;
+import com.ccs.crisisdoctrine.model.DilemmaTemplate;
 import com.ccs.crisisdoctrine.model.DoctrineBranch;
 import com.ccs.crisisdoctrine.model.DoctrineNode;
 import com.ccs.crisisdoctrine.model.DoctrineState;
@@ -194,16 +195,35 @@ public final class ChoiceFactory {
      * "this may come back" is the most important thing to know.</p>
      */
     public static TakeoverState dilemma(GameState state, PendingDilemma dilemma) {
+        DilemmaTemplate template = DilemmaCatalog.byId(dilemma.getTemplateId());
+        if (template == null) {
+            // A dilemma this build no longer ships. The engine clears it on the next answer, so
+            // offer a way to do that rather than a surface with no options.
+            List<ChoiceOption> only = new ArrayList<>();
+            only.add(ChoiceOption.of(ChoiceOption.Action.RESOLVE_DILEMMA,
+                            TextRef.res(R.string.dilemma_unknown_dismiss))
+                    .index(0)
+                    .build());
+            return TakeoverState.of(TakeoverState.Mood.DILEMMA,
+                            TextRef.nameKey(dilemma.getRegionNameKey()), only)
+                    .kicker(TextRef.res(R.string.dilemma_kicker))
+                    .build();
+        }
+
         List<ChoiceOption> options = new ArrayList<>();
-        DilemmaType type = dilemma.getType();
-        for (int index = 0; index < DilemmaType.OPTION_COUNT; index++) {
-            int cost = (int) type.getOptionCost(index);
+        List<DilemmaTemplate.Option> templateOptions = template.getOptions();
+        for (int index = 0; index < templateOptions.size(); index++) {
+            DilemmaTemplate.Option option = templateOptions.get(index);
+            int cost = (int) option.getTreasuryCost();
             ChoiceOption.Builder builder = ChoiceOption.of(
                             ChoiceOption.Action.RESOLVE_DILEMMA,
-                            TextRef.res(dilemmaOptionLabel(type, index)))
+                            TextRef.nameKey(option.getLabelKey()))
                     .index(index)
-                    .subtitle(TextRef.res(dilemmaOptionEffect(type, index)))
-                    .accent(dilemmaOptionAccent(type, index));
+                    .subtitle(TextRef.nameKey(option.getEffectKey()))
+                    // Accent by position: the first option is the interventionist one in every
+                    // template, which is a catalogue convention rather than a per-type table.
+                    .accent(index == 0
+                            ? ChoiceOption.Accent.WARNING : ChoiceOption.Accent.NEUTRAL);
             if (cost > 0) {
                 builder.cost(cost);
                 if (state.getTreasury() < cost) {
@@ -215,9 +235,9 @@ public final class ChoiceFactory {
         return TakeoverState.of(TakeoverState.Mood.DILEMMA,
                         TextRef.nameKey(dilemma.getRegionNameKey()), options)
                 .kicker(TextRef.res(R.string.dilemma_kicker))
-                .body(TextRef.res(dilemmaPrompt(type), dilemma.getRegionNameKey()))
+                .body(TextRef.nameKey(template.getPromptKey()))
                 .art(dilemmaArt(state, dilemma))
-                .icon(dilemmaIcon(type))
+                .icon(dilemmaIcon(template.getIconKey()))
                 .requireConfirmation()
                 .build();
     }
@@ -486,74 +506,40 @@ public final class ChoiceFactory {
                 : RegionArt.resolveByTerrain(region.getId(), region.getTerrain());
     }
 
-    private static int dilemmaPrompt(DilemmaType type) {
-        switch (type) {
-            case TRUCE_OFFER:
-                return R.string.log_dilemma_truce_prompt;
-            case HOSTAGE_CRISIS:
-                return R.string.log_dilemma_hostage_prompt;
-            case FOREIGN_AID:
-                return R.string.log_dilemma_aid_prompt;
-            case REFUGEE_WAVE:
-            default:
-                return R.string.log_dilemma_refugee_prompt;
-        }
-    }
 
-    private static int dilemmaIcon(DilemmaType type) {
-        switch (type) {
-            case TRUCE_OFFER:
+    /** Icon by name: the catalogue names one, so a new dilemma needs no code here. */
+    private static int dilemmaIcon(String iconKey) {
+        if (iconKey == null) {
+            return R.drawable.px_alert;
+        }
+        switch (iconKey) {
+            case "whiteflag":
                 return R.drawable.px_whiteflag;
-            case HOSTAGE_CRISIS:
+            case "cuffs":
                 return R.drawable.px_cuffs;
-            case FOREIGN_AID:
+            case "briefcase":
                 return R.drawable.px_briefcase;
-            case REFUGEE_WAVE:
-            default:
+            case "retreat":
                 return R.drawable.px_retreat;
+            case "fist":
+                return R.drawable.px_fist;
+            case "crosshair":
+                return R.drawable.px_crosshair;
+            case "commander":
+                return R.drawable.px_commander;
+            case "moneybag":
+                return R.drawable.px_moneybag;
+            default:
+                return R.drawable.px_alert;
         }
     }
 
     /** Consequence text, written from the effects {@code applyDilemmaChoice} actually applies. */
-    private static int dilemmaOptionEffect(DilemmaType type, int index) {
-        switch (type) {
-            case TRUCE_OFFER:
-                return index == 0
-                        ? R.string.dilemma_truce_accept_effect
-                        : R.string.dilemma_truce_refuse_effect;
-            case HOSTAGE_CRISIS:
-                return index == 0
-                        ? R.string.dilemma_hostage_storm_effect
-                        : R.string.dilemma_hostage_pay_effect;
-            case FOREIGN_AID:
-                return index == 0
-                        ? R.string.dilemma_aid_accept_effect
-                        : R.string.dilemma_aid_decline_effect;
-            case REFUGEE_WAVE:
-            default:
-                return index == 0
-                        ? R.string.dilemma_refugee_shelter_effect
-                        : R.string.dilemma_refugee_close_effect;
-        }
-    }
 
     /**
      * Accent by what the option costs the population, not by which is "correct". Both options of a
      * dilemma are meant to hurt somewhere; the colour says where.
      */
-    private static ChoiceOption.Accent dilemmaOptionAccent(DilemmaType type, int index) {
-        switch (type) {
-            case TRUCE_OFFER:
-                return index == 0 ? ChoiceOption.Accent.WARNING : ChoiceOption.Accent.NEGATIVE;
-            case HOSTAGE_CRISIS:
-                return index == 0 ? ChoiceOption.Accent.NEGATIVE : ChoiceOption.Accent.WARNING;
-            case FOREIGN_AID:
-                return index == 0 ? ChoiceOption.Accent.WARNING : ChoiceOption.Accent.NEUTRAL;
-            case REFUGEE_WAVE:
-            default:
-                return index == 0 ? ChoiceOption.Accent.POSITIVE : ChoiceOption.Accent.NEGATIVE;
-        }
-    }
 
     private static int endingBody(GameStatus status) {
         switch (status) {
@@ -569,23 +555,6 @@ public final class ChoiceFactory {
         }
     }
 
-    private static int dilemmaOptionLabel(DilemmaType type, int index) {
-        switch (type) {
-            case TRUCE_OFFER:
-                return index == 0
-                        ? R.string.dilemma_truce_opt_accept : R.string.dilemma_truce_opt_refuse;
-            case HOSTAGE_CRISIS:
-                return index == 0
-                        ? R.string.dilemma_hostage_opt_storm : R.string.dilemma_hostage_opt_pay;
-            case FOREIGN_AID:
-                return index == 0
-                        ? R.string.dilemma_aid_opt_accept : R.string.dilemma_aid_opt_decline;
-            case REFUGEE_WAVE:
-            default:
-                return index == 0
-                        ? R.string.dilemma_refugee_opt_shelter : R.string.dilemma_refugee_opt_close;
-        }
-    }
 
     @Nullable
     public static PolicyDecision decisionOf(ChoiceOption option) {

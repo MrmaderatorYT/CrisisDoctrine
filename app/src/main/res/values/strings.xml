@@ -287,4 +287,27 @@
     <string name="choice_leave_campaign">Leave to main menu</string>
     <string name="choice_leave_campaign_desc">The campaign is saved; you can continue it later.</string>
     <string name="cd_cost_capital">Cost: %1$d political capital</string>
+    <string name="dilemma_unknown_dismiss">Set the file aside</string>
+    <string name="dilemma_strike_prompt">The transport unions in %1$s stop work. Without the depots, nothing moves in or out of the capital by week\'s end.</string>
+    <string name="dilemma_strike_opt_concede">Meet their terms</string>
+    <string name="dilemma_strike_concede_effect">Support +10 · trust +5 · authority −4. The treasury pays for the settlement.</string>
+    <string name="dilemma_strike_opt_break">Break the strike</string>
+    <string name="dilemma_strike_break_effect">Authority +4 · support −12 · trust −6 · insurgency rises. Order restored, and remembered.</string>
+    <string name="dilemma_strike_opt_negotiate">Negotiate quietly</string>
+    <string name="dilemma_strike_negotiate_effect">Support +4 · trust +2 · corruption +3. Cheaper than conceding, and less clean.</string>
+    <string name="dilemma_informant_prompt">A man walks into the garrison office in %1$s with a list of names, and a price.</string>
+    <string name="dilemma_informant_opt_pay">Pay for the list</string>
+    <string name="dilemma_informant_pay_effect">Fighters −25 · insurgency −6 · corruption +4. The names are good; the precedent is not.</string>
+    <string name="dilemma_informant_opt_refuse">Refuse and log it</string>
+    <string name="dilemma_informant_refuse_effect">Authority +2. The list walks back out the door.</string>
+    <string name="dilemma_officer_prompt">An officer of the garrison in %1$s is filmed beating a detainee. The footage is already circulating.</string>
+    <string name="dilemma_officer_opt_shield">Shield the officer</string>
+    <string name="dilemma_officer_shield_effect">Authority +3 · trust −7 · support −6. The army closes ranks and everyone notices.</string>
+    <string name="dilemma_officer_opt_prosecute">Prosecute him</string>
+    <string name="dilemma_officer_prosecute_effect">Trust +6 · support +5 · authority −4. The barracks will not forget it.</string>
+    <string name="dilemma_harvest_prompt">The harvest in %1$s is in, and the treasury is watching it.</string>
+    <string name="dilemma_harvest_opt_requisition">Requisition the surplus</string>
+    <string name="dilemma_harvest_requisition_effect">Treasury +220 · support −10 · insurgency +5. Grain now, recruits later.</string>
+    <string name="dilemma_harvest_opt_leave">Leave it with them</string>
+    <string name="dilemma_harvest_leave_effect">Support +6 · stability +3. No money, and a quiet province.</string>
 </resources>
