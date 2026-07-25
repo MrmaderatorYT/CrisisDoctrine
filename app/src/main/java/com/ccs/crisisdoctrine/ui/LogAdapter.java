@@ -62,14 +62,16 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
             LogEntry.Kind.AID_STRINGS, LogEntry.Kind.REFUGEE_BACKLASH,
             LogEntry.Kind.DEFEAT_STABILITY,
             LogEntry.Kind.DEFEAT_AUTHORITY, LogEntry.Kind.DEFEAT_INSURGENCY,
-            LogEntry.Kind.NARRATIVE_GRIM);
+            LogEntry.Kind.NARRATIVE_GRIM,
+            LogEntry.Kind.EMERGENCY_DECLARED, LogEntry.Kind.REGIONS_OVERRUN);
     private static final Set<LogEntry.Kind> POSITIVE = EnumSet.of(
             LogEntry.Kind.INSURGENCY_FALL, LogEntry.Kind.REGION_STABILIZED,
             LogEntry.Kind.EVENT_AID, LogEntry.Kind.EVENT_DEFECTION,
             LogEntry.Kind.SCRIPT_ELECTIONS_WON, LogEntry.Kind.PERK_GAINED,
             LogEntry.Kind.TRUCE_HELD, LogEntry.Kind.REFUGEE_GRATITUDE,
             LogEntry.Kind.DOCTRINE_ADOPTED, LogEntry.Kind.VICTORY,
-            LogEntry.Kind.NARRATIVE_HOPEFUL);
+            LogEntry.Kind.NARRATIVE_HOPEFUL,
+            LogEntry.Kind.EMERGENCY_LIFTED, LogEntry.Kind.REPUBLIC_SECURED);
 
     /** Speaker key (first QUOTE argument) → pixel-art portrait. */
     private static final Map<String, Integer> SPEAKER_PORTRAITS = new HashMap<>();
@@ -182,6 +184,10 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.NARRATIVE_HOPEFUL, R.drawable.px_heart);
         ICONS.put(LogEntry.Kind.NARRATIVE_NEUTRAL, R.drawable.px_scroll);
         ICONS.put(LogEntry.Kind.NARRATIVE_TENSE, R.drawable.px_crosshair);
+        ICONS.put(LogEntry.Kind.EMERGENCY_DECLARED, R.drawable.px_alert);
+        ICONS.put(LogEntry.Kind.EMERGENCY_LIFTED, R.drawable.px_sunrise);
+        ICONS.put(LogEntry.Kind.REGIONS_OVERRUN, R.drawable.px_ruins);
+        ICONS.put(LogEntry.Kind.REPUBLIC_SECURED, R.drawable.px_trophy);
         // QUOTE icons come from SPEAKER_PORTRAITS, keyed by the entry's first argument.
 
         TEMPLATES.put(LogEntry.Kind.TRUCE_BROKEN, R.string.log_truce_broken);
@@ -192,6 +198,10 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         TEMPLATES.put(LogEntry.Kind.REFUGEE_GRATITUDE, R.string.log_refugee_gratitude);
         TEMPLATES.put(LogEntry.Kind.VETERAN_MERIT, R.string.log_veteran_merit);
         TEMPLATES.put(LogEntry.Kind.DOCTRINE_ADOPTED, R.string.log_doctrine_adopted);
+        TEMPLATES.put(LogEntry.Kind.EMERGENCY_DECLARED, R.string.log_emergency_declared);
+        TEMPLATES.put(LogEntry.Kind.EMERGENCY_LIFTED, R.string.log_emergency_lifted);
+        TEMPLATES.put(LogEntry.Kind.REGIONS_OVERRUN, R.string.log_regions_overrun);
+        TEMPLATES.put(LogEntry.Kind.REPUBLIC_SECURED, R.string.log_republic_secured);
         TEMPLATES.put(LogEntry.Kind.QUOTE, R.string.log_quote);
         TEMPLATES.put(LogEntry.Kind.CAMPAIGN_RESUMED, R.string.log_resumed);
 

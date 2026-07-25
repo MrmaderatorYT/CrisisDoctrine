@@ -170,7 +170,25 @@ public final class GameEngine {
     private static final int OFFENSIVE_FIGHTER_REINFORCEMENTS = 30;
     private static final long ELECTIONS_DAY = 25;
     private static final int ELECTIONS_STABILITY_BAR = 55;
-    private static final long ATTRITION_DAY = 50;
+    /**
+     * How often a chapter turns over. Fixed length, rising pressure: a variable length would make
+     * the rhythm unlearnable, and the rhythm is what lets a player prepare.
+     */
+    private static final long CHAPTER_LENGTH_DAYS = 15;
+    private static final String CHAPTER_PRESSURE_SOURCE = "chapter-pressure";
+    private static final double CHAPTER_PRESSURE_PER_CHAPTER = 0.06;
+    private static final double CHAPTER_PRESSURE_CAP = 1.0;
+
+    // --- Crisis states: recoverable, not terminal ---
+    private static final String EMERGENCY_SOURCE = "emergency";
+    /**
+     * Entry and exit thresholds differ on purpose. With one line, a metric drifting across it would
+     * declare and lift the emergency on alternating days and fill the journal with noise.
+     */
+    private static final double EMERGENCY_ENTER_STABILITY = 15.0;
+    private static final double EMERGENCY_EXIT_STABILITY = 25.0;
+    private static final int LEGACY_PER_SECURED_CHAPTER = 100;
+    private static final double SECURED_CAPITAL_REWARD = 40.0;
     private static final double ATTRITION_FUNDING_PER_DAY = 2.0;
 
     // --- Random events ---
@@ -227,6 +245,16 @@ public final class GameEngine {
     private long lastDilemmaDay = -DILEMMA_COOLDOWN_DAYS;
     private PendingPerkOffer pendingPerkOffer;
     private boolean attritionActive;
+
+    /** Chapters completed. Drives which beat fires and how hard the world pushes back. */
+    private int chapter;
+
+    private boolean emergencyActive;
+    private boolean partitionWarned;
+    private boolean securedThisChapter;
+
+    /** Accumulated score across an endless campaign; the thing to be proud of at day 300. */
+    private int legacyScore;
     private boolean deployQuoteTold;
     private boolean treasuryQuoteTold;
 
@@ -356,10 +384,21 @@ public final class GameEngine {
         engine.treasuryQuoteTold = saved.treasuryQuoteTold;
         engine.delayedEvents.addAll(saved.delayedEvents);
         engine.politicalCapital = saved.politicalCapital;
+        engine.chapter = saved.chapter;
+        engine.emergencyActive = saved.emergencyActive;
+        engine.legacyScore = saved.legacyScore;
         engine.doctrines.restore(saved.ownedDoctrineIds, saved.lockedOutDoctrineIds);
         // The bag was built in the constructor, before the doctrine set existed. Rebuild now, or
         // a restored campaign would silently lose every doctrine effect it had paid for.
         engine.rebuildModifiers();
+        // Chapter pressure and the emergency are modifier sources built outside rebuildModifiers,
+        // so a restored campaign must reapply them or the world silently becomes easier than the
+        // one the player saved.
+        engine.applyChapterPressure();
+        if (engine.emergencyActive) {
+            engine.modifiers.add(EMERGENCY_SOURCE, ModifierKey.ORDER_COST_MULT, -0.25);
+            engine.modifiers.add(EMERGENCY_SOURCE, ModifierKey.TRUST_GAIN_MULT, -0.30);
+        }
         CampaignCodec.applyRegionStates(saved, engine.regions);
         if (saved.pendingDilemmaType != null) {
             Region region = engine.regions.get(saved.pendingDilemmaRegionId);
@@ -696,47 +735,112 @@ public final class GameEngine {
     }
 
     /** Scripted campaign beats: a tension curve on top of the systemic simulation. */
+    /**
+     * The campaign's tension curve, as a recurring cycle instead of three one-shot dates.
+     *
+     * <p>It used to be {@code day == 10}, {@code day == 25}, {@code day == 50} — each firing once,
+     * ever. After day 50 nothing scripted happened again for the rest of the campaign, which is the
+     * single largest reason a long game went flat: the only thing left was the random-event roll.</p>
+     *
+     * <p>Now the same beats recur on a cycle whose length is fixed but whose <em>pressure</em> rises
+     * with the chapter, so day 300 is materially harder than day 30 without needing 300 days of
+     * authored content. Escalation is applied through the modifier bag, as one source that is
+     * replaced each chapter rather than accumulated.</p>
+     */
     private void runTimelinePhase(List<LogEntry> events) {
-        if (day == OFFENSIVE_DAY) {
-            Region first = pickMostInsurgentRegion(new ArrayList<>(regions.values()));
-            Region second = null;
-            for (Region region : regions.values()) {
-                if (region == first) {
-                    continue;
-                }
-                if (second == null || region.getInsurgentPresence() > second.getInsurgentPresence()) {
-                    second = region;
-                }
+        if (day <= 0 || day % CHAPTER_LENGTH_DAYS != 0) {
+            return;
+        }
+        chapter++;
+        applyChapterPressure();
+
+        // Which beat this chapter brings. Rotating rather than random keeps the campaign legible:
+        // a player learns the rhythm and can prepare for it, which is what makes preparation a
+        // decision rather than a guess.
+        switch ((chapter - 1) % 3) {
+            case 0:
+                runOffensiveBeat(events);
+                break;
+            case 1:
+                runElectionsBeat(events);
+                break;
+            case 2:
+            default:
+                runAttritionBeat(events);
+                break;
+        }
+    }
+
+    /**
+     * Rising background pressure, one modifier source replaced each chapter.
+     *
+     * <p>Replaced, not added: contributions are per-source, so re-adding under the same id would
+     * stack every chapter's escalation forever and the curve would go vertical.</p>
+     */
+    private void applyChapterPressure() {
+        modifiers.removeSource(CHAPTER_PRESSURE_SOURCE);
+        double pressure = Math.min(CHAPTER_PRESSURE_CAP,
+                CHAPTER_PRESSURE_PER_CHAPTER * (chapter - 1));
+        if (pressure > 0.0) {
+            modifiers.add(CHAPTER_PRESSURE_SOURCE,
+                    ModifierKey.INSURGENT_RECRUITMENT_MULT, pressure);
+            modifiers.add(CHAPTER_PRESSURE_SOURCE,
+                    ModifierKey.INSURGENT_FUNDING_MULT, pressure);
+        }
+    }
+
+    private void runOffensiveBeat(List<LogEntry> events) {
+        Region first = pickMostInsurgentRegion(new ArrayList<>(regions.values()));
+        Region second = null;
+        for (Region region : regions.values()) {
+            if (region == first) {
+                continue;
             }
-            List<Region> targets = second == null
-                    ? Arrays.asList(first) : Arrays.asList(first, second);
-            for (Region target : targets) {
-                target.setInsurgentPresence(target.getInsurgentPresence() + OFFENSIVE_PRESENCE_SPIKE);
-                InsurgentCell cell = target.getInsurgentCell();
-                cell.setFighters(cell.getFighters() + OFFENSIVE_FIGHTER_REINFORCEMENTS);
+            if (second == null || region.getInsurgentPresence() > second.getInsurgentPresence()) {
+                second = region;
             }
-            events.add(entry(LogEntry.Kind.SCRIPT_OFFENSIVE,
-                    first.getNameKey(), second == null ? first.getNameKey() : second.getNameKey()));
-            events.add(entry(LogEntry.Kind.QUOTE, "speaker_def", "quote_def_offensive"));
-        } else if (day == ELECTIONS_DAY) {
-            double stabilitySum = 0.0;
-            for (Region region : regions.values()) {
-                stabilitySum += region.getStability();
-            }
-            int nationalStability = (int) Math.round(stabilitySum / Math.max(1, regions.size()));
-            if (nationalStability >= ELECTIONS_STABILITY_BAR) {
-                advisor.changeAuthority(10.0);
-                changeAdvisorTrust(5.0);
-                events.add(entry(LogEntry.Kind.SCRIPT_ELECTIONS_WON));
-                events.add(entry(LogEntry.Kind.QUOTE, "speaker_press", "quote_press_won"));
-            } else {
-                advisor.changeAuthority(-10.0);
-                changeAdvisorTrust(-3.0);
-                events.add(entry(LogEntry.Kind.SCRIPT_ELECTIONS_LOST));
-                events.add(entry(LogEntry.Kind.QUOTE, "speaker_press", "quote_press_lost"));
-            }
-        } else if (day == ATTRITION_DAY) {
+        }
+        List<Region> targets = second == null
+                ? Arrays.asList(first) : Arrays.asList(first, second);
+        // Each offensive is worse than the last.
+        double spike = OFFENSIVE_PRESENCE_SPIKE * (1.0 + 0.2 * (chapter - 1));
+        int reinforcements =
+                (int) Math.round(OFFENSIVE_FIGHTER_REINFORCEMENTS * (1.0 + 0.2 * (chapter - 1)));
+        for (Region target : targets) {
+            target.setInsurgentPresence(target.getInsurgentPresence() + spike);
+            InsurgentCell cell = target.getInsurgentCell();
+            cell.setFighters(cell.getFighters() + reinforcements);
+        }
+        events.add(entry(LogEntry.Kind.SCRIPT_OFFENSIVE,
+                first.getNameKey(), second == null ? first.getNameKey() : second.getNameKey()));
+        events.add(entry(LogEntry.Kind.QUOTE, "speaker_def", "quote_def_offensive"));
+    }
+
+    private void runElectionsBeat(List<LogEntry> events) {
+        double stabilitySum = 0.0;
+        for (Region region : regions.values()) {
+            stabilitySum += region.getStability();
+        }
+        int nationalStability = (int) Math.round(stabilitySum / Math.max(1, regions.size()));
+        if (nationalStability >= ELECTIONS_STABILITY_BAR) {
+            advisor.changeAuthority(10.0);
+            changeAdvisorTrust(5.0);
+            events.add(entry(LogEntry.Kind.SCRIPT_ELECTIONS_WON));
+            events.add(entry(LogEntry.Kind.QUOTE, "speaker_press", "quote_press_won"));
+        } else {
+            advisor.changeAuthority(-10.0);
+            changeAdvisorTrust(-3.0);
+            events.add(entry(LogEntry.Kind.SCRIPT_ELECTIONS_LOST));
+            events.add(entry(LogEntry.Kind.QUOTE, "speaker_press", "quote_press_lost"));
+        }
+    }
+
+    private void runAttritionBeat(List<LogEntry> events) {
+        if (!attritionActive) {
             attritionActive = true;
+            events.add(entry(LogEntry.Kind.SCRIPT_ATTRITION));
+        } else {
+            // Already a war of attrition; the beat is the money getting worse, not the news.
             events.add(entry(LogEntry.Kind.SCRIPT_ATTRITION));
         }
     }
@@ -1192,6 +1296,28 @@ public final class GameEngine {
         advisor.changeTrust((nationalSupport - advisor.getTrust()) * TRUST_DRIFT_RATE);
     }
 
+    /**
+     * Evaluates how close the republic is to the edge — and only ends the campaign for one reason.
+     *
+     * <p>All three defeats used to be terminal and instant: cross a line for a single day and
+     * {@code status.isGameOver()} froze the whole engine. Two of those lines are recoverable
+     * situations rather than endings, so they are crisis states now:</p>
+     *
+     * <ul>
+     *   <li><b>Collapsing stability</b> — emergency powers, not a game over. The state pushes back
+     *       harder while it lasts and the journal says so. Recovering above the exit threshold ends
+     *       it. Hysteresis between entry and exit is deliberate: a metric that oscillates around one
+     *       line would otherwise fire the beat every other day.</li>
+     *   <li><b>Overrun regions</b> — the insurgency holds ground, which is terrible and survivable.
+     *       It escalates rather than terminating.</li>
+     *   <li><b>Authority at zero</b> — the one true ending. The cabinet dismisses you; there is no
+     *       campaign left to play because the player character is gone.</li>
+     * </ul>
+     *
+     * <p>Victory is likewise no longer a full stop: securing the republic is an accolade, the
+     * chapter turns over, and the campaign continues. A game that ends when you win cannot be
+     * endless.</p>
+     */
     private void evaluateEnding(List<LogEntry> events) {
         double stabilitySum = 0.0;
         int overrun = 0;
@@ -1207,19 +1333,40 @@ public final class GameEngine {
         }
         double avgStability = stabilitySum / Math.max(1, regions.size());
 
+        // The only terminal condition: no advisor, no campaign.
         if (advisor.getAuthority() <= 0.0) {
             status = GameStatus.DEFEAT_AUTHORITY;
             events.add(entry(LogEntry.Kind.DEFEAT_AUTHORITY));
-        } else if (avgStability < DEFEAT_AVG_STABILITY) {
-            status = GameStatus.DEFEAT_STABILITY;
-            events.add(entry(LogEntry.Kind.DEFEAT_STABILITY));
-        } else if (overrun >= DEFEAT_OVERRUN_REGIONS) {
-            status = GameStatus.DEFEAT_INSURGENCY;
-            events.add(entry(LogEntry.Kind.DEFEAT_INSURGENCY));
-        } else if (day >= VICTORY_MIN_DAY && !anyInsurgency
-                && avgStability >= VICTORY_MIN_AVG_STABILITY) {
-            status = GameStatus.VICTORY;
-            events.add(entry(LogEntry.Kind.VICTORY));
+            return;
+        }
+
+        if (!emergencyActive && avgStability < EMERGENCY_ENTER_STABILITY) {
+            emergencyActive = true;
+            modifiers.add(EMERGENCY_SOURCE, ModifierKey.ORDER_COST_MULT, -0.25);
+            modifiers.add(EMERGENCY_SOURCE, ModifierKey.TRUST_GAIN_MULT, -0.30);
+            events.add(entry(LogEntry.Kind.EMERGENCY_DECLARED));
+        } else if (emergencyActive && avgStability >= EMERGENCY_EXIT_STABILITY) {
+            emergencyActive = false;
+            modifiers.removeSource(EMERGENCY_SOURCE);
+            events.add(entry(LogEntry.Kind.EMERGENCY_LIFTED));
+        }
+
+        if (overrun >= DEFEAT_OVERRUN_REGIONS && !partitionWarned) {
+            partitionWarned = true;
+            events.add(entry(LogEntry.Kind.REGIONS_OVERRUN, String.valueOf(overrun)));
+        } else if (overrun < DEFEAT_OVERRUN_REGIONS) {
+            partitionWarned = false;
+        }
+
+        if (day >= VICTORY_MIN_DAY && !anyInsurgency
+                && avgStability >= VICTORY_MIN_AVG_STABILITY && !securedThisChapter) {
+            // An accolade, not a full stop.
+            securedThisChapter = true;
+            legacyScore += LEGACY_PER_SECURED_CHAPTER;
+            politicalCapital += SECURED_CAPITAL_REWARD;
+            events.add(entry(LogEntry.Kind.REPUBLIC_SECURED, String.valueOf(legacyScore)));
+        } else if (anyInsurgency) {
+            securedThisChapter = false;
         }
     }
 
@@ -1269,6 +1416,9 @@ public final class GameEngine {
         save.randomSeed = random.getSeed();
         save.rngDraws = random.getDraws();
         save.politicalCapital = politicalCapital;
+        save.chapter = chapter;
+        save.emergencyActive = emergencyActive;
+        save.legacyScore = legacyScore;
         save.ownedDoctrineIds.addAll(doctrines.getOwnedIds());
         save.lockedOutDoctrineIds.addAll(doctrines.getLockedOutIds());
         if (pendingDilemma != null) {

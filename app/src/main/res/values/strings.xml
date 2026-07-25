@@ -267,4 +267,8 @@
     <string name="reason_doctrine_prerequisite">Requires an earlier doctrine in this branch</string>
     <string name="reason_doctrine_capital">Needs %1$d political capital</string>
     <string name="log_doctrine_adopted">State doctrine adopted: %1$s. The ministries are notified before dawn.</string>
+    <string name="log_emergency_declared">A state of emergency is declared. The cabinet hands you powers nobody wanted to sign for: orders cost less, and every promise you make is worth less.</string>
+    <string name="log_emergency_lifted">The emergency is lifted. Ministries reopen on ordinary hours; the powers go back in the drawer, and everyone remembers where the drawer is.</string>
+    <string name="log_regions_overrun">%1$s regions are effectively out of government hands. The maps in the briefing room have stopped being updated in those areas.</string>
+    <string name="log_republic_secured">No organised insurgency remains. The republic is secured — for now. Legacy: %1$s.</string>
 </resources>

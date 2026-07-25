@@ -53,6 +53,8 @@ public final class LogEntry {
         // Generated dispatches. The Kind carries only tone; the sentence comes from a template
         // family named in args[0]. See NarrativeRecipe.
         NARRATIVE_GRIM, NARRATIVE_HOPEFUL, NARRATIVE_NEUTRAL, NARRATIVE_TENSE,
+        // Crisis states and accolades. Recoverable situations, not endings.
+        EMERGENCY_DECLARED, EMERGENCY_LIFTED, REGIONS_OVERRUN, REPUBLIC_SECURED,
         // Endings
         VICTORY, DEFEAT_STABILITY, DEFEAT_AUTHORITY, DEFEAT_INSURGENCY
     }

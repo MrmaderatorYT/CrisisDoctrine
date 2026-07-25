@@ -91,6 +91,9 @@ final class CampaignCodec {
         long rngDraws;
 
         double politicalCapital;
+        int chapter;
+        boolean emergencyActive;
+        int legacyScore;
         final Set<String> ownedDoctrineIds = new LinkedHashSet<>();
         final Set<String> lockedOutDoctrineIds = new LinkedHashSet<>();
 
@@ -126,6 +129,9 @@ final class CampaignCodec {
         out.append("seed=").append(save.randomSeed).append('\n');
         out.append("rngDraws=").append(save.rngDraws).append('\n');
         out.append("politicalCapital=").append(save.politicalCapital).append('\n');
+        out.append("chapter=").append(save.chapter).append('\n');
+        out.append("emergency=").append(save.emergencyActive).append('\n');
+        out.append("legacy=").append(save.legacyScore).append('\n');
         // Owned and locked-out are both written: a lockout must outlive the catalogue that caused
         // it, so it cannot be recomputed from the owned set on load.
         out.append("doctrines=").append(joinOrNone(save.ownedDoctrineIds)).append('\n');
@@ -272,6 +278,15 @@ final class CampaignCodec {
                     break;
                 case "politicalCapital":
                     save.politicalCapital = Double.parseDouble(value);
+                    break;
+                case "chapter":
+                    save.chapter = Integer.parseInt(value);
+                    break;
+                case "emergency":
+                    save.emergencyActive = Boolean.parseBoolean(value);
+                    break;
+                case "legacy":
+                    save.legacyScore = Integer.parseInt(value);
                     break;
                 case "doctrines":
                     readIds(value, save.ownedDoctrineIds);
