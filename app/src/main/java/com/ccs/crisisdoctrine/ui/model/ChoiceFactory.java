@@ -193,7 +193,7 @@ public final class ChoiceFactory {
         // No confirmation step: a perk is a reward, every option is an improvement, and there is
         // nothing here to fire by accident and regret.
         return TakeoverState.of(TakeoverState.Mood.REWARD,
-                        TextRef.res(R.string.perk_title, String.valueOf(offer.getLevel())), options)
+                        TextRef.res(R.string.perk_title, offer.getLevel()), options)
                 .kicker(TextRef.res(R.string.perk_kicker))
                 .icon(R.drawable.px_star)
                 .build();
@@ -263,10 +263,10 @@ public final class ChoiceFactory {
                 return TextRef.res(R.string.reason_too_expensive);
             case NEEDS_AUTHORITY:
                 return TextRef.res(R.string.reason_needs_authority,
-                        String.valueOf((int) decision.getRequiredAuthority()));
+                        (int) decision.getRequiredAuthority());
             case NEEDS_TRUST:
                 return TextRef.res(R.string.reason_needs_trust,
-                        String.valueOf((int) decision.getRequiredTrust()));
+                        (int) decision.getRequiredTrust());
             case NO_ARMY_IN_RESERVE:
                 return TextRef.res(R.string.reason_no_army_in_reserve);
             case REGION_ALREADY_GARRISONED:

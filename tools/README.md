@@ -60,6 +60,25 @@ them far easier to edit.
 Reassigning a letter silently rewrites every grid that used it. Append new colours; never remap
 existing ones.
 
+## String checks
+
+Two guards, run before committing anything that touches strings:
+
+```bash
+python3 tools/l10n_check.py     # resources against each other
+python3 tools/strings_check.py  # code against the resources
+```
+
+`l10n_check` verifies key parity and placeholder parity across locales, plus the invariant that
+`log_*` templates use only `$s` (journal args are always Strings).
+
+`strings_check` verifies each Java call site against its template — argument count *and* conversion
+type. It exists because of a shipped bug: `perk_title` declares `%1$d`, `TextRef` was handed
+`String.valueOf(level)`, `getString` threw `IllegalFormatConversionException`, and a defensive catch
+turned that into the raw template being displayed to the player as
+`"Рівень %1$d — оберіть спеціалізацію"`. Neither the compiler nor a count-only check catches that;
+this does.
+
 ## Sounds
 
 `res/raw/sfx_*.wav` are seven square-wave cues. Their generator is also lost and has **not** been

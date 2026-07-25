@@ -9,6 +9,8 @@ import androidx.annotation.StringRes;
 import com.ccs.crisisdoctrine.ui.RegionNames;
 
 import java.util.Arrays;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * A piece of text that is not yet a string: either a resource plus arguments, or a literal.
@@ -29,28 +31,42 @@ import java.util.Arrays;
  */
 public final class TextRef {
 
+    private static final Logger LOG = Logger.getLogger(TextRef.class.getName());
+
     @StringRes
     private final int resId;
     private final String literal;
     private final boolean literalIsNameKey;
-    private final String[] args;
+    private final Object[] args;
 
     private TextRef(@StringRes int resId, String literal, boolean literalIsNameKey,
-                    String[] args) {
+                    Object[] args) {
         this.resId = resId;
         this.literal = literal;
         this.literalIsNameKey = literalIsNameKey;
         this.args = args;
     }
 
-    /** Text from a string resource, with optional arguments. */
-    public static TextRef res(@StringRes int resId, String... args) {
-        return new TextRef(resId, null, false, args == null ? new String[0] : args.clone());
+    /**
+     * Text from a string resource, with optional arguments.
+     *
+     * <p>Arguments are {@code Object}, not {@code String}, and that distinction is load-bearing:
+     * a template declaring {@code %1$d} throws {@link java.util.IllegalFormatConversionException}
+     * when handed a String. Numbers must therefore stay numbers all the way to
+     * {@link Context#getString}. Passing {@code String.valueOf(level)} into {@code perk_title}
+     * ("Level %1$d — choose a specialization") is exactly how the level-up screen came to display
+     * its own raw template.</p>
+     *
+     * <p>String arguments are still run through {@link RegionNames#resolve} so name keys become
+     * localized names; anything else is passed through untouched.</p>
+     */
+    public static TextRef res(@StringRes int resId, Object... args) {
+        return new TextRef(resId, null, false, args == null ? new Object[0] : args.clone());
     }
 
     /** Text that is already final — a generated sentence, a proper noun, a number. */
     public static TextRef literal(@NonNull String text) {
-        return new TextRef(0, text, false, new String[0]);
+        return new TextRef(0, text, false, new Object[0]);
     }
 
     /**
@@ -62,7 +78,7 @@ public final class TextRef {
      * resource, renders as itself without a special case here.</p>
      */
     public static TextRef nameKey(@NonNull String key) {
-        return new TextRef(0, key, true, new String[0]);
+        return new TextRef(0, key, true, new Object[0]);
     }
 
     @Nullable
@@ -79,12 +95,21 @@ public final class TextRef {
         }
         Object[] localized = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
-            localized[i] = RegionNames.resolve(context, args[i]);
+            Object arg = args[i];
+            // Only text goes through the name-key resolver; numbers must reach getString as
+            // numbers so %d templates format instead of throwing.
+            localized[i] = arg instanceof CharSequence
+                    ? RegionNames.resolve(context, arg.toString())
+                    : arg;
         }
         try {
             return context.getString(resId, localized);
         } catch (RuntimeException e) {
-            // A template/argument mismatch must not take a screen down; show the bare template.
+            // Showing the bare template still beats crashing a screen, but this is a programming
+            // error — a template and its arguments disagree — and it produces visible gibberish
+            // like "Level %1$d". Log it loudly so it is found by reading a log, not by a player
+            // reporting placeholder text.
+            LOG.log(Level.SEVERE, "String resource " + resId + " does not match its arguments", e);
             return context.getString(resId);
         }
     }
