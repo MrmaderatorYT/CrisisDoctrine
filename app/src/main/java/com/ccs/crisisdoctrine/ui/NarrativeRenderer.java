@@ -47,6 +47,10 @@ public final class NarrativeRenderer {
         families.put("faction_destroyed", R.array.nar_faction_destroyed);
         families.put("faction_ambush_convoy", R.array.nar_faction_ambush_convoy);
         families.put("unattributed_ambush_convoy", R.array.nar_unattributed_ambush_convoy);
+        families.put("agreement_lapsed", R.array.nar_agreement_lapsed);
+        families.put("sponsorship_suspected", R.array.nar_sponsorship_suspected);
+        families.put("sponsorship_exposed", R.array.nar_sponsorship_exposed);
+        families.put("sponsorship_ended", R.array.nar_sponsorship_ended);
         FAMILIES = Collections.unmodifiableMap(families);
     }
 

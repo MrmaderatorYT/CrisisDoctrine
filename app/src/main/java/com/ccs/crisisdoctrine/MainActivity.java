@@ -178,6 +178,7 @@ public class MainActivity extends AppCompatActivity {
                 // Only a sub-panel is worth backing out of now: tabs are switched with the control,
                 // not with the back gesture, so intercepting back for them would trap the player.
                 if (panel == GameViewModel.ChoicePanel.POSTURES
+                        || panel == GameViewModel.ChoicePanel.DIPLOMACY
                         || panel == GameViewModel.ChoicePanel.SETTINGS) {
                     viewModel.backToMain();
                     return;
@@ -273,7 +274,8 @@ public class MainActivity extends AppCompatActivity {
      */
     private void renderSegmentVisibility(GameViewModel.ChoicePanel panel) {
         boolean inPlay = panel == GameViewModel.ChoicePanel.IN_GAME
-                || panel == GameViewModel.ChoicePanel.POSTURES;
+                || panel == GameViewModel.ChoicePanel.POSTURES
+                || panel == GameViewModel.ChoicePanel.DIPLOMACY;
         segmentGroup.setVisibility(inPlay ? View.VISIBLE : View.GONE);
     }
 

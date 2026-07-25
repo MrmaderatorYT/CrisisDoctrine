@@ -5,6 +5,7 @@ import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.Faction;
+import com.ccs.crisisdoctrine.model.ForeignPower;
 import com.ccs.crisisdoctrine.model.Ideology;
 import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.InsurgentCell;
@@ -99,6 +100,10 @@ final class CampaignCodec {
         double debt;
         boolean inDefault;
         String posture;
+        final Map<String, Double> attitudes = new LinkedHashMap<>();
+        final Map<String, Long> agreements = new LinkedHashMap<>();
+        final Map<String, String> sponsorships = new LinkedHashMap<>();
+        final Set<String> exposedSponsors = new LinkedHashSet<>();
         long postureChangedDay = Long.MIN_VALUE;
         final Set<String> ownedDoctrineIds = new LinkedHashSet<>();
         final Set<String> lockedOutDoctrineIds = new LinkedHashSet<>();
@@ -147,6 +152,28 @@ final class CampaignCodec {
         out.append("inDefault=").append(save.inDefault).append('\n');
         out.append("posture=").append(save.posture == null ? NONE : save.posture).append('\n');
         out.append("postureDay=").append(save.postureChangedDay).append('\n');
+
+        // Diplomacy. Written as named subfields like everything else, so adding a fifth power or a
+        // new agreement does not disturb a save written before it existed.
+        for (Map.Entry<String, Double> entry : save.attitudes.entrySet()) {
+            out.append("attitude=")
+                    .append("power=").append(entry.getKey()).append('|')
+                    .append("value=").append(entry.getValue())
+                    .append('\n');
+        }
+        for (Map.Entry<String, Long> entry : save.agreements.entrySet()) {
+            out.append("agreement=")
+                    .append("id=").append(entry.getKey()).append('|')
+                    .append("until=").append(entry.getValue())
+                    .append('\n');
+        }
+        for (Map.Entry<String, String> entry : save.sponsorships.entrySet()) {
+            out.append("sponsor=")
+                    .append("power=").append(entry.getKey()).append('|')
+                    .append("faction=").append(entry.getValue()).append('|')
+                    .append("exposed=").append(save.exposedSponsors.contains(entry.getKey()))
+                    .append('\n');
+        }
         // Owned and locked-out are both written: a lockout must outlive the catalogue that caused
         // it, so it cannot be recomputed from the owned set on load.
         out.append("doctrines=").append(joinOrNone(save.ownedDoctrineIds)).append('\n');
@@ -395,6 +422,34 @@ final class CampaignCodec {
                         }
                     }
                     break;
+                case "attitude": {
+                    Map<String, String> f = parseRecord(value);
+                    String power = f.get("power");
+                    if (power != null) {
+                        save.attitudes.put(power, readDouble(f, "value", 0.0));
+                    }
+                    break;
+                }
+                case "agreement": {
+                    Map<String, String> f = parseRecord(value);
+                    String id = f.get("id");
+                    if (id != null) {
+                        save.agreements.put(id, (long) readDouble(f, "until", 0.0));
+                    }
+                    break;
+                }
+                case "sponsor": {
+                    Map<String, String> f = parseRecord(value);
+                    String power = f.get("power");
+                    String faction = f.get("faction");
+                    if (power != null && faction != null) {
+                        save.sponsorships.put(power, faction);
+                        if (Boolean.parseBoolean(f.get("exposed"))) {
+                            save.exposedSponsors.add(power);
+                        }
+                    }
+                    break;
+                }
                 case "faction": {
                     Map<String, String> f = parseRecord(value);
                     String id = f.get("id");
@@ -594,6 +649,53 @@ final class CampaignCodec {
             fields.put(positionalNames[i], tokens[i]);
         }
         return fields;
+    }
+
+    /**
+     * Converts the saved string-keyed diplomacy maps back to enum keys.
+     *
+     * <p>Unknown power names are dropped rather than throwing: a save from a build with a fifth
+     * power should load in a build without it, minus that relationship.</p>
+     */
+    static Map<ForeignPower, Double> powerDoubles(Map<String, Double> raw) {
+        Map<ForeignPower, Double> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Double> entry : raw.entrySet()) {
+            ForeignPower power = parsePower(entry.getKey());
+            if (power != null) {
+                out.put(power, entry.getValue());
+            }
+        }
+        return out;
+    }
+
+    static Map<ForeignPower, String> powerStrings(Map<String, String> raw) {
+        Map<ForeignPower, String> out = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : raw.entrySet()) {
+            ForeignPower power = parsePower(entry.getKey());
+            if (power != null) {
+                out.put(power, entry.getValue());
+            }
+        }
+        return out;
+    }
+
+    static Map<ForeignPower, Boolean> powerFlags(Set<String> raw) {
+        Map<ForeignPower, Boolean> out = new LinkedHashMap<>();
+        for (String name : raw) {
+            ForeignPower power = parsePower(name);
+            if (power != null) {
+                out.put(power, Boolean.TRUE);
+            }
+        }
+        return out;
+    }
+
+    private static ForeignPower parsePower(String name) {
+        try {
+            return ForeignPower.valueOf(name);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** Rebuilds factions from a save. Empty for a campaign saved before factions existed. */

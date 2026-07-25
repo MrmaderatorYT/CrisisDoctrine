@@ -1,11 +1,14 @@
 package com.ccs.crisisdoctrine.engine;
 
 import com.ccs.crisisdoctrine.model.Advisor;
+import com.ccs.crisisdoctrine.model.Agreement;
+import com.ccs.crisisdoctrine.model.DiplomacyState;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.BudgetPosture;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.Faction;
+import com.ccs.crisisdoctrine.model.ForeignPower;
 import com.ccs.crisisdoctrine.model.DilemmaTemplate;
 import com.ccs.crisisdoctrine.model.DoctrineNode;
 import com.ccs.crisisdoctrine.model.DoctrineState;
@@ -253,6 +256,9 @@ public final class GameEngine {
     /** Named insurgencies. Insertion-ordered so a day's narration is reproducible. */
     private final Map<String, Faction> factions = new LinkedHashMap<>();
 
+    /** Standing with the four foreign powers, plus any agreements in force. */
+    private final DiplomacyState diplomacy = new DiplomacyState();
+
     /** Doctrines taken and given up. Contributes to {@link #modifiers}. */
     private final DoctrineState doctrines = new DoctrineState();
 
@@ -372,6 +378,16 @@ public final class GameEngine {
         for (BudgetPosture.Effect effect : posture.getEffects()) {
             modifiers.add(BudgetPosture.modifierSourceId(), effect.getKey(), effect.getValue());
         }
+        for (String agreementId : diplomacy.getActiveAgreements().keySet()) {
+            Agreement agreement = AgreementCatalog.byId(agreementId);
+            if (agreement == null) {
+                LOG.warning("Save references unknown agreement: " + agreementId);
+                continue;
+            }
+            for (Agreement.Clause clause : agreement.getClauses()) {
+                modifiers.add(agreement.getModifierSourceId(), clause.getKey(), clause.getValue());
+            }
+        }
         int merits = advisor.getVeteranMerits();
         if (merits > 0) {
             // Small, broad and stacking: experience past the perk pool should still be worth
@@ -443,6 +459,11 @@ public final class GameEngine {
             }
         }
         engine.postureChangedDay = saved.postureChangedDay;
+        engine.diplomacy.restore(
+                CampaignCodec.powerDoubles(saved.attitudes),
+                saved.agreements,
+                CampaignCodec.powerStrings(saved.sponsorships),
+                CampaignCodec.powerFlags(saved.exposedSponsors));
         engine.doctrines.restore(saved.ownedDoctrineIds, saved.lockedOutDoctrineIds);
         Map<String, Faction> restoredFactions = CampaignCodec.rebuildFactions(saved);
         if (!restoredFactions.isEmpty()) {
@@ -821,6 +842,7 @@ public final class GameEngine {
         runTimelinePhase(events);
         maybeRunRandomEvent(events);
         runSupplyPhase();
+        runDiplomacyPhase(events);
         runFactionPhase(events);
         runInsurgencyPhase(events);
         runStabilityPhase();
@@ -1232,6 +1254,127 @@ public final class GameEngine {
         for (Region region : all) {
             region.ageRoutes();
         }
+    }
+
+    /**
+     * The outside world's turn.
+     *
+     * <p>Runs before the faction phase so a sponsored insurgency has the money in hand on the same
+     * day it is sent, rather than a day late.</p>
+     */
+    private void runDiplomacyPhase(List<LogEntry> events) {
+        DiplomacyPhase.run(new DiplomacyPhase.World() {
+            @Override
+            public List<Region> regions() {
+                return new ArrayList<>(GameEngine.this.regions.values());
+            }
+
+            @Override
+            public Map<String, Faction> factions() {
+                return GameEngine.this.factions;
+            }
+
+            @Override
+            public DiplomacyState diplomacy() {
+                return GameEngine.this.diplomacy;
+            }
+
+            @Override
+            public Rng rng() {
+                return random;
+            }
+
+            @Override
+            public long day() {
+                return day;
+            }
+
+            @Override
+            public int nationalStability() {
+                return averagePercent(MetricAxis.STABILITY);
+            }
+
+            @Override
+            public int nationalSupport() {
+                return averagePercent(MetricAxis.SUPPORT);
+            }
+
+            @Override
+            public int nationalCorruption() {
+                return averagePercent(MetricAxis.CORRUPTION);
+            }
+
+            @Override
+            public double treasury() {
+                return treasury;
+            }
+
+            @Override
+            public void onAgreementExpired(Agreement agreement) {
+                // Removing the source is the whole cleanup: this is what the bag's per-source
+                // tracking was built for.
+                modifiers.removeSource(agreement.getModifierSourceId());
+            }
+        }, events);
+    }
+
+    /** Which national average a caller wants; avoids three nearly identical loops. */
+    private enum MetricAxis { STABILITY, SUPPORT, CORRUPTION }
+
+    private int averagePercent(MetricAxis axis) {
+        if (regions.isEmpty()) {
+            return 0;
+        }
+        double sum = 0.0;
+        for (Region region : regions.values()) {
+            switch (axis) {
+                case STABILITY:
+                    sum += region.getStability();
+                    break;
+                case SUPPORT:
+                    sum += region.getPopulationSupport();
+                    break;
+                case CORRUPTION:
+                default:
+                    sum += region.getCorruption();
+                    break;
+            }
+        }
+        return (int) Math.round(sum / regions.size());
+    }
+
+    /** Signs a foreign agreement. Costs political capital, never action points. */
+    public void requestAgreement(String agreementId) {
+        runOnSimulationThread(() -> {
+            if (status.isGameOver() || pendingDilemma != null || pendingPerkOffer != null) {
+                return;
+            }
+            Agreement agreement = AgreementCatalog.byId(agreementId);
+            if (agreement == null || diplomacy.hasAgreement(agreementId)) {
+                return;
+            }
+            // Re-validated here: the panel was built from a snapshot and a day may have passed.
+            if (politicalCapital < agreement.getCapitalCost()
+                    || diplomacy.getAttitude(agreement.getPower())
+                        < agreement.getRequiredAttitude()) {
+                return;
+            }
+            politicalCapital -= agreement.getCapitalCost();
+            diplomacy.signAgreement(agreementId, day + agreement.getTermDays());
+            // Signing pleases the signatory and is noticed by its rivals.
+            diplomacy.changeAttitude(agreement.getPower(), 12.0);
+            for (ForeignPower other : ForeignPower.values()) {
+                if (other != agreement.getPower()) {
+                    diplomacy.changeAttitude(other, -4.0);
+                }
+            }
+            rebuildModifiers();
+
+            List<LogEntry> events = new ArrayList<>(1);
+            events.add(entry(LogEntry.Kind.AGREEMENT_SIGNED, agreement.getNameKey()));
+            awardExperience(XP_PER_DOCTRINE);
+            publishSnapshot(events);
+        });
     }
 
     private void runFactionPhase(List<LogEntry> events) {
@@ -1659,7 +1802,7 @@ public final class GameEngine {
         }
         GameState snapshot = new GameState(day, treasury, armiesInReserve, copies,
                 advisor.copy(), actionPointsLeft, status, pendingDilemma, pendingPerkOffer,
-                politicalCapital, doctrines, debt, posture, canChangePosture(), events);
+                politicalCapital, doctrines, debt, posture, canChangePosture(), diplomacy, events);
         Listener currentListener = listener;
         if (currentListener != null) {
             currentListener.onGameStateUpdated(snapshot);
@@ -1696,6 +1839,17 @@ public final class GameEngine {
         save.debt = debt;
         save.inDefault = inDefault;
         save.posture = posture.name();
+        for (ForeignPower power : ForeignPower.values()) {
+            save.attitudes.put(power.name(), diplomacy.getAttitude(power));
+            String sponsored = diplomacy.getSponsoredFaction(power);
+            if (sponsored != null) {
+                save.sponsorships.put(power.name(), sponsored);
+            }
+            if (diplomacy.isSponsorshipExposed(power)) {
+                save.exposedSponsors.add(power.name());
+            }
+        }
+        save.agreements.putAll(diplomacy.getActiveAgreements());
         save.postureChangedDay = postureChangedDay;
         save.ownedDoctrineIds.addAll(doctrines.getOwnedIds());
         save.lockedOutDoctrineIds.addAll(doctrines.getLockedOutIds());

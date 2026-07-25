@@ -41,6 +41,8 @@ public final class ChoiceOption {
         OPEN_DOCTRINES,
         OPEN_POSTURES,
         OPEN_SETTINGS,
+        OPEN_DIPLOMACY,
+        SIGN_AGREEMENT,
         CHOOSE_LANGUAGE,
         TOGGLE_SOUND,
         CHOOSE_POSTURE,

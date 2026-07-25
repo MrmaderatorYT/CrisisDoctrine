@@ -63,8 +63,9 @@ public class GameViewModel extends AndroidViewModel {
         IN_GAME,
         /** Language and sound. Reachable from the start screen and from the State tab. */
         SETTINGS,
-        /** A sub-panel of the State segment; back returns to it. */
+        /** Sub-panels of the State segment; back returns to it. */
         POSTURES,
+        DIPLOMACY,
         GAME_OVER
     }
 
@@ -260,6 +261,10 @@ public class GameViewModel extends AndroidViewModel {
             choices.setValue(ChoiceFactory.postures(state));
             return;
         }
+        if (panel == ChoicePanel.DIPLOMACY) {
+            choices.setValue(ChoiceFactory.diplomacy(state));
+            return;
+        }
 
         ChoiceSegment current = segment.getValue();
         if (current == null) {
@@ -307,7 +312,8 @@ public class GameViewModel extends AndroidViewModel {
         if (next == null) {
             return;
         }
-        if (choicePanel.getValue() == ChoicePanel.POSTURES) {
+        ChoicePanel open = choicePanel.getValue();
+        if (open == ChoicePanel.POSTURES || open == ChoicePanel.DIPLOMACY) {
             choicePanel.setValue(ChoicePanel.IN_GAME);
         }
         if (segment.getValue() != next) {
@@ -545,6 +551,16 @@ public class GameViewModel extends AndroidViewModel {
                 break;
             case TOGGLE_SOUND:
                 toggleSound();
+                break;
+            case OPEN_DIPLOMACY:
+                if (engine != null) {
+                    choicePanel.setValue(ChoicePanel.DIPLOMACY);
+                }
+                break;
+            case SIGN_AGREEMENT:
+                if (engine != null && option.getOperand() != null) {
+                    engine.requestAgreement(option.getOperand());
+                }
                 break;
             case OPEN_POSTURES:
                 if (engine != null) {

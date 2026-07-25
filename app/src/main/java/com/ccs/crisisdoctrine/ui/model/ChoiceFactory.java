@@ -4,6 +4,7 @@ import androidx.annotation.Nullable;
 
 import com.ccs.crisisdoctrine.R;
 import com.ccs.crisisdoctrine.engine.DilemmaCatalog;
+import com.ccs.crisisdoctrine.engine.AgreementCatalog;
 import com.ccs.crisisdoctrine.engine.DoctrineCatalog;
 import com.ccs.crisisdoctrine.engine.DoctrineRules;
 import com.ccs.crisisdoctrine.engine.OrderRules;
@@ -12,10 +13,13 @@ import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.BudgetPosture;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.DilemmaTemplate;
+import com.ccs.crisisdoctrine.model.Agreement;
+import com.ccs.crisisdoctrine.model.DiplomacyState;
 import com.ccs.crisisdoctrine.model.DoctrineBranch;
 import com.ccs.crisisdoctrine.model.DoctrineNode;
 import com.ccs.crisisdoctrine.model.DoctrineState;
 import com.ccs.crisisdoctrine.model.GameState;
+import com.ccs.crisisdoctrine.model.ForeignPower;
 import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.PendingDilemma;
 import com.ccs.crisisdoctrine.model.PendingPerkOffer;
@@ -158,6 +162,12 @@ public final class ChoiceFactory {
                 .icon(R.drawable.px_briefcase)
                 .build());
         options.add(ChoiceOption.of(
+                        ChoiceOption.Action.OPEN_DIPLOMACY,
+                        TextRef.res(R.string.diplo_title))
+                .subtitle(TextRef.res(R.string.diplo_subtitle))
+                .icon(R.drawable.px_whiteflag)
+                .build());
+        options.add(ChoiceOption.of(
                         ChoiceOption.Action.REGION_REPORT,
                         TextRef.res(R.string.choice_region_report))
                 .icon(R.drawable.px_scroll)
@@ -221,6 +231,66 @@ public final class ChoiceFactory {
             builder.disabled(TextRef.res(R.string.language_active));
         }
         options.add(builder.build());
+    }
+
+    /**
+     * Foreign relations: where each power stands, and what it will sign.
+     *
+     * <p>Attitude is shown as a subtitle on the power's own heading row rather than as a separate
+     * screen, because the number only matters next to the deals it gates. Exposed sponsorship is
+     * called out on the same row: the point of paying for intelligence is being able to see it
+     * written down.</p>
+     */
+    public static ChoicePanelState diplomacy(GameState state) {
+        List<ChoiceOption> options = new ArrayList<>();
+        DiplomacyState diplomacy = state.getDiplomacy();
+        double capital = state.getPoliticalCapital();
+
+        for (ForeignPower power : ForeignPower.values()) {
+            int attitude = diplomacy.getAttitudePercent(power);
+            boolean exposed = diplomacy.isSponsorshipExposed(power);
+            options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                            TextRef.nameKey(power.getNameKey()))
+                    .subtitle(exposed
+                            ? TextRef.res(R.string.diplo_attitude_sponsoring, attitude)
+                            : TextRef.res(R.string.diplo_attitude, attitude))
+                    .accent(exposed ? ChoiceOption.Accent.NEGATIVE
+                            : attitude >= 25 ? ChoiceOption.Accent.POSITIVE
+                            : attitude <= DiplomacyState.HOSTILE_THRESHOLD
+                                ? ChoiceOption.Accent.WARNING
+                                : ChoiceOption.Accent.NEUTRAL)
+                    .icon(R.drawable.px_briefcase)
+                    .build());
+
+            for (Agreement agreement : AgreementCatalog.offeredBy(power)) {
+                boolean active = diplomacy.hasAgreement(agreement.getId());
+                ChoiceOption.Builder builder = ChoiceOption.of(
+                                ChoiceOption.Action.SIGN_AGREEMENT,
+                                TextRef.nameKey(agreement.getNameKey()))
+                        .operand(agreement.getId())
+                        .subtitle(TextRef.nameKey(agreement.getDescriptionKey()))
+                        .cost(agreement.getCapitalCost(),
+                                ChoiceOption.CostKind.POLITICAL_CAPITAL)
+                        .accent(active ? ChoiceOption.Accent.POSITIVE
+                                : ChoiceOption.Accent.NEUTRAL);
+
+                if (active) {
+                    Long until = diplomacy.agreementExpiry(agreement.getId());
+                    long remaining = until == null ? 0 : Math.max(0, until - state.getDay());
+                    builder.disabled(TextRef.res(R.string.diplo_in_force, remaining));
+                } else if (attitude < agreement.getRequiredAttitude()) {
+                    builder.disabled(TextRef.res(R.string.diplo_needs_attitude,
+                            agreement.getRequiredAttitude()));
+                } else if (capital < agreement.getCapitalCost()) {
+                    builder.disabled(TextRef.res(R.string.reason_doctrine_capital,
+                            agreement.getCapitalCost()));
+                }
+                options.add(builder.build());
+            }
+        }
+
+        options.add(back(ChoiceOption.Action.BACK_TO_MAIN));
+        return new ChoicePanelState(TextRef.res(R.string.diplo_title), options);
     }
 
     /** The Orders tab with nothing selected: an instruction, not an empty list. */

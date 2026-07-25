@@ -145,4 +145,26 @@
         <item>The road into %1$s is mined overnight. No group takes responsibility.</item>
         <item>Supply into %1$s stops moving. Who closed the road is not known.</item>
     </string-array>
+    <string-array name="nar_agreement_lapsed">
+        <item>The %1$s runs its term and is not renewed. The arrangements it carried unwind quietly.</item>
+        <item>%1$s expires. Nobody in the ministry proposes extending it.</item>
+        <item>The term of the %1$s ends. What it was holding up now stands on its own, or does not.</item>
+    </string-array>
+
+    <string-array name="nar_sponsorship_suspected">
+        <item>Insurgent accounts swell overnight from somewhere outside the republic. Intelligence has no name for it.</item>
+        <item>Money is arriving from abroad, and nobody can say whose it is.</item>
+        <item>Foreign currency turns up in a captured cache. That is all anyone can prove.</item>
+    </string-array>
+
+    <string-array name="nar_sponsorship_exposed">
+        <item>It is confirmed: %1$s is paying %2$s. The file is thin, and it is enough.</item>
+        <item>A source inside %2$s names its paymaster — %1$s. The ambassador is summoned.</item>
+        <item>Transfers from %1$s to %2$s are traced end to end. The republic now knows who it is really fighting.</item>
+    </string-array>
+
+    <string-array name="nar_sponsorship_ended">
+        <item>The money from %1$s stops. Relations have improved enough that funding your enemies costs more than it buys.</item>
+        <item>%1$s quietly closes the channel. Nobody acknowledges it had been open.</item>
+    </string-array>
 </resources>

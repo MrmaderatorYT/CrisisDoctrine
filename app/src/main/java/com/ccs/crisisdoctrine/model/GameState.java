@@ -46,6 +46,9 @@ public final class GameState {
     /** False while the posture cooldown is still running. */
     private final boolean postureChangeable;
 
+    /** Deep copy: the UI must not reach into live diplomatic state. */
+    private final DiplomacyState diplomacy;
+
     private final int nationalStabilityPercent;
     private final int nationalSupportPercent;
     private final int nationalCorruptionPercent;
@@ -64,6 +67,7 @@ public final class GameState {
                      double debt,
                      BudgetPosture posture,
                      boolean postureChangeable,
+                     DiplomacyState diplomacyState,
                      List<LogEntry> events) {
         this.day = day;
         this.treasury = treasury;
@@ -79,6 +83,7 @@ public final class GameState {
         this.debt = debt;
         this.posture = posture;
         this.postureChangeable = postureChangeable;
+        this.diplomacy = new DiplomacyState(diplomacyState);
         this.events = Collections.unmodifiableList(new ArrayList<>(events));
 
         double stabilitySum = 0.0;
@@ -93,6 +98,10 @@ public final class GameState {
         this.nationalStabilityPercent = (int) Math.round(stabilitySum / count);
         this.nationalSupportPercent = (int) Math.round(supportSum / count);
         this.nationalCorruptionPercent = (int) Math.round(corruptionSum / count);
+    }
+
+    public DiplomacyState getDiplomacy() {
+        return diplomacy;
     }
 
     public BudgetPosture getPosture() {

@@ -196,6 +196,7 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.TREASURY_DEFAULT, R.drawable.px_moneybag);
         ICONS.put(LogEntry.Kind.TREASURY_RECOVERED, R.drawable.px_coins);
         ICONS.put(LogEntry.Kind.POSTURE_CHANGED, R.drawable.px_briefcase);
+        ICONS.put(LogEntry.Kind.AGREEMENT_SIGNED, R.drawable.px_whiteflag);
         // QUOTE icons come from SPEAKER_PORTRAITS, keyed by the entry's first argument.
 
         TEMPLATES.put(LogEntry.Kind.TRUCE_BROKEN, R.string.log_truce_broken);
@@ -213,6 +214,7 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         TEMPLATES.put(LogEntry.Kind.TREASURY_DEFAULT, R.string.log_treasury_default);
         TEMPLATES.put(LogEntry.Kind.TREASURY_RECOVERED, R.string.log_treasury_recovered);
         TEMPLATES.put(LogEntry.Kind.POSTURE_CHANGED, R.string.log_posture_changed);
+        TEMPLATES.put(LogEntry.Kind.AGREEMENT_SIGNED, R.string.log_agreement_signed);
         TEMPLATES.put(LogEntry.Kind.QUOTE, R.string.log_quote);
         TEMPLATES.put(LogEntry.Kind.CAMPAIGN_RESUMED, R.string.log_resumed);
 
