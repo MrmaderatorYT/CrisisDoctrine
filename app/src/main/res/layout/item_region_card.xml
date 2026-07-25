@@ -1,30 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     One region card of the dashboard strip: pixel-art landscape, name, and compact
-    stability / insurgency bars. Badges over the art show a garrison (tank) and a
-    critical insurgency (fist). The whole card is one accessibility target whose
-    contentDescription is a full summary sentence set in RegionCardAdapter.
+    stability / insurgency bars. Badges over the art show a garrison (tank) and a critical
+    insurgency (fist). The whole card is one accessibility target whose contentDescription is a
+    full summary sentence set in RegionCardAdapter.
+
+    Widened 112dp -> 136dp: at 112dp a card carrying a name plus two bars ellipsized most region
+    names immediately. The bars are LinearProgressIndicators with an explicit dark track, because
+    the old ProgressBar relied on the platform default track, which on this surface sat close
+    enough to the fill that 20% and 80% looked much alike.
 -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.CD.Card"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_marginEnd="8dp"
+    android:layout_marginEnd="@dimen/space_sm"
     android:clickable="true"
-    android:focusable="true"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="3dp">
+    android:focusable="true">
 
     <LinearLayout
-        android:layout_width="112dp"
+        android:layout_width="@dimen/region_card_width"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="6dp">
+        android:padding="@dimen/space_sm">
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="62dp">
+            android:layout_height="@dimen/region_card_art_height">
 
             <ImageView
                 android:id="@+id/img_card_art"
@@ -36,10 +40,10 @@
 
             <ImageView
                 android:id="@+id/img_card_garrison"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="@dimen/region_badge_size"
+                android:layout_height="@dimen/region_badge_size"
                 android:layout_gravity="top|end"
-                android:layout_margin="2dp"
+                android:layout_margin="@dimen/space_xs"
                 android:importantForAccessibility="no"
                 android:src="@drawable/px_tank"
                 android:visibility="gone"
@@ -47,10 +51,10 @@
 
             <ImageView
                 android:id="@+id/img_card_danger"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="@dimen/region_badge_size"
+                android:layout_height="@dimen/region_badge_size"
                 android:layout_gravity="top|start"
-                android:layout_margin="2dp"
+                android:layout_margin="@dimen/space_xs"
                 android:importantForAccessibility="no"
                 android:src="@drawable/px_fist"
                 android:visibility="gone"
@@ -61,33 +65,29 @@
             android:id="@+id/txt_card_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="@dimen/space_sm"
             android:ellipsize="end"
             android:importantForAccessibility="no"
             android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceLabelMedium"
+            android:textAppearance="@style/TextAppearance.CD.Label"
             tools:text="Азарське нагір'я" />
 
-        <ProgressBar
+        <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress_card_stability"
-            style="?android:attr/progressBarStyleHorizontal"
+            style="@style/Widget.CD.MetricBar.Stability"
             android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="3dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
             android:importantForAccessibility="no"
-            android:max="100"
-            android:progressTint="@color/log_positive"
             tools:progress="42" />
 
-        <ProgressBar
+        <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress_card_insurgency"
-            style="?android:attr/progressBarStyleHorizontal"
+            style="@style/Widget.CD.MetricBar.Insurgency"
             android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="2dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
             android:importantForAccessibility="no"
-            android:max="100"
-            android:progressTint="@color/log_negative"
             tools:progress="55" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -11,31 +11,32 @@
 
     <!-- Смуга статусу -->
     <string name="metric_day">День %1$d</string>
-    <string name="metric_treasury">Скарбниця: %1$d</string>
-    <string name="metric_stability">Стабільність: %1$d%%</string>
-    <string name="metric_authority">Авторитет: %1$d</string>
-    <string name="metric_trust">Довіра: %1$d</string>
-    <string name="metric_resolve">Рішучість: %1$d</string>
-    <string name="metric_orders">Накази: %1$d</string>
-    <string name="cd_metrics_bar">Панель стану кампанії</string>
     <string name="cd_day">День кампанії: %1$d</string>
     <string name="cd_treasury">Державна скарбниця: %1$d коштів</string>
     <string name="cd_stability_national">Національна стабільність %1$d відсотків</string>
     <string name="cd_authority">Авторитет радника: %1$d зі 100</string>
     <string name="cd_trust">Довіра населення: %1$d зі 100</string>
     <string name="cd_resolve">Рішучість радника: %1$d зі 100</string>
-    <string name="cd_orders">Наказів на сьогодні: %1$d</string>
     <string name="metric_level">Рів. %1$d</string>
     <string name="cd_level">Рівень радника: %1$d. До наступного рівня: %2$d досвіду.</string>
     <string name="sound_on">♪ увімк</string>
     <string name="sound_off">♪ вимк</string>
     <string name="cd_sound_toggle">Увімкнути або вимкнути звукові ефекти</string>
 
+    <!-- Підписи HUD. Мусять бути короткі: чотири стоять в одному рядку. -->
+    <string name="hud_stability">Стабільність</string>
+    <string name="hud_authority">Влада</string>
+    <string name="hud_trust">Довіра</string>
+    <string name="hud_resolve">Воля</string>
+    <string name="cd_orders_badge">Наказів на сьогодні: %1$d</string>
+    <string name="cd_level_badge">Рівень радника %1$d</string>
+
     <!-- Дашборд регіонів -->
     <string name="cd_region_row">Регіон %1$s. Стабільність %2$d відсотків, присутність повстанців %3$d відсотків. Торкніться двічі, щоб відкрити накази.</string>
 
     <!-- Журнал -->
     <string name="cd_journal">Журнал кампанії. Гортайте, щоб читати минулі події.</string>
+    <string name="cd_region_strip">Регіони республіки</string>
 
     <!-- Панель дій -->
     <string name="cd_choices">Панель дій</string>
@@ -90,7 +91,6 @@
 
     <!-- Прокачка радника -->
     <string name="perk_title">Рівень %1$d — оберіть спеціалізацію</string>
-    <string name="perk_option_format">%1$s — %2$s</string>
     <string name="perk_logistician">Логіст</string>
     <string name="perk_logistician_desc">+15% надходжень до скарбниці</string>
     <string name="perk_commander">Польовий командир</string>
@@ -115,10 +115,6 @@
     <string name="op_fund_infrastructure">Фінансувати інфраструктуру</string>
     <string name="op_anti_corruption">Антикорупційна кампанія</string>
     <string name="op_hearts_minds">Серця та розум</string>
-    <string name="op_with_cost">%1$s (%2$d)</string>
-    <string name="op_locked_authority">%1$s — потрібен авторитет %2$d</string>
-    <string name="op_locked_trust">%1$s — потрібна довіра %2$d</string>
-    <string name="cd_op_cost">%1$s. Вартість: %2$d коштів.</string>
     <string name="cd_cost">Вартість: %1$d коштів</string>
 
     <!-- Опис кожного наказу. Показується під назвою, щоб можна було зважити вибір,

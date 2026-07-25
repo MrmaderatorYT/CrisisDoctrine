@@ -1,12 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Day separator of the campaign journal. -->
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    Day separator of the campaign journal.
+
+    Now gold and letter-spaced, with a rule above it, so a day boundary is findable when scrolling
+    back through a long campaign. It used to be plain body-coloured title text, visually almost
+    identical to the dispatches around it — which is why the journal read as one undifferentiated
+    wall.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/txt_log_header"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center"
-    android:paddingTop="14dp"
-    android:paddingBottom="6dp"
-    android:textAppearance="?attr/textAppearanceTitleMedium"
-    tools:text="— Day 12 —" />
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/stroke_hairline"
+        android:layout_marginTop="@dimen/space_md"
+        android:background="@color/outline_subtle"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/txt_log_header"
+        style="@style/Widget.CD.DayHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        tools:text="— Day 12 —" />
+</LinearLayout>

@@ -1,23 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    One narrative paragraph of the campaign journal: pixel-art icon + prose.
-    The icon is decorative (the text carries the meaning), so it is hidden from
-    accessibility services. Icon and text color are set per Kind in LogAdapter.
+    One journal dispatch: pixel-art icon + prose.
+
+    The icon is smaller than before (28dp, was 34dp) and the prose is now serif with generous
+    leading. Previously a 34dp sprite sat against tight sans-serif body text, which made the icons
+    shout and the prose tiring over long stretches — and long stretches are the point of a journal.
+
+    The icon is redundant with the sentence beside it, so it stays out of the accessibility tree:
+    TalkBack should read dispatches, not announce a tank before each one. Icon and text colour are
+    still set per Kind in LogAdapter.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:baselineAligned="false"
     android:gravity="top"
     android:orientation="horizontal"
-    android:paddingTop="5dp"
-    android:paddingBottom="5dp">
+    android:paddingTop="@dimen/space_sm"
+    android:paddingBottom="@dimen/space_sm">
 
     <ImageView
         android:id="@+id/img_log_icon"
-        android:layout_width="34dp"
-        android:layout_height="34dp"
-        android:layout_marginEnd="10dp"
+        android:layout_width="@dimen/journal_icon_size"
+        android:layout_height="@dimen/journal_icon_size"
+        android:layout_marginEnd="@dimen/journal_entry_gap"
         android:importantForAccessibility="no"
         tools:src="@drawable/px_advisor" />
 
@@ -26,7 +33,6 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:lineSpacingExtra="2sp"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textAppearance="@style/TextAppearance.CD.Dispatch"
         tools:text="Dawn over Verhava. You step off the government convoy as the republic's new Emergency Advisor." />
 </LinearLayout>

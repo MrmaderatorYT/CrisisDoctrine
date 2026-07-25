@@ -24,6 +24,7 @@ import com.ccs.crisisdoctrine.ui.model.ChoicePanelState;
 import com.ccs.crisisdoctrine.ui.model.TextRef;
 import com.ccs.crisisdoctrine.viewmodel.GameViewModel;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -83,6 +84,15 @@ public class MainActivity extends AppCompatActivity {
     private TextView choicesTitleView;
     private RecyclerView choicesView;
 
+    private View stabilityGroup;
+    private View authorityGroup;
+    private View trustGroup;
+    private View resolveGroup;
+    private LinearProgressIndicator stabilityBar;
+    private LinearProgressIndicator authorityBar;
+    private LinearProgressIndicator trustBar;
+    private LinearProgressIndicator resolveBar;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -131,6 +141,15 @@ public class MainActivity extends AppCompatActivity {
         soundButton = findViewById(R.id.btn_sound);
         choicesTitleView = findViewById(R.id.txt_choices_title);
         choicesView = findViewById(R.id.recycler_choices);
+
+        stabilityGroup = findViewById(R.id.group_stability);
+        authorityGroup = findViewById(R.id.group_authority);
+        trustGroup = findViewById(R.id.group_trust);
+        resolveGroup = findViewById(R.id.group_resolve);
+        stabilityBar = findViewById(R.id.bar_national_stability);
+        authorityBar = findViewById(R.id.bar_authority);
+        trustBar = findViewById(R.id.bar_trust);
+        resolveBar = findViewById(R.id.bar_resolve);
     }
 
     private void setUpChoices() {
@@ -182,16 +201,24 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** One sound per journal update: the most dramatic new entry wins. */
+    /**
+     * One sound per journal update: the most dramatic new entry wins.
+     *
+     * <p>How much of the journal has already been heard is ViewModel state, not Activity state.
+     * It used to be an Activity field, so rotating the screen reset it to zero, the whole journal
+     * was redelivered as "new", and the loudest cue of the entire campaign played again — a defeat
+     * sting on a healthy republic, purely because the phone was turned.</p>
+     */
     private void playSoundForNewEntries(List<LogEntry> entries) {
+        int alreadyHeard = viewModel.getSoundedJournalSize();
         SoundManager.Sfx best = null;
-        for (int i = soundedJournalSize; i < entries.size(); i++) {
+        for (int i = alreadyHeard; i < entries.size(); i++) {
             SoundManager.Sfx candidate = sfxFor(entries.get(i).getKind());
             if (candidate != null && (best == null || candidate.ordinal() > best.ordinal())) {
                 best = candidate;
             }
         }
-        soundedJournalSize = entries.size();
+        viewModel.setSoundedJournalSize(entries.size());
         if (best != null) {
             soundManager.play(best);
         }
@@ -233,26 +260,31 @@ public class MainActivity extends AppCompatActivity {
     private void renderState(GameState state) {
         Advisor advisor = state.getAdvisor();
         int treasury = (int) Math.round(state.getTreasury());
+        int stability = state.getNationalStabilityPercent();
 
         dayView.setText(getString(R.string.metric_day, state.getDay()));
         dayView.setContentDescription(getString(R.string.cd_day, state.getDay()));
-        treasuryView.setText(getString(R.string.metric_treasury, treasury));
+
+        treasuryView.setText(String.valueOf(treasury));
         treasuryView.setContentDescription(getString(R.string.cd_treasury, treasury));
-        nationalStabilityView.setText(
-                getString(R.string.metric_stability, state.getNationalStabilityPercent()));
-        nationalStabilityView.setContentDescription(
-                getString(R.string.cd_stability_national, state.getNationalStabilityPercent()));
-        authorityView.setText(getString(R.string.metric_authority, advisor.getAuthorityPercent()));
-        authorityView.setContentDescription(
+
+        // Figures and their bars are set together, and the spoken description goes on the group
+        // rather than the figure: a screen reader should say "Advisor authority 52 of 100" once,
+        // not read a caption, a bare number and a progress bar as three separate nodes.
+        bindStat(stabilityGroup, nationalStabilityView, stabilityBar,
+                stability, getString(R.string.cd_stability_national, stability));
+        bindStat(authorityGroup, authorityView, authorityBar,
+                advisor.getAuthorityPercent(),
                 getString(R.string.cd_authority, advisor.getAuthorityPercent()));
-        trustView.setText(getString(R.string.metric_trust, advisor.getTrustPercent()));
-        trustView.setContentDescription(getString(R.string.cd_trust, advisor.getTrustPercent()));
-        resolveView.setText(getString(R.string.metric_resolve, advisor.getResolvePercent()));
-        resolveView.setContentDescription(
+        bindStat(trustGroup, trustView, trustBar,
+                advisor.getTrustPercent(), getString(R.string.cd_trust, advisor.getTrustPercent()));
+        bindStat(resolveGroup, resolveView, resolveBar,
+                advisor.getResolvePercent(),
                 getString(R.string.cd_resolve, advisor.getResolvePercent()));
-        ordersView.setText(getString(R.string.metric_orders, state.getActionPointsLeft()));
+
+        ordersView.setText(String.valueOf(state.getActionPointsLeft()));
         ordersView.setContentDescription(
-                getString(R.string.cd_orders, state.getActionPointsLeft()));
+                getString(R.string.cd_orders_badge, state.getActionPointsLeft()));
         levelView.setText(getString(R.string.metric_level, advisor.getLevel()));
         levelView.setContentDescription(getString(R.string.cd_level,
                 advisor.getLevel(), advisor.getXpToNextLevel()));
@@ -260,6 +292,13 @@ public class MainActivity extends AppCompatActivity {
         cardAdapter.submitList(state.getRegions());
         // The choice panel is not refreshed from here any more: it observes its own derived
         // LiveData, which already has GameState as one of its sources.
+    }
+
+    private void bindStat(View group, TextView figure, LinearProgressIndicator bar,
+                          int percent, String spoken) {
+        figure.setText(String.valueOf(percent));
+        bar.setProgress(percent);
+        group.setContentDescription(spoken);
     }
 
 }

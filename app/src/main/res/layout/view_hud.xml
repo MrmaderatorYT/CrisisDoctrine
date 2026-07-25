@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The campaign HUD.
+
+    Replaces a HorizontalScrollView containing nine bare TextViews, where reading your own
+    resolve meant scrolling sideways — the single worst thing about the old screen, because these
+    are the numbers every decision is weighed against.
+
+    Everything fits without scrolling now:
+      top row     the day, the treasury, and how many orders are left today
+      stat row    the four axes the player manages, each as caption + figure + bar
+
+    The bars matter more than the figures. "Authority 52" requires knowing the scale; a bar
+    slightly past half does not. Each axis keeps its colour from colors.xml, so a bar here, a
+    number here, and a journal line about the same axis all agree.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/hud"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/surface_raised"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/space_lg"
+    android:paddingTop="@dimen/space_md"
+    android:paddingEnd="@dimen/space_lg"
+    android:paddingBottom="@dimen/space_md">
+
+    <!-- Top row: date, money, remaining actions. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/txt_day"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.CD.Headline"
+            android:textColor="@color/pal_gold"
+            tools:text="Day 12" />
+
+        <!-- Level sits next to the day because both answer "how far along am I". -->
+        <TextView
+            android:id="@+id/txt_level"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_md"
+            android:background="@drawable/bg_badge"
+            android:paddingStart="@dimen/space_sm"
+            android:paddingTop="2dp"
+            android:paddingEnd="@dimen/space_sm"
+            android:paddingBottom="2dp"
+            android:textAppearance="@style/TextAppearance.CD.Metric"
+            android:textColor="@color/pal_gold"
+            tools:text="LVL 2" />
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="@dimen/space_xs"
+            android:importantForAccessibility="no"
+            android:src="@drawable/px_coins" />
+
+        <TextView
+            android:id="@+id/txt_treasury"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.CD.Figure"
+            android:textColor="@color/metric_treasury"
+            tools:text="1240" />
+
+        <TextView
+            android:id="@+id/txt_orders"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_md"
+            android:background="@drawable/bg_badge"
+            android:paddingStart="@dimen/space_sm"
+            android:paddingTop="2dp"
+            android:paddingEnd="@dimen/space_sm"
+            android:paddingBottom="2dp"
+            android:textAppearance="@style/TextAppearance.CD.Figure"
+            tools:text="2" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sound"
+            style="@style/Widget.CD.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_xs"
+            android:contentDescription="@string/cd_sound_toggle"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="@dimen/space_sm"
+            android:paddingEnd="@dimen/space_sm"
+            tools:text="♪" />
+    </LinearLayout>
+
+    <!-- Stat row: four equal columns, so the bars line up and can be compared at a glance. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_md"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/group_stability"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_sm"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Widget.CD.MetricCaption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:text="@string/hud_stability" />
+
+            <TextView
+                android:id="@+id/txt_national_stability"
+                style="@style/Widget.CD.Figure"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                tools:text="54" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/bar_national_stability"
+                style="@style/Widget.CD.MetricBar.Stability"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/group_authority"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_sm"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Widget.CD.MetricCaption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:text="@string/hud_authority" />
+
+            <TextView
+                android:id="@+id/txt_authority"
+                style="@style/Widget.CD.Figure"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:textColor="@color/stat_authority"
+                tools:text="52" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/bar_authority"
+                style="@style/Widget.CD.MetricBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                app:indicatorColor="@color/stat_authority" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/group_trust"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_sm"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Widget.CD.MetricCaption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:text="@string/hud_trust" />
+
+            <TextView
+                android:id="@+id/txt_trust"
+                style="@style/Widget.CD.Figure"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:textColor="@color/stat_trust"
+                tools:text="47" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/bar_trust"
+                style="@style/Widget.CD.MetricBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                app:indicatorColor="@color/stat_trust" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/group_resolve"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Widget.CD.MetricCaption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:text="@string/hud_resolve" />
+
+            <TextView
+                android:id="@+id/txt_resolve"
+                style="@style/Widget.CD.Figure"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:textColor="@color/stat_resolve"
+                tools:text="61" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/bar_resolve"
+                style="@style/Widget.CD.MetricBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                app:indicatorColor="@color/stat_resolve" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

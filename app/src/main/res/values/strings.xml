@@ -11,31 +11,32 @@
 
     <!-- Status strip -->
     <string name="metric_day">Day %1$d</string>
-    <string name="metric_treasury">Treasury: %1$d</string>
-    <string name="metric_stability">Stability: %1$d%%</string>
-    <string name="metric_authority">Authority: %1$d</string>
-    <string name="metric_trust">Trust: %1$d</string>
-    <string name="metric_resolve">Resolve: %1$d</string>
-    <string name="metric_orders">Orders: %1$d</string>
-    <string name="cd_metrics_bar">Campaign status bar</string>
     <string name="cd_day">Day %1$d of the campaign</string>
     <string name="cd_treasury">National treasury: %1$d funds</string>
     <string name="cd_stability_national">National stability %1$d percent</string>
     <string name="cd_authority">Advisor authority %1$d of 100</string>
     <string name="cd_trust">People\'s trust %1$d of 100</string>
     <string name="cd_resolve">Advisor resolve %1$d of 100</string>
-    <string name="cd_orders">Orders left today: %1$d</string>
     <string name="metric_level">Lvl %1$d</string>
     <string name="cd_level">Advisor level %1$d. %2$d experience to the next level.</string>
     <string name="sound_on">♪ on</string>
     <string name="sound_off">♪ off</string>
     <string name="cd_sound_toggle">Toggle sound effects</string>
 
+    <!-- HUD captions. Short by necessity: four sit side by side in one row. -->
+    <string name="hud_stability">Stability</string>
+    <string name="hud_authority">Authority</string>
+    <string name="hud_trust">Trust</string>
+    <string name="hud_resolve">Resolve</string>
+    <string name="cd_orders_badge">%1$d orders left today</string>
+    <string name="cd_level_badge">Advisor level %1$d</string>
+
     <!-- Region dashboard -->
     <string name="cd_region_row">Region %1$s. Stability %2$d percent, insurgent presence %3$d percent. Double tap to open orders.</string>
 
     <!-- Journal -->
     <string name="cd_journal">Campaign journal. Scroll to read past events.</string>
+    <string name="cd_region_strip">Regions of the republic</string>
 
     <!-- Choice panel -->
     <string name="cd_choices">Action panel</string>
@@ -90,7 +91,6 @@
 
     <!-- Advisor progression -->
     <string name="perk_title">Level %1$d — choose a specialization</string>
-    <string name="perk_option_format">%1$s — %2$s</string>
     <string name="perk_logistician">Logistician</string>
     <string name="perk_logistician_desc">+15% treasury income</string>
     <string name="perk_commander">Field Commander</string>
@@ -115,10 +115,6 @@
     <string name="op_fund_infrastructure">Fund infrastructure</string>
     <string name="op_anti_corruption">Anti-corruption campaign</string>
     <string name="op_hearts_minds">Hearts and minds</string>
-    <string name="op_with_cost">%1$s (%2$d)</string>
-    <string name="op_locked_authority">%1$s — requires authority %2$d</string>
-    <string name="op_locked_trust">%1$s — requires trust %2$d</string>
-    <string name="cd_op_cost">%1$s. Cost: %2$d funds.</string>
     <string name="cd_cost">Cost: %1$d funds</string>
 
     <!-- What each order actually does. Shown under the order name, so the player can weigh a

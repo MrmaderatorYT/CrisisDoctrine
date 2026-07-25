@@ -162,7 +162,7 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
             // instead of announcing five sibling views.
             StringBuilder spoken = new StringBuilder(title);
             if (cost != null) {
-                spoken.append(". ").append(context.getString(R.string.cd_op_cost, cost));
+                spoken.append(". ").append(context.getString(R.string.cd_cost, cost));
             }
             if (subtitle != null) {
                 spoken.append(". ").append(subtitle);

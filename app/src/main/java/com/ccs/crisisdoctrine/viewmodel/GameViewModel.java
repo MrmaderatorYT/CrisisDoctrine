@@ -89,6 +89,7 @@ public class GameViewModel extends AndroidViewModel {
 
     private String orderRegionId;
     private AdvisorArchetype pendingArchetype;
+    private int soundedJournalSize;
 
     public GameViewModel(@NonNull Application application) {
         super(application);
@@ -269,6 +270,9 @@ public class GameViewModel extends AndroidViewModel {
                     journalEntries.clear();
                     journalEntries.addAll(restoredJournal);
                 }
+                // Restored history is already heard: without this, resuming a campaign opens with
+                // the loudest cue in the saved journal.
+                soundedJournalSize = restoredJournal.size();
                 journal.postValue(new ArrayList<>(restoredJournal));
 
                 engine = restoredEngine;
@@ -426,6 +430,21 @@ public class GameViewModel extends AndroidViewModel {
         }
     }
 
+    /**
+     * How many journal entries have already had their sound cue played.
+     *
+     * <p>Lives here because it describes progress through a stream the ViewModel owns, and because
+     * an Activity field is lost on rotation — which made the whole journal look new and replayed
+     * the campaign's loudest cue.</p>
+     */
+    public int getSoundedJournalSize() {
+        return soundedJournalSize;
+    }
+
+    public void setSoundedJournalSize(int size) {
+        soundedJournalSize = size;
+    }
+
     public void toggleSound() {
         Boolean current = soundEnabled.getValue();
         soundEnabled.setValue(current == null || !current);
@@ -485,6 +504,7 @@ public class GameViewModel extends AndroidViewModel {
         synchronized (journalEntries) {
             journalEntries.clear();
         }
+        soundedJournalSize = 0;
         journal.postValue(Collections.emptyList());
     }
 
