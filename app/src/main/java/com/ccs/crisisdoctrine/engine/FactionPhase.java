@@ -78,7 +78,7 @@ final class FactionPhase {
                 faction.setDefunct(true);
                 if (faction.isNamed()) {
                     events.add(narrate("faction_destroyed", Tone.HOPEFUL, world,
-                            faction.getDisplayName()));
+                            faction.getNameKey()));
                 }
                 continue;
             }
@@ -154,7 +154,7 @@ final class FactionPhase {
             // things that happens without the player spending an action point.
             events.add(narrate(level == Faction.INTEL_RUMOURED
                             ? "intel_named" : "intel_deepened", Tone.HOPEFUL, world,
-                    faction.getDisplayName()));
+                    faction.getNameKey()));
         }
     }
 
@@ -293,7 +293,7 @@ final class FactionPhase {
                                        Region region) {
         if (faction.isNamed()) {
             return narrate(knownTemplate, tone, world,
-                    faction.getDisplayName(), region.getNameKey());
+                    faction.getNameKey(), region.getNameKey());
         }
         return narrate(unknownTemplate, tone, world, region.getNameKey());
     }

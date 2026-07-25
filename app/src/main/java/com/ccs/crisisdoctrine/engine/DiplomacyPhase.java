@@ -191,7 +191,7 @@ final class DiplomacyPhase {
         }
         diplomacy.exposeSponsorship(power);
         events.add(narrate("sponsorship_exposed", Tone.GRIM, world,
-                power.getNameKey(), faction.getDisplayName()));
+                power.getNameKey(), faction.getNameKey()));
     }
 
     private static void applySponsorship(World world, DiplomacyState diplomacy) {

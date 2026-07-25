@@ -230,7 +230,8 @@ final class CampaignCodec {
         for (Faction faction : factions) {
             out.append("faction=")
                     .append("id=").append(faction.getId()).append('|')
-                    .append("name=").append(faction.getDisplayName()).append('|')
+                    .append("prefix=").append(faction.getNamePrefixId()).append('|')
+                    .append("root=").append(faction.getRootName()).append('|')
                     .append("leader=").append(faction.getLeaderName()).append('|')
                     .append("ideology=").append(faction.getIdeology().name()).append('|')
                     .append("home=").append(faction.getHomeRegionId()).append('|')
@@ -703,10 +704,29 @@ final class CampaignCodec {
         Map<String, Faction> factions = new LinkedHashMap<>();
         for (Map.Entry<String, Map<String, String>> entry : saved.factionStates.entrySet()) {
             Map<String, String> f = entry.getValue();
+            String prefix = f.get("prefix");
+            String root = f.get("root");
             String name = f.get("name");
+            
+            if (prefix == null || root == null) {
+                if (name != null) {
+                    // Fallback for older saves
+                    int spaceIdx = name.indexOf(' ');
+                    if (spaceIdx >= 0) {
+                        prefix = "faction_prefix_free"; // Default fallback prefix
+                        root = name.substring(spaceIdx + 1);
+                    } else {
+                        prefix = "faction_prefix_free";
+                        root = name;
+                    }
+                } else {
+                    continue;
+                }
+            }
+            
             String leader = f.get("leader");
             String home = f.get("home");
-            if (name == null || leader == null || home == null) {
+            if (leader == null || home == null) {
                 continue;
             }
             Ideology ideology;
@@ -715,7 +735,7 @@ final class CampaignCodec {
             } catch (RuntimeException e) {
                 ideology = Ideology.SEPARATIST;
             }
-            Faction faction = new Faction(entry.getKey(), name, leader, ideology, home);
+            Faction faction = new Faction(entry.getKey(), prefix, root, leader, ideology, home);
             faction.setTreasury(readDouble(f, "treasury", 0.0));
             faction.setOrganization(readDouble(f, "org", 50.0));
             faction.setLegitimacy(readDouble(f, "legit", 40.0));

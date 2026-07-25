@@ -38,8 +38,8 @@ The dependency rule points one way: `ui → viewmodel → engine → model`. Not
 | `WorldFactory` | The hand-authored six-region scenario (Veridia) |
 | `WorldGenerator` · `NameForge` | Generated republics: positions, terrain, connected graph, invented names |
 | `SupplyNetwork` | BFS from supply hubs; an unsupplied garrison projects a quarter strength |
-| `DoctrineCatalog` · `DoctrineRules` | 20 doctrines across 5 branches, with prerequisites and exclusions |
-| `DilemmaCatalog` · `EffectInterpreter` | 8 dilemmas as data; one interpreter applies their effects |
+| `DoctrineCatalog` · `DoctrineRules` | 25 doctrines across 5 branches, with prerequisites and exclusions |
+| `DilemmaCatalog` · `EffectInterpreter` | 13 dilemmas as data; one interpreter applies their effects |
 | `FactionForge` · `FactionPhase` | Named insurgencies with ideology, and their daily turn |
 | `AgreementCatalog` · `DiplomacyPhase` | Four foreign powers, eight agreements, covert sponsorship |
 | `OrderRules` | The single authority on whether an order is allowed, and why not |
@@ -135,6 +135,12 @@ the nominative; that constraint lives with the translator, in the resource.
 Generated proper nouns travel as literal text and are **transliterated** at render time for
 Cyrillic locales, controlled by a `bool` resource rather than a hardcoded language list.
 
+Faction names are the one composite case. The engine holds a form (`faction_prefix_free`) and an
+invented root (`Lumsen`) separately and emits them joined as `prefix:root`; `RegionNames` splits on
+the colon, resolves the form from resources and transliterates only the root. So the form
+translates — `Вільний` — while the invented word is merely respelled, which is the correct
+treatment for each half.
+
 ---
 
 ## 6. Endless structure
@@ -189,12 +195,11 @@ Stated plainly, because a document that only describes what works is how the las
 - **No screenshots have ever been taken.** Every UI decision in this codebase is build-checked and
   reviewed by the player, never seen by its author.
 - **The sound generator is lost.** `res/raw/sfx_*.wav` are seven orphaned binaries with no source.
-- **Faction names transliterate rather than translate:** `Free Verhav` → `Фрі Верхав`, not
-  `Вільний Верхав`. Fixing it needs the head words as resources and the name assembled in the UI.
 - **Generated regions have no localized descriptor** — `Вергав`, not `Столичний округ Вергава`.
-- **Doctrine branch headings occupy one of the three visible option rows.**
-- **12-region worlds start at a structural deficit.** Arguably correct; unverified as fun.
-- **Content is thin for the machinery**: 8 dilemmas, 20 doctrines, 23 narrative families. All three
-  scale by adding data, not code.
+- **Content is thin for the machinery**: 13 dilemmas, 25 doctrines, 23 narrative families. All
+  three scale by adding data, not code.
+- **Map size is a budget dial, not yet a fun dial.** Measured over 12 campaigns to day 200: six
+  regions never reach debt, nine reach it once, twelve reach it in four, and none of the three ends
+  in collapse. The pressure curve is right; whether the wide map is *interesting* is unverified.
 - **Tests are deliberately minimal** (13, inherited). Verification is done by throwaway JVM
   harnesses run against `app/build` classes, not committed.

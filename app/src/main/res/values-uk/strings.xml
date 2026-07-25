@@ -10,15 +10,15 @@
     <string name="region_dust_basin">Пилова улоговина</string>
 
     <!-- Смуга статусу -->
-    <string name="metric_day">День %1$d</string>
-    <string name="cd_day">День кампанії: %1$d</string>
-    <string name="cd_treasury">Державна скарбниця: %1$d коштів</string>
-    <string name="cd_stability_national">Національна стабільність %1$d відсотків</string>
-    <string name="cd_authority">Авторитет радника: %1$d зі 100</string>
-    <string name="cd_trust">Довіра населення: %1$d зі 100</string>
-    <string name="cd_resolve">Рішучість радника: %1$d зі 100</string>
-    <string name="metric_level">Рів. %1$d</string>
-    <string name="cd_level">Рівень радника: %1$d. До наступного рівня: %2$d досвіду.</string>
+    <string name="metric_day" formatted="false">День %1$d</string>
+    <string name="cd_day" formatted="false">День кампанії: %1$d</string>
+    <string name="cd_treasury" formatted="false">Державна скарбниця: %1$d коштів</string>
+    <string name="cd_stability_national" formatted="false">Національна стабільність %1$d відсотків</string>
+    <string name="cd_authority" formatted="false">Авторитет радника: %1$d зі 100</string>
+    <string name="cd_trust" formatted="false">Довіра населення: %1$d зі 100</string>
+    <string name="cd_resolve" formatted="false">Рішучість радника: %1$d зі 100</string>
+    <string name="metric_level" formatted="false">Рів. %1$d</string>
+    <string name="cd_level" formatted="false">Рівень радника: %1$d. До наступного рівня: %2$d досвіду.</string>
     <string name="sound_on">♪ увімк</string>
     <string name="sound_off">♪ вимк</string>
     <string name="cd_sound_toggle">Увімкнути або вимкнути звукові ефекти</string>
@@ -28,11 +28,11 @@
     <string name="hud_authority">Влада</string>
     <string name="hud_trust">Довіра</string>
     <string name="hud_resolve">Воля</string>
-    <string name="cd_orders_badge">Наказів на сьогодні: %1$d</string>
-    <string name="cd_level_badge">Рівень радника %1$d</string>
+    <string name="cd_orders_badge" formatted="false">Наказів на сьогодні: %1$d</string>
+    <string name="cd_level_badge" formatted="false">Рівень радника %1$d</string>
 
     <!-- Дашборд регіонів -->
-    <string name="cd_region_row">Регіон %1$s. Стабільність %2$d відсотків, присутність повстанців %3$d відсотків. Торкніться двічі, щоб відкрити накази.</string>
+    <string name="cd_region_row" formatted="false">Регіон %1$s. Стабільність %2$d відсотків, присутність повстанців %3$d відсотків. Торкніться двічі, щоб відкрити накази.</string>
 
     <!-- Журнал -->
     <string name="cd_journal">Журнал кампанії. Гортайте, щоб читати минулі події.</string>
@@ -44,7 +44,7 @@
     <string name="choice_region_report">Зведення по регіонах</string>
     <string name="choice_back">Назад</string>
     <string name="choice_new_game">Нова кампанія</string>
-    <string name="choice_order_title">Наказ для: %1$s</string>
+    <string name="choice_order_title" formatted="false">Наказ для: %1$s</string>
     <string name="faulted_title">Симуляція зупинилася</string>
     <string name="faulted_body">Роботу міністерства перервала помилка. Продовжити цю кампанію неможливо.</string>
 
@@ -76,39 +76,39 @@
     <string name="quote_cmd_deploy">До ночі поставимо блокпости. Мої люди знають цю місцевість.</string>
     <string name="quote_press_won">Сьогодні пишемо про стабільність. Насолоджуйтесь — заголовки короткі.</string>
     <string name="quote_press_lost">Я можу подати багато що. Програні вибори — ні.</string>
-    <string name="log_quote">%1$s: «%2$s»</string>
+    <string name="log_quote" formatted="false">%1$s: «%2$s»</string>
 
     <!-- Відкладені наслідки -->
-    <string name="log_truce_broken">Перемир\'я в регіоні %1$s розвалюється за ніч — під його прикриттям командири переозброїлись.</string>
-    <string name="log_truce_held">Перемир\'я в регіоні %1$s тримається. Колишні бійці шикуються в черги до амністійних офісів.</string>
-    <string name="log_kidnap_wave">Пішов поголос, що уряд платить. Нова хвиля викрадень накриває %1$s.</string>
-    <string name="log_aid_strings">Іноземні партнери нагадують про послуги: контракти в регіоні %1$s дістаються їхнім посередникам.</string>
-    <string name="log_refugee_backlash">Кадри завернутої колони переслідують %1$s. Вербувальники цитують їх напам\'ять.</string>
-    <string name="log_refugee_gratitude">Родини, прихищені в регіоні %1$s, це пам\'ятають. І їхні села теж.</string>
+    <string name="log_truce_broken" formatted="false">Перемир\'я в регіоні %1$s розвалюється за ніч — під його прикриттям командири переозброїлись.</string>
+    <string name="log_truce_held" formatted="false">Перемир\'я в регіоні %1$s тримається. Колишні бійці шикуються в черги до амністійних офісів.</string>
+    <string name="log_kidnap_wave" formatted="false">Пішов поголос, що уряд платить. Нова хвиля викрадень накриває %1$s.</string>
+    <string name="log_aid_strings" formatted="false">Іноземні партнери нагадують про послуги: контракти в регіоні %1$s дістаються їхнім посередникам.</string>
+    <string name="log_refugee_backlash" formatted="false">Кадри завернутої колони переслідують %1$s. Вербувальники цитують їх напам\'ять.</string>
+    <string name="log_refugee_gratitude" formatted="false">Родини, прихищені в регіоні %1$s, це пам\'ятають. І їхні села теж.</string>
 
     <!-- Персистентність -->
-    <string name="log_resumed">— Кампанію відновлено (день %1$s) —</string>
+    <string name="log_resumed" formatted="false">— Кампанію відновлено (день %1$s) —</string>
 
     <!-- Прокачка радника -->
     <string name="perk_kicker">Здобуто досвід</string>
-    <string name="perk_title">Рівень %1$d — оберіть спеціалізацію</string>
-    <string name="ending_kicker">Кампанія завершилася на день %1$s</string>
+    <string name="perk_title" formatted="false">Рівень %1$d — оберіть спеціалізацію</string>
+    <string name="ending_kicker" formatted="false">Кампанія завершилася на день %1$s</string>
     <string name="ending_victory_title">Республіка тримається</string>
     <string name="ending_defeat_title">Республіка падає</string>
     <string name="perk_logistician">Логіст</string>
-    <string name="perk_logistician_desc">+15% надходжень до скарбниці</string>
+    <string name="perk_logistician_desc" formatted="false">+15% надходжень до скарбниці</string>
     <string name="perk_commander">Польовий командир</string>
-    <string name="perk_commander_desc">гарнізони придушують на 25% сильніше</string>
+    <string name="perk_commander_desc" formatted="false">гарнізони придушують на 25% сильніше</string>
     <string name="perk_reformer">Реформатор</string>
-    <string name="perk_reformer_desc">антикорупція та інфраструктура на 50% ефективніші</string>
+    <string name="perk_reformer_desc" formatted="false">антикорупція та інфраструктура на 50% ефективніші</string>
     <string name="perk_orator">Оратор</string>
-    <string name="perk_orator_desc">приріст довіри та «серця й розум» на 50% сильніші</string>
-    <string name="log_level_up">Ви досягаєте рівня %1$s. Досвід відкриває нову спеціалізацію — оберіть.</string>
-    <string name="log_perk_gained">Нова спеціалізація: %1$s.</string>
-    <string name="log_veteran_merit">Рівень %1$s. Пул спеціалізацій вичерпано; міністерство фіксує %2$s відзнак за вислугу — і кожна робить апарат трохи дієвішим.</string>
+    <string name="perk_orator_desc" formatted="false">приріст довіри та «серця й розум» на 50% сильніші</string>
+    <string name="log_level_up" formatted="false">Ви досягаєте рівня %1$s. Досвід відкриває нову спеціалізацію — оберіть.</string>
+    <string name="log_perk_gained" formatted="false">Нова спеціалізація: %1$s.</string>
+    <string name="log_veteran_merit" formatted="false">Рівень %1$s. Пул спеціалізацій вичерпано; міністерство фіксує %2$s відзнак за вислугу — і кожна робить апарат трохи дієвішим.</string>
 
     <!-- Сюжетна дуга кампанії -->
-    <string name="log_script_offensive">Скоординований наступ повстанців! Бої спалахують у регіонах %1$s та %2$s.</string>
+    <string name="log_script_offensive" formatted="false">Скоординований наступ повстанців! Бої спалахують у регіонах %1$s та %2$s.</string>
     <string name="log_script_elections_won">Парламентські вибори: урядова коаліція втримується. Кабінет завдячує вашій твердій руці.</string>
     <string name="log_script_elections_lost">Парламентські вибори: опозиція здіймається на хвилі невдоволення. Ваш мандат слабшає.</string>
     <string name="log_script_attrition">Розвідка підтверджує стабільний потік іноземних грошей за спиною повстанців. Тепер це війна на виснаження — завершіть її, або вона завершить вас.</string>
@@ -120,7 +120,7 @@
     <string name="op_fund_infrastructure">Фінансувати інфраструктуру</string>
     <string name="op_anti_corruption">Антикорупційна кампанія</string>
     <string name="op_hearts_minds">Серця та розум</string>
-    <string name="cd_cost">Вартість: %1$d коштів</string>
+    <string name="cd_cost" formatted="false">Вартість: %1$d коштів</string>
 
     <!-- Опис кожного наказу. Показується під назвою, щоб можна було зважити вибір,
          не тримаючи в голові таблиці балансу. -->
@@ -135,8 +135,8 @@
          нічого не вчить, а названа умова — це вже мета. -->
     <string name="reason_no_action_points">На сьогодні наказів не лишилося</string>
     <string name="reason_too_expensive">У скарбниці недостатньо коштів</string>
-    <string name="reason_needs_authority">Потрібна влада %1$d</string>
-    <string name="reason_needs_trust">Потрібна довіра %1$d</string>
+    <string name="reason_needs_authority" formatted="false">Потрібна влада %1$d</string>
+    <string name="reason_needs_trust" formatted="false">Потрібна довіра %1$d</string>
     <string name="reason_no_army_in_reserve">У резерві немає армії</string>
     <string name="reason_region_garrisoned">Гарнізон уже стоїть</string>
     <string name="reason_no_garrison">Тут немає гарнізону</string>
@@ -147,36 +147,36 @@
     <string name="log_intro_briefing">Брифінг короткий: скарбниця майже порожня, Азарське нагір\'я вислизає до повстанців, у Пиловій улоговині неспокійно. Кабінет судитиме вас за результатами.</string>
 
     <!-- Шаблони журналу: щоденний звіт -->
-    <string name="log_day_header">— День %1$s —</string>
-    <string name="log_economy">Звіт скарбниці: +%1$s надходжень, −%2$s видатків. Баланс: %3$s.</string>
+    <string name="log_day_header" formatted="false">— День %1$s —</string>
+    <string name="log_economy" formatted="false">Звіт скарбниці: +%1$s надходжень, −%2$s видатків. Баланс: %3$s.</string>
     <string name="log_treasury_empty">Скарбниця порожня. Міністерства переходять на обіцянки.</string>
-    <string name="log_insurgency_rise">Повстанці вже відкрито пересуваються регіоном %1$s — присутність %2$s%%.</string>
-    <string name="log_insurgency_fall">Сили безпеки повертають контроль над регіоном %1$s: присутність повстанців упала до %2$s%%.</string>
-    <string name="log_region_collapse">%1$s занурюється в хаос — стабільність %2$s%%.</string>
-    <string name="log_region_stabilized">До регіону %1$s повертається лад: стабільність %2$s%%.</string>
-    <string name="log_spread">Повстання перекидається з регіону %1$s на %2$s.</string>
+    <string name="log_insurgency_rise" formatted="false">Повстанці вже відкрито пересуваються регіоном %1$s — присутність %2$s%%.</string>
+    <string name="log_insurgency_fall" formatted="false">Сили безпеки повертають контроль над регіоном %1$s: присутність повстанців упала до %2$s%%.</string>
+    <string name="log_region_collapse" formatted="false">%1$s занурюється в хаос — стабільність %2$s%%.</string>
+    <string name="log_region_stabilized" formatted="false">До регіону %1$s повертається лад: стабільність %2$s%%.</string>
+    <string name="log_spread" formatted="false">Повстання перекидається з регіону %1$s на %2$s.</string>
 
     <!-- Шаблони журналу: випадкові події -->
-    <string name="log_event_scandal">У регіоні %1$s вибухає корупційний скандал; преса звинувачує вашу адміністрацію.</string>
-    <string name="log_event_aid">Гуманітарний конвой дістається регіону %1$s. Натовп уперше вітає уряд.</string>
-    <string name="log_event_ambush">Патруль у регіоні %1$s потрапляє в засідку. Гарнізон зазнає втрат.</string>
-    <string name="log_event_funding">До повстанців у регіоні %1$s тече іноземне фінансування.</string>
-    <string name="log_event_defection">Після таємних перемовин польовий командир у регіоні %1$s переходить на бік уряду разом зі своїми людьми.</string>
+    <string name="log_event_scandal" formatted="false">У регіоні %1$s вибухає корупційний скандал; преса звинувачує вашу адміністрацію.</string>
+    <string name="log_event_aid" formatted="false">Гуманітарний конвой дістається регіону %1$s. Натовп уперше вітає уряд.</string>
+    <string name="log_event_ambush" formatted="false">Патруль у регіоні %1$s потрапляє в засідку. Гарнізон зазнає втрат.</string>
+    <string name="log_event_funding" formatted="false">До повстанців у регіоні %1$s тече іноземне фінансування.</string>
+    <string name="log_event_defection" formatted="false">Після таємних перемовин польовий командир у регіоні %1$s переходить на бік уряду разом зі своїми людьми.</string>
 
     <!-- Шаблони журналу: результати наказів -->
-    <string name="log_order_deploy">Ви розгортаєте армію в регіоні %1$s. До ночі з\'являються блокпости.</string>
-    <string name="log_order_withdraw">Гарнізон полишає %1$s. Місцеві мовчки проводжають колону.</string>
-    <string name="log_order_sweep">Зачистка прокочується регіоном %1$s: знешкоджено бійців — %2$s. Але двері виламані, й довіра тане.</string>
-    <string name="log_order_infra">До регіону %1$s заходять будівельні бригади: дороги, свердловини, лінії електропередач.</string>
-    <string name="log_order_anticorr">На %1$s спускаються аудитори й прокурори. Кількох чиновників виводять у кайданках.</string>
-    <string name="log_order_hearts">У регіоні %1$s стартують програми амністії, працевлаштування та допомоги.</string>
+    <string name="log_order_deploy" formatted="false">Ви розгортаєте армію в регіоні %1$s. До ночі з\'являються блокпости.</string>
+    <string name="log_order_withdraw" formatted="false">Гарнізон полишає %1$s. Місцеві мовчки проводжають колону.</string>
+    <string name="log_order_sweep" formatted="false">Зачистка прокочується регіоном %1$s: знешкоджено бійців — %2$s. Але двері виламані, й довіра тане.</string>
+    <string name="log_order_infra" formatted="false">До регіону %1$s заходять будівельні бригади: дороги, свердловини, лінії електропередач.</string>
+    <string name="log_order_anticorr" formatted="false">На %1$s спускаються аудитори й прокурори. Кількох чиновників виводять у кайданках.</string>
+    <string name="log_order_hearts" formatted="false">У регіоні %1$s стартують програми амністії, працевлаштування та допомоги.</string>
 
     <!-- Шаблони журналу: зведення -->
-    <string name="log_report_region">%1$s — стабільність %2$s%%, повстанці %3$s%%, інфраструктура %4$s%%, підтримка %5$s%%.</string>
-    <string name="log_report_garrison">Гарнізон у регіоні %1$s: підрозділів — %2$s.</string>
+    <string name="log_report_region" formatted="false">%1$s — стабільність %2$s%%, повстанці %3$s%%, інфраструктура %4$s%%, підтримка %5$s%%.</string>
+    <string name="log_report_garrison" formatted="false">Гарнізон у регіоні %1$s: підрозділів — %2$s.</string>
 
     <!-- Дилеми -->
-    <string name="dilemma_title">Потрібне рішення — %1$s</string>
+    <string name="dilemma_title" formatted="false">Потрібне рішення — %1$s</string>
     <string name="dilemma_kicker">Потрібне рішення</string>
     <string name="dilemma_confirm">Затвердити</string>
     <string name="dilemma_confirm_hint">Оберіть варіант, тоді затвердьте.</string>
@@ -192,28 +192,40 @@
     <string name="dilemma_aid_decline_effect">Влада +2 · довіра +2 · грошей немає.</string>
     <string name="dilemma_refugee_shelter_effect">Підтримка й довіра зростають, і прихищені родини це згодом пам\'ятають.</string>
     <string name="dilemma_refugee_close_effect">Влада +1 · підтримка падає · повстанська присутність зростає. Кадри можуть розійтися.</string>
-    <string name="log_dilemma_truce_prompt">Старійшини з регіону %1$s приходять під білим прапором: польові командири пропонують перемир\'я в обмін на амністію.</string>
+    <string name="log_dilemma_truce_prompt" formatted="false">Старійшини з регіону %1$s приходять під білим прапором: польові командири пропонують перемир\'я в обмін на амністію.</string>
     <string name="dilemma_truce_opt_accept">Погодитися на перемир\'я</string>
     <string name="dilemma_truce_opt_refuse">Відмовити — жодних угод</string>
-    <string name="log_dilemma_truce_accepted">Амністію підписано. Сотні бійців у регіоні %1$s здають зброю; «яструби» називають вас м\'яким.</string>
-    <string name="log_dilemma_truce_refused">Жодних угод із повстанцями. Кабінет схвалює; пагорби регіону %1$s залишаються ворожими.</string>
-    <string name="log_dilemma_hostage_prompt">Повстанці захоплюють автобус із чиновниками в регіоні %1$s і вимагають викуп.</string>
+    <string name="log_dilemma_truce_accepted" formatted="false">Амністію підписано. Сотні бійців у регіоні %1$s здають зброю; «яструби» називають вас м\'яким.</string>
+    <string name="log_dilemma_truce_refused" formatted="false">Жодних угод із повстанцями. Кабінет схвалює; пагорби регіону %1$s залишаються ворожими.</string>
+    <string name="log_dilemma_hostage_prompt" formatted="false">Повстанці захоплюють автобус із чиновниками в регіоні %1$s і вимагають викуп.</string>
     <string name="dilemma_hostage_opt_storm">Штурмувати</string>
     <string name="dilemma_hostage_opt_pay">Заплатити викуп</string>
-    <string name="log_dilemma_hostage_stormed">На світанку спецпризначенці заходять у %1$s. Заручники вільні; не всі виходять на своїх ногах.</string>
-    <string name="log_dilemma_hostage_paid">Викуп сплачено тихо. Чиновники вдома; повстанці в регіоні %1$s рахують гроші.</string>
-    <string name="log_dilemma_aid_prompt">Іноземна делегація пропонує пакет підтримки для регіону %1$s — без зайвих питань про контроль.</string>
+    <string name="log_dilemma_hostage_stormed" formatted="false">На світанку спецпризначенці заходять у %1$s. Заручники вільні; не всі виходять на своїх ногах.</string>
+    <string name="log_dilemma_hostage_paid" formatted="false">Викуп сплачено тихо. Чиновники вдома; повстанці в регіоні %1$s рахують гроші.</string>
+    <string name="log_dilemma_aid_prompt" formatted="false">Іноземна делегація пропонує пакет підтримки для регіону %1$s — без зайвих питань про контроль.</string>
     <string name="dilemma_aid_opt_accept">Прийняти пакет (+250)</string>
     <string name="dilemma_aid_opt_decline">Ввічливо відмовити</string>
-    <string name="log_dilemma_aid_accepted">До регіону %1$s прибувають ящики та кредитні лінії. А разом із ними — посередники зі знайомими прізвищами.</string>
+    <string name="log_dilemma_aid_accepted" formatted="false">До регіону %1$s прибувають ящики та кредитні лінії. А разом із ними — посередники зі знайомими прізвищами.</string>
     <string name="log_dilemma_aid_declined">Ви відмовляєте. Преса хвалить вашу принциповість; скарбниця зітхає.</string>
-    <string name="log_dilemma_refugee_prompt">Колона біженців із зони боїв дістається регіону %1$s. Табори переповнені.</string>
+    <string name="log_dilemma_refugee_prompt" formatted="false">Колона біженців із зони боїв дістається регіону %1$s. Табори переповнені.</string>
     <string name="dilemma_refugee_opt_shelter">Відкрити державні притулки</string>
     <string name="dilemma_refugee_opt_close">Перекрити дороги</string>
-    <string name="log_dilemma_refugee_sheltered">Школи та склади в регіоні %1$s стають притулками. Це дорого — і правильно.</string>
-    <string name="log_dilemma_refugee_closed">Блокпости завертають колону від регіону %1$s. Ці кадри розлітаються далеко.</string>
+    <string name="log_dilemma_refugee_sheltered" formatted="false">Школи та склади в регіоні %1$s стають притулками. Це дорого — і правильно.</string>
+    <string name="log_dilemma_refugee_closed" formatted="false">Блокпости завертають колону від регіону %1$s. Ці кадри розлітаються далеко.</string>
 
     <!-- Шаблони журналу: кінцівки -->
+    
+    <string name="dilemma_smuggling_prompt">Розвідка повідомляє про велике контрабандне угруповання в прикордонних зонах, що перевозить товари повз митницю.</string>
+    <string name="dilemma_smuggling_opt_crackdown">Розбити угруповання</string>
+    <string name="dilemma_smuggling_crackdown_effect">Корупція падає · довіра −4 · влада +5. Демонстрація сили проти тіньового ринку.</string>
+    <string name="dilemma_smuggling_opt_ignore">Закрити очі</string>
+    <string name="dilemma_smuggling_ignore_effect">Скарбниця +150 · корупція +6 · довіра +3. Угруповання платить свою «долю» прямо державі.</string>
+
+    <string name="dilemma_press_prompt">Незалежні медіа щодня публікують звіти про провали уряду в провінціях.</string>
+    <string name="dilemma_press_opt_censor">Цензурувати пресу</string>
+    <string name="dilemma_press_censor_effect">Стабільність +5 · довіра −8 · підтримка −4. Новини стихають, але люди знають чому.</string>
+    <string name="dilemma_press_opt_allow">Дозволити вільні репортажі</string>
+    <string name="dilemma_press_allow_effect">Стабільність −8 · довіра +6 · підтримка +3. Правда шкодить іміджу держави, але будує довіру.</string>
     <string name="log_victory">Останній осередок повстанців складає зброю. Веридія вистояла — побита, але ціла. Кабінет стримано киває: республіка вціліла завдяки вам.</string>
     <string name="log_defeat_stability">Міністерства перестають відповідати. Регіони ігнорують столицю. Республіка розпадається не з вибухом, а з неприйнятими дзвінками. Ваш конвой їде на світанку.</string>
     <string name="log_defeat_authority">Кабінет голосує опівночі. На ранок ви — «колишній радник». Ваша перепустка більше не відчиняє урядовий квартал.</string>
@@ -225,56 +237,67 @@
     <string name="doctrine_branch_foreign">Зовнішні справи</string>
     <string name="doctrine_branch_intelligence">Розвідка</string>
     <string name="doctrine_sec_garrison">Постійні гарнізони</string>
-    <string name="doctrine_sec_garrison_desc">Постійні пости замість патрулів. Придушення +15%.</string>
+    <string name="doctrine_sec_garrison_desc" formatted="false">Постійні пости замість патрулів. Придушення +15%.</string>
     <string name="doctrine_sec_martial_law">Воєнний стан</string>
-    <string name="doctrine_sec_martial_law_desc">Комендантська година й надзвичайні повноваження. Придушення +25%, зачистки +30% — приріст довіри −20%.</string>
+    <string name="doctrine_sec_martial_law_desc" formatted="false">Комендантська година й надзвичайні повноваження. Придушення +25%, зачистки +30% — приріст довіри −20%.</string>
     <string name="doctrine_sec_civil_compact">Громадянська угода</string>
-    <string name="doctrine_sec_civil_compact_desc">Військові підзвітні місцевим радам. Придушення +10%, рекрутинг −20%, приріст довіри +15%.</string>
+    <string name="doctrine_sec_civil_compact_desc" formatted="false">Військові підзвітні місцевим радам. Придушення +10%, рекрутинг −20%, приріст довіри +15%.</string>
     <string name="doctrine_sec_professional_corps">Професійний корпус</string>
-    <string name="doctrine_sec_professional_corps_desc">Фахові військові, не призовники. Придушення +20%, утримання −25%.</string>
+    <string name="doctrine_sec_professional_corps_desc" formatted="false">Фахові військові, не призовники. Придушення +20%, утримання −25%.</string>
     <string name="doctrine_dev_logistics">Логістичне командування</string>
-    <string name="doctrine_dev_logistics_desc">Дороги, склади, облік. Дохід +15%.</string>
+    <string name="doctrine_dev_logistics_desc" formatted="false">Дороги, склади, облік. Дохід +15%.</string>
     <string name="doctrine_dev_extraction">Пріоритет видобутку</string>
-    <string name="doctrine_dev_extraction_desc">Вичавити провінції зараз. Дохід +25% — рекрутинг повстанців +10%.</string>
+    <string name="doctrine_dev_extraction_desc" formatted="false">Вичавити провінції зараз. Дохід +25% — рекрутинг повстанців +10%.</string>
     <string name="doctrine_dev_public_works">Громадські роботи</string>
-    <string name="doctrine_dev_public_works_desc">Будувати те, що люди бачать. Накази розвитку +50%, рекрутинг −10%.</string>
+    <string name="doctrine_dev_public_works_desc" formatted="false">Будувати те, що люди бачать. Накази розвитку +50%, рекрутинг −10%.</string>
     <string name="doctrine_dev_audit_office">Контрольна палата</string>
-    <string name="doctrine_dev_audit_office_desc">Кожна заявка з другим підписом. Ціна наказів −20%, витрати −10%.</string>
+    <string name="doctrine_dev_audit_office_desc" formatted="false">Кожна заявка з другим підписом. Ціна наказів −20%, витрати −10%.</string>
     <string name="doctrine_pol_cabinet">Воєнний кабінет</string>
     <string name="doctrine_pol_cabinet_desc">Мала зала, швидкі рішення. +1 політичний капітал на день.</string>
     <string name="doctrine_pol_emergency_powers">Надзвичайні повноваження</string>
-    <string name="doctrine_pol_emergency_powers_desc">Правити указами. +1 наказ на день — приріст довіри −25%.</string>
+    <string name="doctrine_pol_emergency_powers_desc" formatted="false">Правити указами. +1 наказ на день — приріст довіри −25%.</string>
     <string name="doctrine_pol_broad_coalition">Широка коаліція</string>
-    <string name="doctrine_pol_broad_coalition_desc">Правити разом із суперниками. Приріст довіри +35%, влади +20%, капітал +20%.</string>
+    <string name="doctrine_pol_broad_coalition_desc" formatted="false">Правити разом із суперниками. Приріст довіри +35%, влади +20%, капітал +20%.</string>
     <string name="doctrine_pol_civil_service">Постійна державна служба</string>
-    <string name="doctrine_pol_civil_service_desc">Інституції живуть довше за радників. Досвід +25%, +1 капітал на день.</string>
+    <string name="doctrine_pol_civil_service_desc" formatted="false">Інституції живуть довше за радників. Досвід +25%, +1 капітал на день.</string>
     <string name="doctrine_for_attache">Військові аташе</string>
     <string name="doctrine_for_attache_desc">Тихі друзі за кордоном. +12 доходу на день.</string>
     <string name="doctrine_for_patronage">Іноземне патронування</string>
-    <string name="doctrine_for_patronage_desc">Узяти гроші. +30 доходу на день — фінансування повстанців +15%.</string>
+    <string name="doctrine_for_patronage_desc" formatted="false">Узяти гроші. +30 доходу на день — фінансування повстанців +15%.</string>
     <string name="doctrine_for_non_alignment">Позаблоковість</string>
-    <string name="doctrine_for_non_alignment_desc">Нікому не завинити. Фінансування повстанців −30%, приріст влади +15%.</string>
+    <string name="doctrine_for_non_alignment_desc" formatted="false">Нікому не завинити. Фінансування повстанців −30%, приріст влади +15%.</string>
     <string name="doctrine_for_border_control">Контроль кордону</string>
-    <string name="doctrine_for_border_control_desc">Закрити переходи. Рекрутинг повстанців −15%, фінансування −15%.</string>
+    <string name="doctrine_for_border_control_desc" formatted="false">Закрити переходи. Рекрутинг повстанців −15%, фінансування −15%.</string>
+    <string name="doctrine_for_joint_exercises">Спільні навчання</string>
+    <string name="doctrine_for_joint_exercises_desc" formatted="false">Тренування з іноземними військовими. Придушення +25%, ціна наказів −10%.</string>
+    <string name="doctrine_int_black_ops">Чорні операції</string>
+    <string name="doctrine_int_black_ops_desc" formatted="false">Невизнані дії через кордон. Фінансування повстанців −25%, рекрутинг −10%.</string>
+    <string name="doctrine_sec_paramilitary">Воєнізовані формування</string>
+    <string name="doctrine_sec_paramilitary_desc" formatted="false">Мілітаризована поліція для внутрішньої безпеки. Зачистки +40%, рекрутинг −15%.</string>
+    <string name="doctrine_dev_industrial_subsidies">Промислові субсидії</string>
+    <string name="doctrine_dev_industrial_subsidies_desc" formatted="false">Державна підтримка важкої індустрії. Дохід +35%, розвиток +25%.</string>
+    <string name="doctrine_pol_state_ideology">Державна ідеологія</string>
+    <string name="doctrine_pol_state_ideology_desc" formatted="false">Обіцяна національна доктрина, яку викладають у школах. Приріст влади +30%, довіри +20%, +1 очко дій.</string>
+
     <string name="doctrine_kicker">Доктрина</string>
     <string name="doctrine_title">Державна доктрина</string>
     <string name="choice_doctrines">Державна доктрина</string>
     <string name="hud_capital">Капітал</string>
-    <string name="cd_capital">Політичний капітал: %1$d</string>
-    <string name="doctrine_tier">Рівень %1$d</string>
+    <string name="cd_capital" formatted="false">Політичний капітал: %1$d</string>
+    <string name="doctrine_tier" formatted="false">Рівень %1$d</string>
     <string name="reason_doctrine_owned">Ухвалено</string>
     <string name="reason_doctrine_locked">Від цього відмовились — обрано інше</string>
     <string name="reason_doctrine_prerequisite">Потрібна попередня доктрина цієї гілки</string>
-    <string name="reason_doctrine_capital">Потрібно %1$d політичного капіталу</string>
-    <string name="log_doctrine_adopted">Ухвалено державну доктрину: %1$s. Міністерства сповіщено до світанку.</string>
+    <string name="reason_doctrine_capital" formatted="false">Потрібно %1$d політичного капіталу</string>
+    <string name="log_doctrine_adopted" formatted="false">Ухвалено державну доктрину: %1$s. Міністерства сповіщено до світанку.</string>
     <string name="log_emergency_declared">Оголошено надзвичайний стан. Кабінет передає вам повноваження, які ніхто не хотів підписувати: накази коштують менше, а кожна ваша обіцянка важить менше.</string>
     <string name="log_emergency_lifted">Надзвичайний стан скасовано. Міністерства повертаються до звичайного графіка; повноваження ховають у шухляду — і всі пам\'ятають, де ця шухляда.</string>
-    <string name="log_regions_overrun">Регіонів фактично поза контролем уряду: %1$s. Карти в брифінг-залі в цих районах більше не оновлюють.</string>
-    <string name="log_republic_secured">Організованого повстанського спротиву не залишилося. Республіку забезпечено — поки що. Спадок: %1$s.</string>
+    <string name="log_regions_overrun" formatted="false">Регіонів фактично поза контролем уряду: %1$s. Карти в брифінг-залі в цих районах більше не оновлюють.</string>
+    <string name="log_republic_secured" formatted="false">Організованого повстанського спротиву не залишилося. Республіку забезпечено — поки що. Спадок: %1$s.</string>
     <string name="setup_world_title">Яка республіка?</string>
     <string name="world_veridia">Верідія</string>
     <string name="world_veridia_desc">Авторський сценарій: шість регіонів, збалансований початок, Азарське нагір\'я вже сповзає.</string>
-    <string name="world_generated">Згенерована республіка — регіонів: %1$d</string>
+    <string name="world_generated" formatted="false">Згенерована республіка — регіонів: %1$d</string>
     <string name="world_generated_desc">Нова країна щокампанії: рельєф, кордони й назви виводяться з seed.</string>
     <string name="terrain_plains">Рівнина</string>
     <string name="terrain_hills">Пагорби</string>
@@ -286,52 +309,70 @@
     <string name="terrain_coast">Узбережжя</string>
     <string name="choice_leave_campaign">Вийти в головне меню</string>
     <string name="choice_leave_campaign_desc">Кампанію збережено; ви зможете продовжити її пізніше.</string>
-    <string name="cd_cost_capital">Вартість: %1$d політичного капіталу</string>
+    <string name="cd_cost_capital" formatted="false">Вартість: %1$d політичного капіталу</string>
     <string name="dilemma_unknown_dismiss">Відкласти справу</string>
-    <string name="dilemma_strike_prompt">Транспортні профспілки регіону %1$s припиняють роботу. Без складів до кінця тижня до столиці й зі столиці не рухається ніщо.</string>
+    <string name="dilemma_strike_prompt" formatted="false">Транспортні профспілки регіону %1$s припиняють роботу. Без складів до кінця тижня до столиці й зі столиці не рухається ніщо.</string>
     <string name="dilemma_strike_opt_concede">Погодитися на умови</string>
     <string name="dilemma_strike_concede_effect">Підтримка +10 · довіра +5 · влада −4. Угоду оплачує скарбниця.</string>
     <string name="dilemma_strike_opt_break">Зламати страйк</string>
     <string name="dilemma_strike_break_effect">Влада +4 · підтримка −12 · довіра −6 · повстанці зростають. Порядок відновлено — і запам\'ятано.</string>
     <string name="dilemma_strike_opt_negotiate">Домовитися тихо</string>
     <string name="dilemma_strike_negotiate_effect">Підтримка +4 · довіра +2 · корупція +3. Дешевше за поступки і менш чисто.</string>
-    <string name="dilemma_informant_prompt">До гарнізонної управи в регіоні %1$s заходить чоловік зі списком імен і ціною.</string>
+    <string name="dilemma_informant_prompt" formatted="false">До гарнізонної управи в регіоні %1$s заходить чоловік зі списком імен і ціною.</string>
     <string name="dilemma_informant_opt_pay">Заплатити за список</string>
     <string name="dilemma_informant_pay_effect">Бійців −25 · повстанці −6 · корупція +4. Імена справжні; практика — ні.</string>
     <string name="dilemma_informant_opt_refuse">Відмовити й зафіксувати</string>
     <string name="dilemma_informant_refuse_effect">Влада +2. Список виходить назад за двері.</string>
-    <string name="dilemma_officer_prompt">Офіцера гарнізону в регіоні %1$s знято на відео, як він побиває затриманого. Запис уже розходиться.</string>
+    <string name="dilemma_officer_prompt" formatted="false">Офіцера гарнізону в регіоні %1$s знято на відео, як він побиває затриманого. Запис уже розходиться.</string>
     <string name="dilemma_officer_opt_shield">Прикрити офіцера</string>
     <string name="dilemma_officer_shield_effect">Влада +3 · довіра −7 · підтримка −6. Армія змикає лави, і це бачать усі.</string>
     <string name="dilemma_officer_opt_prosecute">Віддати під суд</string>
     <string name="dilemma_officer_prosecute_effect">Довіра +6 · підтримка +5 · влада −4. Казарми цього не забудуть.</string>
-    <string name="dilemma_harvest_prompt">Урожай у регіоні %1$s зібрано, і скарбниця на нього дивиться.</string>
+    <string name="dilemma_harvest_prompt" formatted="false">Урожай у регіоні %1$s зібрано, і скарбниця на нього дивиться.</string>
     <string name="dilemma_harvest_opt_requisition">Реквізувати надлишок</string>
     <string name="dilemma_harvest_requisition_effect">Скарбниця +220 · підтримка −10 · повстанці +5. Зерно зараз, рекрути потім.</string>
     <string name="dilemma_harvest_opt_leave">Залишити людям</string>
     <string name="dilemma_harvest_leave_effect">Підтримка +6 · стабільність +3. Грошей немає, зате провінція тиха.</string>
-    <string name="log_treasury_default">Держава оголошує дефолт. Борг становить %1$s, і під нього ніхто не позичає; кожен контракт тепер із надбавкою, а в кабінету є питання.</string>
+
+    <string name="dilemma_elections_prompt" formatted="false">У регіоні %1$s спливають повноваження місцевої влади. Вибори підняли б легітимність, але через безпекову ситуацію дільниці вразливі.</string>
+    <string name="dilemma_elections_opt_hold">Провести вибори</string>
+    <string name="dilemma_elections_hold_effect">Підтримка +15 · довіра +8 · стабільність −5. Голосування відбувається, хоч частину дільниць атакують.</string>
+    <string name="dilemma_elections_opt_delay">Відкласти заради безпеки</string>
+    <string name="dilemma_elections_delay_effect">Підтримка −8 · довіра −5 · стабільність +5. Порядок збережено, але держава виглядає слабкою.</string>
+
+    <string name="dilemma_defector_prompt" formatted="false">Польовий командир повстанців середньої ланки в регіоні %1$s пропонує здатися разом зі складом зброї, але вимагає чималих грошей на переселення.</string>
+    <string name="dilemma_defector_opt_accept">Погодитись і заплатити</string>
+    <string name="dilemma_defector_accept_effect">Присутність −15 · бійці −30 · авторитет −3. Удар по їхній чисельності, але платити вбивцям виглядає кепсько.</string>
+    <string name="dilemma_defector_opt_refuse">Жодних угод</string>
+    <string name="dilemma_defector_refuse_effect">Авторитет +5 · рішучість +3. Ви не ведете переговорів. Командир повертається в гори.</string>
+
+    <string name="dilemma_sabotage_prompt" formatted="false">Повстанці підірвали ключовий міст у регіоні %1$s, розваливши місцеву економіку і лінії постачання.</string>
+    <string name="dilemma_sabotage_opt_rebuild">Відбудувати негайно</string>
+    <string name="dilemma_sabotage_rebuild_effect">Інфраструктура +15 · підтримка +5. Дорого, зате видно, що державу не зламати.</string>
+    <string name="dilemma_sabotage_opt_abandon">Покинути маршрут</string>
+    <string name="dilemma_sabotage_abandon_effect">Інфраструктура −20 · стабільність −10 · підтримка −5. Регіон почувається відрізаним і покинутим.</string>
+    <string name="log_treasury_default" formatted="false">Держава оголошує дефолт. Борг становить %1$s, і під нього ніхто не позичає; кожен контракт тепер із надбавкою, а в кабінету є питання.</string>
     <string name="log_treasury_recovered">Борг повертається в межі, які кредитори терплять. Умови нормалізуються.</string>
-    <string name="hud_debt">−%1$d</string>
-    <string name="cd_debt">Державний борг: %1$d</string>
-    <string name="card_supply">Постачання %1$d%%</string>
+    <string name="hud_debt" formatted="false">−%1$d</string>
+    <string name="cd_debt" formatted="false">Державний борг: %1$d</string>
+    <string name="card_supply" formatted="false">Постачання %1$d%%</string>
     <string name="op_build_depot">Побудувати склад забезпечення</string>
     <string name="op_build_depot_desc">Постачання надалі починається звідси. Дорого, назавжди — і єдина відповідь на віддалений гарнізон.</string>
     <string name="reason_already_depot">Склад уже є</string>
-    <string name="log_order_depot">У регіоні %1$s створено склад забезпечення. Колони тепер вирушають звідси, а не зі столиці.</string>
+    <string name="log_order_depot" formatted="false">У регіоні %1$s створено склад забезпечення. Колони тепер вирушають звідси, а не зі столиці.</string>
     <string name="posture_title">Бюджетна постанова</string>
     <string name="choice_postures">Бюджетна постанова</string>
     <string name="posture_austerity">Ощадність</string>
-    <string name="posture_austerity_desc">Витрати −30% · придушення −15% · розвиток −25%. Відбудувати скарбницю і затамувати дух.</string>
+    <string name="posture_austerity_desc" formatted="false">Витрати −30% · придушення −15% · розвиток −25%. Відбудувати скарбницю і затамувати дух.</string>
     <string name="posture_balanced">Збалансовано</string>
     <string name="posture_balanced_desc">Без бонусів і без штрафів.</string>
     <string name="posture_development">Розвиток</string>
-    <string name="posture_development_desc">Розвиток +35% · дохід −10% · витрати +15%. Платити зараз, збирати потім.</string>
+    <string name="posture_development_desc" formatted="false">Розвиток +35% · дохід −10% · витрати +15%. Платити зараз, збирати потім.</string>
     <string name="posture_war">Воєнний стан бюджету</string>
-    <string name="posture_war_desc">Придушення +30% · радіус постачання +1 · дохід −25% · витрати +35% · капітал −30%. Виграє війну або розорить державу.</string>
+    <string name="posture_war_desc" formatted="false">Придушення +30% · радіус постачання +1 · дохід −25% · витрати +35% · капітал −30%. Виграє війну або розорить державу.</string>
     <string name="reason_posture_current">Поточна постанова</string>
     <string name="reason_posture_cooldown">Кабінет поки не переглядатиме це</string>
-    <string name="log_posture_changed">Бюджет переводять на нову основу: %1$s. Міністерствам велено планувати відповідно.</string>
+    <string name="log_posture_changed" formatted="false">Бюджет переводять на нову основу: %1$s. Міністерствам велено планувати відповідно.</string>
     <string name="regions_collapse">▾  Регіони</string>
     <string name="regions_expand">▸  Регіони</string>
     <string name="orders_pick_region">Регіон не вибрано</string>
@@ -349,17 +390,17 @@
     <string name="doctrine_int_station">Станція розвідки</string>
     <string name="doctrine_int_station_desc">Постійний пост прослуховування. Розвідка накопичується навіть там, де держави немає.</string>
     <string name="doctrine_int_paid_sources">Платні джерела</string>
-    <string name="doctrine_int_paid_sources_desc">Інформатори на утриманні. Розвідка +60% — витрати +10%, приріст довіри −10%. Люди помічають, кому платять.</string>
+    <string name="doctrine_int_paid_sources_desc" formatted="false">Інформатори на утриманні. Розвідка +60% — витрати +10%, приріст довіри −10%. Люди помічають, кому платять.</string>
     <string name="doctrine_int_community_watch">Громадський нагляд</string>
-    <string name="doctrine_int_community_watch_desc">Квартали, що повідомляють добровільно. Розвідка +30%, довіра +15%, рекрутинг −10%. Повільніше — і тримається.</string>
+    <string name="doctrine_int_community_watch_desc" formatted="false">Квартали, що повідомляють добровільно. Розвідка +30%, довіра +15%, рекрутинг −10%. Повільніше — і тримається.</string>
     <string name="doctrine_int_targeting_cell">Група цілевказання</string>
-    <string name="doctrine_int_targeting_cell_desc">Зачистки по конкретних людях, а не по кварталу. Зачистки +50% проти вже впізнаної фракції.</string>
+    <string name="doctrine_int_targeting_cell_desc" formatted="false">Зачистки по конкретних людях, а не по кварталу. Зачистки +50% проти вже впізнаної фракції.</string>
     <string name="diplo_title">Зовнішні відносини</string>
     <string name="diplo_subtitle">Чотири сили — і те, чого кожна хоче від країни, що розпадається</string>
-    <string name="diplo_attitude">Ставлення %1$d</string>
-    <string name="diplo_attitude_sponsoring">Ставлення %1$d · доведено фінансування повстанців</string>
-    <string name="diplo_in_force">Чинна, залишилось днів: %1$d</string>
-    <string name="diplo_needs_attitude">Потрібне ставлення %1$d</string>
+    <string name="diplo_attitude" formatted="false">Ставлення %1$d</string>
+    <string name="diplo_attitude_sponsoring" formatted="false">Ставлення %1$d · доведено фінансування повстанців</string>
+    <string name="diplo_in_force" formatted="false">Чинна, залишилось днів: %1$d</string>
+    <string name="diplo_needs_attitude" formatted="false">Потрібне ставлення %1$d</string>
     <string name="power_hegemon">Гегемонія</string>
     <string name="power_hegemon_desc">Хоче стабільну й лояльну республіку. Щедра — і очікує подяки публічно.</string>
     <string name="power_rival">Суперник</string>
@@ -369,23 +410,37 @@
     <string name="power_bloc">Союз</string>
     <string name="power_bloc_desc">Хоче, щоб бої припинилися, і щоб камери це зняли.</string>
     <string name="agreement_heg_military_aid">Військова допомога</string>
-    <string name="agreement_heg_military_aid_desc">Придушення +20% · утримання −20% — приріст довіри −15%. Їхні радники приїздять разом із ящиками.</string>
+    <string name="agreement_heg_military_aid_desc" formatted="false">Придушення +20% · утримання −20% — приріст довіри −15%. Їхні радники приїздять разом із ящиками.</string>
     <string name="agreement_heg_security_pact">Пакт про безпеку</string>
-    <string name="agreement_heg_security_pact_desc">Придушення +35% · фінансування повстанців −25% — політичний капітал −30%, довіра −20%. Захист — і статус клієнта.</string>
+    <string name="agreement_heg_security_pact_desc" formatted="false">Придушення +35% · фінансування повстанців −25% — політичний капітал −30%, довіра −20%. Захист — і статус клієнта.</string>
+    <string name="agreement_heg_military_alliance">Військовий альянс</string>
+    <string name="agreement_heg_military_alliance_desc" formatted="false">Придушення +50% · утримання −40% — капітал −50%, приріст довіри −40%. Прапор Гегемонії майорить поруч із вашим.</string>
     <string name="agreement_riv_non_aggression">Домовленість про ненапад</string>
-    <string name="agreement_riv_non_aggression_desc">Фінансування повстанців −35% — приріст влади −15%. Вони припиняють платити вашим ворогам, доки їм це вигідно.</string>
+    <string name="agreement_riv_non_aggression_desc" formatted="false">Фінансування повстанців −35% — приріст влади −15%. Вони припиняють платити вашим ворогам, доки їм це вигідно.</string>
     <string name="agreement_riv_energy_deal">Енергетичний контракт</string>
-    <string name="agreement_riv_energy_deal_desc">+45 доходу на день · витрати −10% — рекрутинг +12%, довіра −10%. Дешеве пальне і чужа рука на вентилі.</string>
+    <string name="agreement_riv_energy_deal_desc" formatted="false">+45 доходу на день · витрати −10% — рекрутинг +12%, довіра −10%. Дешеве пальне і чужа рука на вентилі.</string>
+    <string name="agreement_riv_trade_sanctions">Торговельні санкції</string>
+    <string name="agreement_riv_trade_sanctions_desc" formatted="false">Фінансування повстанців −50% — дохід −25%, витрати +15%. Руйнівні торговельні бар\'єри в обмін на те, що вони перестають підтримувати ваших ворогів.</string>
     <string name="agreement_tra_transit_rights">Право транзиту</string>
-    <string name="agreement_tra_transit_rights_desc">Дохід +18% · радіус постачання +1 — фінансування повстанців +10%. Відкриті дороги везуть усе, в обидва боки.</string>
+    <string name="agreement_tra_transit_rights_desc" formatted="false">Дохід +18% · радіус постачання +1 — фінансування повстанців +10%. Відкриті дороги везуть усе, в обидва боки.</string>
     <string name="agreement_tra_concessions">Ресурсні концесії</string>
-    <string name="agreement_tra_concessions_desc">Дохід +35% · ціна наказів −15% — рекрутинг +15%. Копальні платять добре, і шахтарські містечка бачать, кому вони належать.</string>
+    <string name="agreement_tra_concessions_desc" formatted="false">Дохід +35% · ціна наказів −15% — рекрутинг +15%. Копальні платять добре, і шахтарські містечка бачать, кому вони належать.</string>
     <string name="agreement_blo_observers">Місія спостерігачів</string>
-    <string name="agreement_blo_observers_desc">Приріст довіри +30% · рекрутинг −12% — зачистки −30%. Хтось завжди дивиться, зокрема й на ваших солдатів.</string>
+    <string name="agreement_blo_observers_desc" formatted="false">Приріст довіри +30% · рекрутинг −12% — зачистки −30%. Хтось завжди дивиться, зокрема й на ваших солдатів.</string>
     <string name="agreement_blo_accession_track">Шлях до вступу</string>
-    <string name="agreement_blo_accession_track_desc">Політичний капітал +40% · дохід +20% · довіра +25% — придушення −25%, зачистки −40%. Майбутнє, на їхніх умовах.</string>
-    <string name="log_agreement_signed">Підписано: %1$s. До ранку текст прочитають в інших столицях.</string>
+    <string name="agreement_blo_accession_track_desc" formatted="false">Політичний капітал +40% · дохід +20% · довіра +25% — придушення −25%, зачистки −40%. Майбутнє, на їхніх умовах.</string>
+    <string name="log_agreement_signed" formatted="false">Підписано: %1$s. До ранку текст прочитають в інших столицях.</string>
     <string name="regions_show_map">Карта</string>
     <string name="regions_show_cards">Картки</string>
     <string name="cd_region_map">Карта республіки. Регіони — вузли, кордони — лінії; торкніться регіону, щоб віддати накази.</string>
+    <!-- Factions -->
+    <string name="faction_prefix_free">Вільний</string>
+    <string name="faction_prefix_united">Об\'єднаний</string>
+    <string name="faction_prefix_sons_of">Сини</string>
+    <string name="faction_prefix_army_of">Армія</string>
+    <string name="faction_prefix_council_of">Рада</string>
+    <string name="faction_prefix_front_of">Фронт</string>
+    <string name="faction_prefix_brotherhood_of">Братство</string>
+    <string name="faction_prefix_guard_of">Гвардія</string>
+    <string name="faction_prefix_movement_of">Рух</string>
 </resources>

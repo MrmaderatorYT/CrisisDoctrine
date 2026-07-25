@@ -30,7 +30,8 @@ public final class Faction {
     public static final int INTEL_PENETRATED = 3;
 
     private final String id;
-    private final String displayName;
+    private final String namePrefixId;
+    private final String rootName;
     private final String leaderName;
     private final Ideology ideology;
 
@@ -57,10 +58,11 @@ public final class Faction {
     /** Set when the faction is destroyed or integrated; a defunct faction stops acting. */
     private boolean defunct;
 
-    public Faction(String id, String displayName, String leaderName, Ideology ideology,
+    public Faction(String id, String namePrefixId, String rootName, String leaderName, Ideology ideology,
                    String homeRegionId) {
         this.id = Objects.requireNonNull(id, "id");
-        this.displayName = Objects.requireNonNull(displayName, "displayName");
+        this.namePrefixId = Objects.requireNonNull(namePrefixId, "namePrefixId");
+        this.rootName = Objects.requireNonNull(rootName, "rootName");
         this.leaderName = Objects.requireNonNull(leaderName, "leaderName");
         this.ideology = Objects.requireNonNull(ideology, "ideology");
         this.homeRegionId = Objects.requireNonNull(homeRegionId, "homeRegionId");
@@ -70,7 +72,7 @@ public final class Faction {
     }
 
     public Faction copy() {
-        Faction copy = new Faction(id, displayName, leaderName, ideology, homeRegionId);
+        Faction copy = new Faction(id, namePrefixId, rootName, leaderName, ideology, homeRegionId);
         copy.treasury = treasury;
         copy.organization = organization;
         copy.legitimacy = legitimacy;
@@ -85,9 +87,16 @@ public final class Faction {
         return id;
     }
 
-    /** Generated proper noun; transliterated for Cyrillic locales like a region name. */
-    public String getDisplayName() {
-        return displayName;
+    public String getNamePrefixId() {
+        return namePrefixId;
+    }
+
+    public String getRootName() {
+        return rootName;
+    }
+
+    public String getNameKey() {
+        return namePrefixId + ":" + rootName;
     }
 
     public String getLeaderName() {

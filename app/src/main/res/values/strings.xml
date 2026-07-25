@@ -10,15 +10,15 @@
     <string name="region_dust_basin">Dust Basin</string>
 
     <!-- Status strip -->
-    <string name="metric_day">Day %1$d</string>
-    <string name="cd_day">Day %1$d of the campaign</string>
-    <string name="cd_treasury">National treasury: %1$d funds</string>
-    <string name="cd_stability_national">National stability %1$d percent</string>
-    <string name="cd_authority">Advisor authority %1$d of 100</string>
-    <string name="cd_trust">People\'s trust %1$d of 100</string>
-    <string name="cd_resolve">Advisor resolve %1$d of 100</string>
-    <string name="metric_level">Lvl %1$d</string>
-    <string name="cd_level">Advisor level %1$d. %2$d experience to the next level.</string>
+    <string name="metric_day" formatted="false">Day %1$d</string>
+    <string name="cd_day" formatted="false">Day %1$d of the campaign</string>
+    <string name="cd_treasury" formatted="false">National treasury: %1$d funds</string>
+    <string name="cd_stability_national" formatted="false">National stability %1$d percent</string>
+    <string name="cd_authority" formatted="false">Advisor authority %1$d of 100</string>
+    <string name="cd_trust" formatted="false">People\'s trust %1$d of 100</string>
+    <string name="cd_resolve" formatted="false">Advisor resolve %1$d of 100</string>
+    <string name="metric_level" formatted="false">Lvl %1$d</string>
+    <string name="cd_level" formatted="false">Advisor level %1$d. %2$d experience to the next level.</string>
     <string name="sound_on">♪ on</string>
     <string name="sound_off">♪ off</string>
     <string name="cd_sound_toggle">Toggle sound effects</string>
@@ -28,11 +28,11 @@
     <string name="hud_authority">Authority</string>
     <string name="hud_trust">Trust</string>
     <string name="hud_resolve">Resolve</string>
-    <string name="cd_orders_badge">%1$d orders left today</string>
-    <string name="cd_level_badge">Advisor level %1$d</string>
+    <string name="cd_orders_badge" formatted="false">%1$d orders left today</string>
+    <string name="cd_level_badge" formatted="false">Advisor level %1$d</string>
 
     <!-- Region dashboard -->
-    <string name="cd_region_row">Region %1$s. Stability %2$d percent, insurgent presence %3$d percent. Double tap to open orders.</string>
+    <string name="cd_region_row" formatted="false">Region %1$s. Stability %2$d percent, insurgent presence %3$d percent. Double tap to open orders.</string>
 
     <!-- Journal -->
     <string name="cd_journal">Campaign journal. Scroll to read past events.</string>
@@ -44,7 +44,7 @@
     <string name="choice_region_report">Situation report</string>
     <string name="choice_back">Back</string>
     <string name="choice_new_game">New campaign</string>
-    <string name="choice_order_title">Order for: %1$s</string>
+    <string name="choice_order_title" formatted="false">Order for: %1$s</string>
     <string name="faulted_title">The simulation has halted</string>
     <string name="faulted_body">An error interrupted the ministry\'s work. This campaign cannot continue.</string>
 
@@ -76,39 +76,39 @@
     <string name="quote_cmd_deploy">Checkpoints up by nightfall. My people know this terrain.</string>
     <string name="quote_press_won">Tonight we write about stability. Enjoy it — headlines are short.</string>
     <string name="quote_press_lost">I can spin many things. A lost election is not one of them.</string>
-    <string name="log_quote">%1$s: “%2$s”</string>
+    <string name="log_quote" formatted="false">%1$s: “%2$s”</string>
 
     <!-- Delayed consequences -->
-    <string name="log_truce_broken">The truce in %1$s collapses overnight — the commanders rearmed under its cover.</string>
-    <string name="log_truce_held">The truce in %1$s holds. Former fighters queue at the amnesty offices.</string>
-    <string name="log_kidnap_wave">Word spread that the government pays. A new wave of kidnappings hits %1$s.</string>
-    <string name="log_aid_strings">The foreign partners call in their favours: contracts in %1$s go to their middlemen.</string>
-    <string name="log_refugee_backlash">Images of the turned-away column haunt %1$s. Recruiters quote them by heart.</string>
-    <string name="log_refugee_gratitude">The families sheltered in %1$s remember it. So do their villages.</string>
+    <string name="log_truce_broken" formatted="false">The truce in %1$s collapses overnight — the commanders rearmed under its cover.</string>
+    <string name="log_truce_held" formatted="false">The truce in %1$s holds. Former fighters queue at the amnesty offices.</string>
+    <string name="log_kidnap_wave" formatted="false">Word spread that the government pays. A new wave of kidnappings hits %1$s.</string>
+    <string name="log_aid_strings" formatted="false">The foreign partners call in their favours: contracts in %1$s go to their middlemen.</string>
+    <string name="log_refugee_backlash" formatted="false">Images of the turned-away column haunt %1$s. Recruiters quote them by heart.</string>
+    <string name="log_refugee_gratitude" formatted="false">The families sheltered in %1$s remember it. So do their villages.</string>
 
     <!-- Persistence -->
-    <string name="log_resumed">— Campaign resumed (day %1$s) —</string>
+    <string name="log_resumed" formatted="false">— Campaign resumed (day %1$s) —</string>
 
     <!-- Advisor progression -->
     <string name="perk_kicker">Experience earned</string>
-    <string name="perk_title">Level %1$d — choose a specialization</string>
-    <string name="ending_kicker">Campaign ended on day %1$s</string>
+    <string name="perk_title" formatted="false">Level %1$d — choose a specialization</string>
+    <string name="ending_kicker" formatted="false">Campaign ended on day %1$s</string>
     <string name="ending_victory_title">The republic holds</string>
     <string name="ending_defeat_title">The republic falls</string>
     <string name="perk_logistician">Logistician</string>
-    <string name="perk_logistician_desc">+15% treasury income</string>
+    <string name="perk_logistician_desc" formatted="false">+15% treasury income</string>
     <string name="perk_commander">Field Commander</string>
-    <string name="perk_commander_desc">garrisons suppress 25% harder</string>
+    <string name="perk_commander_desc" formatted="false">garrisons suppress 25% harder</string>
     <string name="perk_reformer">Reformer</string>
-    <string name="perk_reformer_desc">anti-corruption and infrastructure 50% stronger</string>
+    <string name="perk_reformer_desc" formatted="false">anti-corruption and infrastructure 50% stronger</string>
     <string name="perk_orator">Orator</string>
-    <string name="perk_orator_desc">trust gains and hearts-and-minds 50% stronger</string>
-    <string name="log_level_up">You reach level %1$s. Experience opens a new specialization — choose one.</string>
-    <string name="log_perk_gained">New specialization: %1$s.</string>
-    <string name="log_veteran_merit">Level %1$s. The pool of specializations is spent; the ministry logs %2$s commendations of long service — every one of them makes the apparatus a little more efficient.</string>
+    <string name="perk_orator_desc" formatted="false">trust gains and hearts-and-minds 50% stronger</string>
+    <string name="log_level_up" formatted="false">You reach level %1$s. Experience opens a new specialization — choose one.</string>
+    <string name="log_perk_gained" formatted="false">New specialization: %1$s.</string>
+    <string name="log_veteran_merit" formatted="false">Level %1$s. The pool of specializations is spent; the ministry logs %2$s commendations of long service — every one of them makes the apparatus a little more efficient.</string>
 
     <!-- Campaign timeline -->
-    <string name="log_script_offensive">Coordinated insurgent offensive! Fighting erupts across %1$s and %2$s.</string>
+    <string name="log_script_offensive" formatted="false">Coordinated insurgent offensive! Fighting erupts across %1$s and %2$s.</string>
     <string name="log_script_elections_won">Parliamentary elections: the government coalition holds. The cabinet credits your steady hand.</string>
     <string name="log_script_elections_lost">Parliamentary elections: the opposition surges on a wave of discontent. Your mandate weakens.</string>
     <string name="log_script_attrition">Intelligence confirms a steady stream of foreign money behind the insurgency. This is a war of attrition now — end it, or it ends you.</string>
@@ -120,7 +120,7 @@
     <string name="op_fund_infrastructure">Fund infrastructure</string>
     <string name="op_anti_corruption">Anti-corruption campaign</string>
     <string name="op_hearts_minds">Hearts and minds</string>
-    <string name="cd_cost">Cost: %1$d funds</string>
+    <string name="cd_cost" formatted="false">Cost: %1$d funds</string>
 
     <!-- What each order actually does. Shown under the order name, so the player can weigh a
          choice without having memorised the balance tables. -->
@@ -135,8 +135,8 @@
          no explanation teaches nothing, while a stated requirement is a goal. -->
     <string name="reason_no_action_points">No orders left today</string>
     <string name="reason_too_expensive">Treasury too low</string>
-    <string name="reason_needs_authority">Requires authority %1$d</string>
-    <string name="reason_needs_trust">Requires trust %1$d</string>
+    <string name="reason_needs_authority" formatted="false">Requires authority %1$d</string>
+    <string name="reason_needs_trust" formatted="false">Requires trust %1$d</string>
     <string name="reason_no_army_in_reserve">No army in reserve</string>
     <string name="reason_region_garrisoned">Already garrisoned</string>
     <string name="reason_no_garrison">No garrison here</string>
@@ -147,36 +147,36 @@
     <string name="log_intro_briefing">The briefing is short: the treasury is thin, the Azar Highlands are slipping to the insurgents, and the Dust Basin is restless. The cabinet will judge you by results.</string>
 
     <!-- Journal templates: daily report -->
-    <string name="log_day_header">— Day %1$s —</string>
-    <string name="log_economy">Treasury report: +%1$s income, −%2$s expenses. Balance: %3$s.</string>
+    <string name="log_day_header" formatted="false">— Day %1$s —</string>
+    <string name="log_economy" formatted="false">Treasury report: +%1$s income, −%2$s expenses. Balance: %3$s.</string>
     <string name="log_treasury_empty">The treasury is empty. Ministries are switching to promises.</string>
-    <string name="log_insurgency_rise">Insurgents now move openly through %1$s — presence at %2$s%%.</string>
-    <string name="log_insurgency_fall">Security forces regain control of %1$s: insurgent presence down to %2$s%%.</string>
-    <string name="log_region_collapse">%1$s is sliding into chaos — stability at %2$s%%.</string>
-    <string name="log_region_stabilized">Order returns to %1$s: stability at %2$s%%.</string>
-    <string name="log_spread">The insurgency spills over from %1$s into %2$s.</string>
+    <string name="log_insurgency_rise" formatted="false">Insurgents now move openly through %1$s — presence at %2$s%%.</string>
+    <string name="log_insurgency_fall" formatted="false">Security forces regain control of %1$s: insurgent presence down to %2$s%%.</string>
+    <string name="log_region_collapse" formatted="false">%1$s is sliding into chaos — stability at %2$s%%.</string>
+    <string name="log_region_stabilized" formatted="false">Order returns to %1$s: stability at %2$s%%.</string>
+    <string name="log_spread" formatted="false">The insurgency spills over from %1$s into %2$s.</string>
 
     <!-- Journal templates: random events -->
-    <string name="log_event_scandal">A corruption scandal erupts in %1$s; the press blames your administration.</string>
-    <string name="log_event_aid">A humanitarian convoy reaches %1$s. The crowds cheer the government for once.</string>
-    <string name="log_event_ambush">A patrol is ambushed in %1$s. The garrison takes losses.</string>
-    <string name="log_event_funding">Foreign money is flowing to the insurgents in %1$s.</string>
-    <string name="log_event_defection">After secret talks, a field commander in %1$s defects to the government with his men.</string>
+    <string name="log_event_scandal" formatted="false">A corruption scandal erupts in %1$s; the press blames your administration.</string>
+    <string name="log_event_aid" formatted="false">A humanitarian convoy reaches %1$s. The crowds cheer the government for once.</string>
+    <string name="log_event_ambush" formatted="false">A patrol is ambushed in %1$s. The garrison takes losses.</string>
+    <string name="log_event_funding" formatted="false">Foreign money is flowing to the insurgents in %1$s.</string>
+    <string name="log_event_defection" formatted="false">After secret talks, a field commander in %1$s defects to the government with his men.</string>
 
     <!-- Journal templates: order results -->
-    <string name="log_order_deploy">You deploy an army to %1$s. Checkpoints appear by nightfall.</string>
-    <string name="log_order_withdraw">The garrison withdraws from %1$s. The locals watch the convoy leave in silence.</string>
-    <string name="log_order_sweep">A counter-insurgency sweep tears through %1$s: %2$s fighters neutralized — but doors are broken, and trust bleeds.</string>
-    <string name="log_order_infra">Construction crews arrive in %1$s: roads, wells, power lines.</string>
-    <string name="log_order_anticorr">Auditors and prosecutors descend on %1$s. Several officials are led out in handcuffs.</string>
-    <string name="log_order_hearts">Amnesty offers, jobs and aid programmes open in %1$s.</string>
+    <string name="log_order_deploy" formatted="false">You deploy an army to %1$s. Checkpoints appear by nightfall.</string>
+    <string name="log_order_withdraw" formatted="false">The garrison withdraws from %1$s. The locals watch the convoy leave in silence.</string>
+    <string name="log_order_sweep" formatted="false">A counter-insurgency sweep tears through %1$s: %2$s fighters neutralized — but doors are broken, and trust bleeds.</string>
+    <string name="log_order_infra" formatted="false">Construction crews arrive in %1$s: roads, wells, power lines.</string>
+    <string name="log_order_anticorr" formatted="false">Auditors and prosecutors descend on %1$s. Several officials are led out in handcuffs.</string>
+    <string name="log_order_hearts" formatted="false">Amnesty offers, jobs and aid programmes open in %1$s.</string>
 
     <!-- Journal templates: situation report -->
-    <string name="log_report_region">%1$s — stability %2$s%%, insurgents %3$s%%, infrastructure %4$s%%, support %5$s%%.</string>
-    <string name="log_report_garrison">Garrison in %1$s: %2$s units.</string>
+    <string name="log_report_region" formatted="false">%1$s — stability %2$s%%, insurgents %3$s%%, infrastructure %4$s%%, support %5$s%%.</string>
+    <string name="log_report_garrison" formatted="false">Garrison in %1$s: %2$s units.</string>
 
     <!-- Dilemmas -->
-    <string name="dilemma_title">Decision required — %1$s</string>
+    <string name="dilemma_title" formatted="false">Decision required — %1$s</string>
     <string name="dilemma_kicker">Decision required</string>
     <string name="dilemma_confirm">Commit to this</string>
     <string name="dilemma_confirm_hint">Choose an option, then commit.</string>
@@ -192,28 +192,59 @@
     <string name="dilemma_aid_decline_effect">Authority +2 · trust +2 · no money.</string>
     <string name="dilemma_refugee_shelter_effect">Support and trust rise, and the sheltered families remember it later.</string>
     <string name="dilemma_refugee_close_effect">Authority +1 · support falls · insurgency rises. The images may travel.</string>
-    <string name="log_dilemma_truce_prompt">Elders from %1$s arrive under a white flag: the field commanders offer a truce in exchange for amnesty.</string>
+    <string name="log_dilemma_truce_prompt" formatted="false">Elders from %1$s arrive under a white flag: the field commanders offer a truce in exchange for amnesty.</string>
     <string name="dilemma_truce_opt_accept">Accept the truce</string>
     <string name="dilemma_truce_opt_refuse">Refuse — no deals</string>
-    <string name="log_dilemma_truce_accepted">The amnesty is signed. Hundreds of fighters in %1$s hand in their rifles; the hardliners call you soft.</string>
-    <string name="log_dilemma_truce_refused">No deals with insurgents. The cabinet approves; the hills of %1$s stay hostile.</string>
-    <string name="log_dilemma_hostage_prompt">Insurgents seize a bus of officials in %1$s and demand ransom.</string>
+    <string name="log_dilemma_truce_accepted" formatted="false">The amnesty is signed. Hundreds of fighters in %1$s hand in their rifles; the hardliners call you soft.</string>
+    <string name="log_dilemma_truce_refused" formatted="false">No deals with insurgents. The cabinet approves; the hills of %1$s stay hostile.</string>
+    <string name="log_dilemma_hostage_prompt" formatted="false">Insurgents seize a bus of officials in %1$s and demand ransom.</string>
     <string name="dilemma_hostage_opt_storm">Storm the site</string>
     <string name="dilemma_hostage_opt_pay">Pay the ransom</string>
-    <string name="log_dilemma_hostage_stormed">Special forces go in at dawn in %1$s. The hostages are free; not all of them walk out.</string>
-    <string name="log_dilemma_hostage_paid">The ransom is paid quietly. The officials come home; the insurgents in %1$s count the money.</string>
-    <string name="log_dilemma_aid_prompt">A foreign delegation offers a support package for %1$s — with few questions about oversight.</string>
+    <string name="log_dilemma_hostage_stormed" formatted="false">Special forces go in at dawn in %1$s. The hostages are free; not all of them walk out.</string>
+    <string name="log_dilemma_hostage_paid" formatted="false">The ransom is paid quietly. The officials come home; the insurgents in %1$s count the money.</string>
+    <string name="log_dilemma_aid_prompt" formatted="false">A foreign delegation offers a support package for %1$s — with few questions about oversight.</string>
     <string name="dilemma_aid_opt_accept">Accept the package (+250)</string>
     <string name="dilemma_aid_opt_decline">Politely decline</string>
-    <string name="log_dilemma_aid_accepted">Crates and credit lines arrive in %1$s. So do middlemen with familiar surnames.</string>
+    <string name="log_dilemma_aid_accepted" formatted="false">Crates and credit lines arrive in %1$s. So do middlemen with familiar surnames.</string>
     <string name="log_dilemma_aid_declined">You decline. The press praises your spine; the treasury sighs.</string>
-    <string name="log_dilemma_refugee_prompt">A refugee column from the fighting reaches %1$s. The camps are overflowing.</string>
+    <string name="log_dilemma_refugee_prompt" formatted="false">A refugee column from the fighting reaches %1$s. The camps are overflowing.</string>
     <string name="dilemma_refugee_opt_shelter">Open state shelters</string>
     <string name="dilemma_refugee_opt_close">Close the roads</string>
-    <string name="log_dilemma_refugee_sheltered">Schools and depots in %1$s become shelters. It is expensive — and right.</string>
-    <string name="log_dilemma_refugee_closed">Checkpoints turn the column away from %1$s. The images travel far.</string>
+    <string name="log_dilemma_refugee_sheltered" formatted="false">Schools and depots in %1$s become shelters. It is expensive — and right.</string>
+    <string name="log_dilemma_refugee_closed" formatted="false">Checkpoints turn the column away from %1$s. The images travel far.</string>
+
+    
+    <string name="dilemma_elections_prompt">Local terms are expiring in %1$s. Holding elections would boost legitimacy, but the security situation makes polling stations vulnerable.</string>
+    <string name="dilemma_elections_opt_hold">Hold the elections</string>
+    <string name="dilemma_elections_hold_effect">Support +15 · trust +8 · stability −5. The vote goes ahead, though some stations are attacked.</string>
+    <string name="dilemma_elections_opt_delay">Delay for security</string>
+    <string name="dilemma_elections_delay_effect">Support −8 · trust −5 · stability +5. Order is maintained, but the state looks weak.</string>
+
+    <string name="dilemma_defector_prompt">A mid-ranking insurgent commander in %1$s offers to defect with a cache of weapons, but demands a hefty resettlement payment.</string>
+    <string name="dilemma_defector_opt_accept">Accept and pay</string>
+    <string name="dilemma_defector_accept_effect">Presence −15 · fighters −30 · authority −3. A blow to their numbers, but paying off killers looks bad.</string>
+    <string name="dilemma_defector_opt_refuse">Refuse any deals</string>
+    <string name="dilemma_defector_refuse_effect">Authority +5 · resolve +3. You don\'t negotiate. The commander returns to the hills.</string>
+
+    <string name="dilemma_sabotage_prompt">Insurgents have blown up a key bridge in %1$s, severely disrupting the local economy and supply lines.</string>
+    <string name="dilemma_sabotage_opt_rebuild">Rebuild immediately</string>
+    <string name="dilemma_sabotage_rebuild_effect">Infrastructure +15 · support +5. Expensive, but it shows the state cannot be broken.</string>
+    <string name="dilemma_sabotage_opt_abandon">Abandon the route</string>
+    <string name="dilemma_sabotage_abandon_effect">Infrastructure −20 · stability −10 · support −5. The region feels isolated and abandoned.</string>
 
     <!-- Journal templates: endings -->
+    
+    <string name="dilemma_smuggling_prompt">Intelligence reports a major smuggling ring operating out of the border zones, moving untaxed goods and ignoring customs.</string>
+    <string name="dilemma_smuggling_opt_crackdown">Crack down on the ring</string>
+    <string name="dilemma_smuggling_crackdown_effect">Corruption falls · trust −4 · authority +5. A show of strength against the grey market.</string>
+    <string name="dilemma_smuggling_opt_ignore">Look the other way</string>
+    <string name="dilemma_smuggling_ignore_effect">Treasury +150 · corruption +6 · trust +3. The ring pays its \'dues\' directly to the state.</string>
+
+    <string name="dilemma_press_prompt">Independent media outlets are publishing daily reports on the government\'s failures in the provinces.</string>
+    <string name="dilemma_press_opt_censor">Censor the press</string>
+    <string name="dilemma_press_censor_effect">Stability +5 · trust −8 · support −4. The news is quiet, but people know why.</string>
+    <string name="dilemma_press_opt_allow">Allow free reporting</string>
+    <string name="dilemma_press_allow_effect">Stability −8 · trust +6 · support +3. The truth hurts the state\'s image, but builds trust.</string>
     <string name="log_victory">The last insurgent cell surrenders. Veridia stands — battered, but whole. The cabinet gives you a quiet nod: the republic survived because of you.</string>
     <string name="log_defeat_stability">Ministries stop answering. Regions ignore the capital. The republic dissolves not with a bang, but with unanswered phones. Your convoy leaves at dawn.</string>
     <string name="log_defeat_authority">The cabinet votes at midnight. By morning you are “the former advisor”. Your pass no longer opens the government quarter.</string>
@@ -225,56 +256,67 @@
     <string name="doctrine_branch_foreign">Foreign</string>
     <string name="doctrine_branch_intelligence">Intelligence</string>
     <string name="doctrine_sec_garrison">Standing Garrisons</string>
-    <string name="doctrine_sec_garrison_desc">Permanent posts instead of patrols. Suppression +15%.</string>
+    <string name="doctrine_sec_garrison_desc" formatted="false">Permanent posts instead of patrols. Suppression +15%.</string>
     <string name="doctrine_sec_martial_law">Martial Law</string>
-    <string name="doctrine_sec_martial_law_desc">Curfews and summary powers. Suppression +25%, sweeps +30% — trust gains −20%.</string>
+    <string name="doctrine_sec_martial_law_desc" formatted="false">Curfews and summary powers. Suppression +25%, sweeps +30% — trust gains −20%.</string>
     <string name="doctrine_sec_civil_compact">Civil Compact</string>
-    <string name="doctrine_sec_civil_compact_desc">Soldiers answer to local councils. Suppression +10%, recruitment −20%, trust gains +15%.</string>
+    <string name="doctrine_sec_civil_compact_desc" formatted="false">Soldiers answer to local councils. Suppression +10%, recruitment −20%, trust gains +15%.</string>
     <string name="doctrine_sec_professional_corps">Professional Corps</string>
-    <string name="doctrine_sec_professional_corps_desc">Career soldiers, not conscripts. Suppression +20%, upkeep −25%.</string>
+    <string name="doctrine_sec_professional_corps_desc" formatted="false">Career soldiers, not conscripts. Suppression +20%, upkeep −25%.</string>
     <string name="doctrine_dev_logistics">Logistics Command</string>
-    <string name="doctrine_dev_logistics_desc">Roads, depots, ledgers. Income +15%.</string>
+    <string name="doctrine_dev_logistics_desc" formatted="false">Roads, depots, ledgers. Income +15%.</string>
     <string name="doctrine_dev_extraction">Extraction Priority</string>
-    <string name="doctrine_dev_extraction_desc">Squeeze the provinces now. Income +25% — insurgent recruitment +10%.</string>
+    <string name="doctrine_dev_extraction_desc" formatted="false">Squeeze the provinces now. Income +25% — insurgent recruitment +10%.</string>
     <string name="doctrine_dev_public_works">Public Works</string>
-    <string name="doctrine_dev_public_works_desc">Build what people can see. Development orders +50%, recruitment −10%.</string>
+    <string name="doctrine_dev_public_works_desc" formatted="false">Build what people can see. Development orders +50%, recruitment −10%.</string>
     <string name="doctrine_dev_audit_office">Audit Office</string>
-    <string name="doctrine_dev_audit_office_desc">Every requisition countersigned. Order costs −20%, expenses −10%.</string>
+    <string name="doctrine_dev_audit_office_desc" formatted="false">Every requisition countersigned. Order costs −20%, expenses −10%.</string>
     <string name="doctrine_pol_cabinet">War Cabinet</string>
     <string name="doctrine_pol_cabinet_desc">A small room, quick decisions. +1 political capital per day.</string>
     <string name="doctrine_pol_emergency_powers">Emergency Powers</string>
-    <string name="doctrine_pol_emergency_powers_desc">Rule by decree. +1 order per day — trust gains −25%.</string>
+    <string name="doctrine_pol_emergency_powers_desc" formatted="false">Rule by decree. +1 order per day — trust gains −25%.</string>
     <string name="doctrine_pol_broad_coalition">Broad Coalition</string>
-    <string name="doctrine_pol_broad_coalition_desc">Govern with your rivals. Trust gains +35%, authority gains +20%, capital +20%.</string>
+    <string name="doctrine_pol_broad_coalition_desc" formatted="false">Govern with your rivals. Trust gains +35%, authority gains +20%, capital +20%.</string>
     <string name="doctrine_pol_civil_service">Permanent Civil Service</string>
-    <string name="doctrine_pol_civil_service_desc">Institutions outlast advisors. Experience +25%, +1 political capital per day.</string>
+    <string name="doctrine_pol_civil_service_desc" formatted="false">Institutions outlast advisors. Experience +25%, +1 political capital per day.</string>
     <string name="doctrine_for_attache">Military Attachés</string>
     <string name="doctrine_for_attache_desc">Quiet friends abroad. +12 income per day.</string>
     <string name="doctrine_for_patronage">Foreign Patronage</string>
-    <string name="doctrine_for_patronage_desc">Take the money. +30 income per day — insurgent funding +15%.</string>
+    <string name="doctrine_for_patronage_desc" formatted="false">Take the money. +30 income per day — insurgent funding +15%.</string>
     <string name="doctrine_for_non_alignment">Non-Alignment</string>
-    <string name="doctrine_for_non_alignment_desc">Owe nobody. Insurgent funding −30%, authority gains +15%.</string>
+    <string name="doctrine_for_non_alignment_desc" formatted="false">Owe nobody. Insurgent funding −30%, authority gains +15%.</string>
     <string name="doctrine_for_border_control">Border Control</string>
-    <string name="doctrine_for_border_control_desc">Close the crossings. Insurgent recruitment −15%, funding −15%.</string>
+    <string name="doctrine_for_border_control_desc" formatted="false">Close the crossings. Insurgent recruitment −15%, funding −15%.</string>
+    <string name="doctrine_for_joint_exercises">Joint Exercises</string>
+    <string name="doctrine_for_joint_exercises_desc" formatted="false">Train with foreign militaries. Suppression +25%, order costs −10%.</string>
+    <string name="doctrine_int_black_ops">Black Operations</string>
+    <string name="doctrine_int_black_ops_desc" formatted="false">Unacknowledged actions across the border. Insurgent funding −25%, recruitment −10%.</string>
+    <string name="doctrine_sec_paramilitary">Paramilitary Forces</string>
+    <string name="doctrine_sec_paramilitary_desc" formatted="false">Militarised police for internal security. Sweeps +40%, recruitment −15%.</string>
+    <string name="doctrine_dev_industrial_subsidies">Industrial Subsidies</string>
+    <string name="doctrine_dev_industrial_subsidies_desc" formatted="false">State backing for heavy industry. Income +35%, development +25%.</string>
+    <string name="doctrine_pol_state_ideology">State Ideology</string>
+    <string name="doctrine_pol_state_ideology_desc" formatted="false">A unifying national doctrine taught in schools. Authority gains +30%, trust gains +20%, +1 action point.</string>
+
     <string name="doctrine_kicker">Doctrine</string>
     <string name="doctrine_title">State doctrine</string>
     <string name="choice_doctrines">State doctrine</string>
     <string name="hud_capital">Capital</string>
-    <string name="cd_capital">Political capital: %1$d</string>
-    <string name="doctrine_tier">Tier %1$d</string>
+    <string name="cd_capital" formatted="false">Political capital: %1$d</string>
+    <string name="doctrine_tier" formatted="false">Tier %1$d</string>
     <string name="reason_doctrine_owned">Adopted</string>
     <string name="reason_doctrine_locked">Given up — you chose otherwise</string>
     <string name="reason_doctrine_prerequisite">Requires an earlier doctrine in this branch</string>
-    <string name="reason_doctrine_capital">Needs %1$d political capital</string>
-    <string name="log_doctrine_adopted">State doctrine adopted: %1$s. The ministries are notified before dawn.</string>
+    <string name="reason_doctrine_capital" formatted="false">Needs %1$d political capital</string>
+    <string name="log_doctrine_adopted" formatted="false">State doctrine adopted: %1$s. The ministries are notified before dawn.</string>
     <string name="log_emergency_declared">A state of emergency is declared. The cabinet hands you powers nobody wanted to sign for: orders cost less, and every promise you make is worth less.</string>
     <string name="log_emergency_lifted">The emergency is lifted. Ministries reopen on ordinary hours; the powers go back in the drawer, and everyone remembers where the drawer is.</string>
-    <string name="log_regions_overrun">%1$s regions are effectively out of government hands. The maps in the briefing room have stopped being updated in those areas.</string>
-    <string name="log_republic_secured">No organised insurgency remains. The republic is secured — for now. Legacy: %1$s.</string>
+    <string name="log_regions_overrun" formatted="false">%1$s regions are effectively out of government hands. The maps in the briefing room have stopped being updated in those areas.</string>
+    <string name="log_republic_secured" formatted="false">No organised insurgency remains. The republic is secured — for now. Legacy: %1$s.</string>
     <string name="setup_world_title">Which republic?</string>
     <string name="world_veridia">Veridia</string>
     <string name="world_veridia_desc">The authored scenario: six regions, tuned opening, the Azar Highlands already slipping.</string>
-    <string name="world_generated">Generated republic — %1$d regions</string>
+    <string name="world_generated" formatted="false">Generated republic — %1$d regions</string>
     <string name="world_generated_desc">A new country every campaign: terrain, borders and names drawn from a seed.</string>
     <string name="terrain_plains">Plains</string>
     <string name="terrain_hills">Hills</string>
@@ -286,52 +328,52 @@
     <string name="terrain_coast">Coast</string>
     <string name="choice_leave_campaign">Leave to main menu</string>
     <string name="choice_leave_campaign_desc">The campaign is saved; you can continue it later.</string>
-    <string name="cd_cost_capital">Cost: %1$d political capital</string>
+    <string name="cd_cost_capital" formatted="false">Cost: %1$d political capital</string>
     <string name="dilemma_unknown_dismiss">Set the file aside</string>
-    <string name="dilemma_strike_prompt">The transport unions in %1$s stop work. Without the depots, nothing moves in or out of the capital by week\'s end.</string>
+    <string name="dilemma_strike_prompt" formatted="false">The transport unions in %1$s stop work. Without the depots, nothing moves in or out of the capital by week\'s end.</string>
     <string name="dilemma_strike_opt_concede">Meet their terms</string>
     <string name="dilemma_strike_concede_effect">Support +10 · trust +5 · authority −4. The treasury pays for the settlement.</string>
     <string name="dilemma_strike_opt_break">Break the strike</string>
     <string name="dilemma_strike_break_effect">Authority +4 · support −12 · trust −6 · insurgency rises. Order restored, and remembered.</string>
     <string name="dilemma_strike_opt_negotiate">Negotiate quietly</string>
     <string name="dilemma_strike_negotiate_effect">Support +4 · trust +2 · corruption +3. Cheaper than conceding, and less clean.</string>
-    <string name="dilemma_informant_prompt">A man walks into the garrison office in %1$s with a list of names, and a price.</string>
+    <string name="dilemma_informant_prompt" formatted="false">A man walks into the garrison office in %1$s with a list of names, and a price.</string>
     <string name="dilemma_informant_opt_pay">Pay for the list</string>
     <string name="dilemma_informant_pay_effect">Fighters −25 · insurgency −6 · corruption +4. The names are good; the precedent is not.</string>
     <string name="dilemma_informant_opt_refuse">Refuse and log it</string>
     <string name="dilemma_informant_refuse_effect">Authority +2. The list walks back out the door.</string>
-    <string name="dilemma_officer_prompt">An officer of the garrison in %1$s is filmed beating a detainee. The footage is already circulating.</string>
+    <string name="dilemma_officer_prompt" formatted="false">An officer of the garrison in %1$s is filmed beating a detainee. The footage is already circulating.</string>
     <string name="dilemma_officer_opt_shield">Shield the officer</string>
     <string name="dilemma_officer_shield_effect">Authority +3 · trust −7 · support −6. The army closes ranks and everyone notices.</string>
     <string name="dilemma_officer_opt_prosecute">Prosecute him</string>
     <string name="dilemma_officer_prosecute_effect">Trust +6 · support +5 · authority −4. The barracks will not forget it.</string>
-    <string name="dilemma_harvest_prompt">The harvest in %1$s is in, and the treasury is watching it.</string>
+    <string name="dilemma_harvest_prompt" formatted="false">The harvest in %1$s is in, and the treasury is watching it.</string>
     <string name="dilemma_harvest_opt_requisition">Requisition the surplus</string>
     <string name="dilemma_harvest_requisition_effect">Treasury +220 · support −10 · insurgency +5. Grain now, recruits later.</string>
     <string name="dilemma_harvest_opt_leave">Leave it with them</string>
     <string name="dilemma_harvest_leave_effect">Support +6 · stability +3. No money, and a quiet province.</string>
-    <string name="log_treasury_default">The state defaults. Debt stands at %1$s and nobody will lend against it; every contract now carries a premium, and the cabinet has questions.</string>
+    <string name="log_treasury_default" formatted="false">The state defaults. Debt stands at %1$s and nobody will lend against it; every contract now carries a premium, and the cabinet has questions.</string>
     <string name="log_treasury_recovered">The debt is back within what creditors will tolerate. Terms normalise.</string>
-    <string name="hud_debt">−%1$d</string>
-    <string name="cd_debt">National debt: %1$d</string>
-    <string name="card_supply">Supply %1$d%%</string>
+    <string name="hud_debt" formatted="false">−%1$d</string>
+    <string name="cd_debt" formatted="false">National debt: %1$d</string>
+    <string name="card_supply" formatted="false">Supply %1$d%%</string>
     <string name="op_build_depot">Build a supply depot</string>
     <string name="op_build_depot_desc">Supply originates here from now on. Expensive, permanent, and the only answer to a distant garrison.</string>
     <string name="reason_already_depot">Already a depot</string>
-    <string name="log_order_depot">A supply depot is established in %1$s. Convoys will start from here rather than the capital.</string>
+    <string name="log_order_depot" formatted="false">A supply depot is established in %1$s. Convoys will start from here rather than the capital.</string>
     <string name="posture_title">Budget stance</string>
     <string name="choice_postures">Budget stance</string>
     <string name="posture_austerity">Austerity</string>
-    <string name="posture_austerity_desc">Expenses −30% · suppression −15% · development −25%. Rebuild the treasury and hold your breath.</string>
+    <string name="posture_austerity_desc" formatted="false">Expenses −30% · suppression −15% · development −25%. Rebuild the treasury and hold your breath.</string>
     <string name="posture_balanced">Balanced</string>
     <string name="posture_balanced_desc">No bonuses, no penalties.</string>
     <string name="posture_development">Development</string>
-    <string name="posture_development_desc">Development +35% · income −10% · expenses +15%. Pay now, collect later.</string>
+    <string name="posture_development_desc" formatted="false">Development +35% · income −10% · expenses +15%. Pay now, collect later.</string>
     <string name="posture_war">War footing</string>
-    <string name="posture_war_desc">Suppression +30% · supply range +1 · income −25% · expenses +35% · capital −30%. Wins the war or bankrupts the state.</string>
+    <string name="posture_war_desc" formatted="false">Suppression +30% · supply range +1 · income −25% · expenses +35% · capital −30%. Wins the war or bankrupts the state.</string>
     <string name="reason_posture_current">Current stance</string>
     <string name="reason_posture_cooldown">The cabinet will not revisit this yet</string>
-    <string name="log_posture_changed">The budget is reset to a new footing: %1$s. The ministries are told to plan accordingly.</string>
+    <string name="log_posture_changed" formatted="false">The budget is reset to a new footing: %1$s. The ministries are told to plan accordingly.</string>
     <string name="regions_collapse">▾  Regions</string>
     <string name="regions_expand">▸  Regions</string>
     <string name="orders_pick_region">No region selected</string>
@@ -349,17 +391,17 @@
     <string name="doctrine_int_station">Intelligence Station</string>
     <string name="doctrine_int_station_desc">A permanent listening post. Intel accrues steadily even where the state has no presence.</string>
     <string name="doctrine_int_paid_sources">Paid Sources</string>
-    <string name="doctrine_int_paid_sources_desc">Informants on a payroll. Intel +60% — expenses +10%, trust gains −10%. People notice who is being paid.</string>
+    <string name="doctrine_int_paid_sources_desc" formatted="false">Informants on a payroll. Intel +60% — expenses +10%, trust gains −10%. People notice who is being paid.</string>
     <string name="doctrine_int_community_watch">Community Watch</string>
-    <string name="doctrine_int_community_watch_desc">Neighbourhoods that report willingly. Intel +30%, trust gains +15%, recruitment −10%. Slower, and it holds.</string>
+    <string name="doctrine_int_community_watch_desc" formatted="false">Neighbourhoods that report willingly. Intel +30%, trust gains +15%, recruitment −10%. Slower, and it holds.</string>
     <string name="doctrine_int_targeting_cell">Targeting Cell</string>
-    <string name="doctrine_int_targeting_cell_desc">Sweeps aimed at named people rather than at a district. Sweeps +50% against a faction you have identified.</string>
+    <string name="doctrine_int_targeting_cell_desc" formatted="false">Sweeps aimed at named people rather than at a district. Sweeps +50% against a faction you have identified.</string>
     <string name="diplo_title">Foreign relations</string>
     <string name="diplo_subtitle">Four powers, and what each of them wants from a country coming apart</string>
-    <string name="diplo_attitude">Attitude %1$d</string>
-    <string name="diplo_attitude_sponsoring">Attitude %1$d · proven to be funding the insurgency</string>
-    <string name="diplo_in_force">In force, %1$d days remaining</string>
-    <string name="diplo_needs_attitude">Needs attitude %1$d</string>
+    <string name="diplo_attitude" formatted="false">Attitude %1$d</string>
+    <string name="diplo_attitude_sponsoring" formatted="false">Attitude %1$d · proven to be funding the insurgency</string>
+    <string name="diplo_in_force" formatted="false">In force, %1$d days remaining</string>
+    <string name="diplo_needs_attitude" formatted="false">Needs attitude %1$d</string>
     <string name="power_hegemon">The Hegemony</string>
     <string name="power_hegemon_desc">Wants a stable, aligned republic. Generous, and expects the gratitude in public.</string>
     <string name="power_rival">The Rival</string>
@@ -369,23 +411,37 @@
     <string name="power_bloc">The Union</string>
     <string name="power_bloc_desc">Wants the fighting stopped, and the cameras there when it stops.</string>
     <string name="agreement_heg_military_aid">Military assistance</string>
-    <string name="agreement_heg_military_aid_desc">Suppression +20% · upkeep −20% — trust gains −15%. Their advisors arrive with the crates.</string>
+    <string name="agreement_heg_military_aid_desc" formatted="false">Suppression +20% · upkeep −20% — trust gains −15%. Their advisors arrive with the crates.</string>
     <string name="agreement_heg_security_pact">Security pact</string>
-    <string name="agreement_heg_security_pact_desc">Suppression +35% · insurgent funding −25% — political capital −30%, trust gains −20%. Protection, and the standing of a client.</string>
+    <string name="agreement_heg_security_pact_desc" formatted="false">Suppression +35% · insurgent funding −25% — political capital −30%, trust gains −20%. Protection, and the standing of a client.</string>
+    <string name="agreement_heg_military_alliance">Military alliance</string>
+    <string name="agreement_heg_military_alliance_desc" formatted="false">Suppression +50% · upkeep −40% — capital −50%, trust gains −40%. The Hegemon\'s flag flies next to yours.</string>
     <string name="agreement_riv_non_aggression">Non-aggression understanding</string>
-    <string name="agreement_riv_non_aggression_desc">Insurgent funding −35% — authority gains −15%. They stop paying your enemies while it suits them.</string>
+    <string name="agreement_riv_non_aggression_desc" formatted="false">Insurgent funding −35% — authority gains −15%. They stop paying your enemies while it suits them.</string>
     <string name="agreement_riv_energy_deal">Energy contract</string>
-    <string name="agreement_riv_energy_deal_desc">+45 income per day · expenses −10% — recruitment +12%, trust gains −10%. Cheap fuel, and a hand on the tap.</string>
+    <string name="agreement_riv_energy_deal_desc" formatted="false">+45 income per day · expenses −10% — recruitment +12%, trust gains −10%. Cheap fuel, and a hand on the tap.</string>
+    <string name="agreement_riv_trade_sanctions">Trade sanctions</string>
+    <string name="agreement_riv_trade_sanctions_desc" formatted="false">Insurgent funding −50% — income −25%, expenses +15%. Devastating trade barriers in exchange for them dropping your enemies.</string>
     <string name="agreement_tra_transit_rights">Transit rights</string>
-    <string name="agreement_tra_transit_rights_desc">Income +18% · supply range +1 — insurgent funding +10%. Open roads carry everything, both ways.</string>
+    <string name="agreement_tra_transit_rights_desc" formatted="false">Income +18% · supply range +1 — insurgent funding +10%. Open roads carry everything, both ways.</string>
     <string name="agreement_tra_concessions">Resource concessions</string>
-    <string name="agreement_tra_concessions_desc">Income +35% · order costs −15% — recruitment +15%. The mines pay well and the mining towns notice who owns them.</string>
+    <string name="agreement_tra_concessions_desc" formatted="false">Income +35% · order costs −15% — recruitment +15%. The mines pay well and the mining towns notice who owns them.</string>
     <string name="agreement_blo_observers">Observer mission</string>
-    <string name="agreement_blo_observers_desc">Trust gains +30% · recruitment −12% — sweeps −30%. Someone is always watching, including your own soldiers.</string>
+    <string name="agreement_blo_observers_desc" formatted="false">Trust gains +30% · recruitment −12% — sweeps −30%. Someone is always watching, including your own soldiers.</string>
     <string name="agreement_blo_accession_track">Accession track</string>
-    <string name="agreement_blo_accession_track_desc">Political capital +40% · income +20% · trust gains +25% — suppression −25%, sweeps −40%. A future, on their terms.</string>
-    <string name="log_agreement_signed">Signed: %1$s. The other capitals will have read the text by morning.</string>
+    <string name="agreement_blo_accession_track_desc" formatted="false">Political capital +40% · income +20% · trust gains +25% — suppression −25%, sweeps −40%. A future, on their terms.</string>
+    <string name="log_agreement_signed" formatted="false">Signed: %1$s. The other capitals will have read the text by morning.</string>
     <string name="regions_show_map">Map</string>
     <string name="regions_show_cards">Cards</string>
     <string name="cd_region_map">Map of the republic. Regions are nodes, borders are lines; tap a region to give it orders.</string>
+    <!-- Factions -->
+    <string name="faction_prefix_free">Free</string>
+    <string name="faction_prefix_united">United</string>
+    <string name="faction_prefix_sons_of">Sons of</string>
+    <string name="faction_prefix_army_of">Army of</string>
+    <string name="faction_prefix_council_of">Council of</string>
+    <string name="faction_prefix_front_of">Front of</string>
+    <string name="faction_prefix_brotherhood_of">Brotherhood of</string>
+    <string name="faction_prefix_guard_of">Guard of</string>
+    <string name="faction_prefix_movement_of">Movement of</string>
 </resources>

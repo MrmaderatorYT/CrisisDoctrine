@@ -313,7 +313,14 @@ public final class GameEngine {
                 null, Difficulty.ADVISOR, Difficulty.ADVISOR.getStartingTreasury());
     }
 
-    /** New-campaign constructor: archetype stats, difficulty treasury and pressure. */
+    /**
+     * New-campaign constructor: archetype stats, difficulty treasury and pressure.
+     *
+     * <p>Nothing here scales with the size of the map. A wide republic is handled where its
+     * difficulty actually comes from — starting corruption and the number of opening insurgencies
+     * in {@link WorldGenerator} — rather than by handing the advisor a bigger opening purse, which
+     * would make a twelve-region campaign the easy one.</p>
+     */
     public GameEngine(List<Region> initialRegions, long randomSeed,
                       AdvisorArchetype archetype, Difficulty difficulty) {
         this(initialRegions, randomSeed,

@@ -46,6 +46,12 @@ public final class RegionNames {
         if (nameKey == null || nameKey.isEmpty()) {
             return nameKey;
         }
+        if (nameKey.contains(":")) {
+            int colonIndex = nameKey.indexOf(':');
+            String prefixKey = nameKey.substring(0, colonIndex);
+            String rootKey = nameKey.substring(colonIndex + 1);
+            return resolve(context, prefixKey) + " " + resolve(context, rootKey);
+        }
         Integer cached = CACHE.get(nameKey);
         if (cached == null) {
             cached = lookUp(context, nameKey);

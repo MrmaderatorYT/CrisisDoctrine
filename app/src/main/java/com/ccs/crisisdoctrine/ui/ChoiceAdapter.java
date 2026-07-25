@@ -32,7 +32,10 @@ import java.util.Objects;
  * into silence: a locked order that states its requirement is a goal, while one that is absent
  * teaches the player nothing.</p>
  */
-public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.ChoiceViewHolder> {
+public class ChoiceAdapter extends ListAdapter<ChoiceOption, RecyclerView.ViewHolder> {
+
+    private static final int TYPE_ITEM = 0;
+    private static final int TYPE_HEADING = 1;
 
     /** The View hands the chosen option straight back to the ViewModel to interpret. */
     public interface OnChoiceListener {
@@ -117,18 +120,37 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
                 }
             };
 
+    @Override
+    public int getItemViewType(int position) {
+        ChoiceOption option = getItem(position);
+        boolean heading = option.getAction() == ChoiceOption.Action.NONE
+                && option.getSubtitle() == null
+                && option.getDisabledReason() == null
+                && option.getCost() == null;
+        return heading ? TYPE_HEADING : TYPE_ITEM;
+    }
+
     @NonNull
     @Override
-    public ChoiceViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        if (viewType == TYPE_HEADING) {
+            View view = LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_choice_heading, parent, false);
+            return new HeadingViewHolder(view);
+        }
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_choice_option, parent, false);
         return new ChoiceViewHolder(view, this);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull ChoiceViewHolder holder, int position) {
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         ChoiceOption option = getItem(position);
-        holder.bind(option, selectionMode && isSelected(option));
+        if (holder instanceof HeadingViewHolder) {
+            ((HeadingViewHolder) holder).bind(option);
+        } else {
+            ((ChoiceViewHolder) holder).bind(option, selectionMode && isSelected(option));
+        }
     }
 
     private void onRowTapped(ChoiceOption option) {
@@ -172,17 +194,6 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
             bound = option;
             Context context = card.getContext();
 
-            // A section heading is not a choice, and it was being drawn exactly like one: same
-            // card, same stroke, same padding. Strip the affordances so "Security" reads as a
-            // label over the doctrines beneath it rather than as something to tap.
-            boolean heading = option.getAction() == ChoiceOption.Action.NONE
-                    && option.getSubtitle() == null
-                    && option.getDisabledReason() == null
-                    && option.getCost() == null;
-            if (heading) {
-                bindHeading(option, context);
-                return;
-            }
             card.setMinimumHeight(context.getResources()
                     .getDimensionPixelSize(R.dimen.choice_min_height));
             iconView.setVisibility(View.VISIBLE);
@@ -258,25 +269,7 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
             card.setContentDescription(spoken.toString());
         }
 
-        /** A label, not an option: no card, no stroke, no icon, tighter above than below. */
-        private void bindHeading(ChoiceOption option, Context context) {
-            titleView.setText(option.getTitle().resolve(context));
-            titleView.setTextAppearance(R.style.TextAppearance_CD_Metric);
-            titleView.setTextColor(ContextCompat.getColor(context, R.color.pal_gold));
-            costView.setVisibility(View.GONE);
-            subtitleView.setVisibility(View.GONE);
-            reasonView.setVisibility(View.GONE);
-            iconView.setVisibility(View.GONE);
 
-            card.setCardBackgroundColor(
-                    ContextCompat.getColor(context, android.R.color.transparent));
-            card.setStrokeWidth(0);
-            card.setClickable(false);
-            card.setFocusable(false);
-            card.setMinimumHeight(0);
-            // Announced as a heading so a screen reader does not read it as a control either.
-            card.setContentDescription(option.getTitle().resolve(context));
-        }
 
         private static void setOptionalText(TextView view, String text) {
             if (text == null || text.isEmpty()) {
@@ -305,6 +298,21 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
                 default:
                     return R.color.outline_strong;
             }
+        }
+    }
+
+    static class HeadingViewHolder extends RecyclerView.ViewHolder {
+        private final TextView titleView;
+
+        HeadingViewHolder(@NonNull View itemView) {
+            super(itemView);
+            titleView = (TextView) itemView;
+        }
+
+        void bind(ChoiceOption option) {
+            Context context = titleView.getContext();
+            titleView.setText(option.getTitle().resolve(context));
+            titleView.setContentDescription(option.getTitle().resolve(context));
         }
     }
 }

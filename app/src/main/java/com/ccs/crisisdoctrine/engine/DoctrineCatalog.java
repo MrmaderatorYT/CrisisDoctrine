@@ -51,6 +51,11 @@ public final class DoctrineCatalog {
                 effects(ModifierKey.SUPPRESSION_MULT, 0.20,
                         ModifierKey.UPKEEP_MULT, -0.25));
 
+        add("sec_paramilitary", DoctrineBranch.SECURITY, 4, 150,
+                ids("sec_professional_corps"), ids(),
+                effects(ModifierKey.SWEEP_EFFECT_MULT, 0.40,
+                        ModifierKey.INSURGENT_RECRUITMENT_MULT, -0.15));
+
         // ---------------- DEVELOPMENT ----------------
         add("dev_logistics", DoctrineBranch.DEVELOPMENT, 1, 30,
                 ids(), ids(),
@@ -70,6 +75,11 @@ public final class DoctrineCatalog {
                 ids("dev_logistics"), ids(),
                 effects(ModifierKey.ORDER_COST_MULT, -0.20,
                         ModifierKey.EXPENSES_MULT, -0.10));
+
+        add("dev_industrial_subsidies", DoctrineBranch.DEVELOPMENT, 4, 150,
+                ids("dev_audit_office"), ids(),
+                effects(ModifierKey.INCOME_MULT, 0.35,
+                        ModifierKey.DEVELOPMENT_EFFECT_MULT, 0.25));
 
         // ---------------- POLITICS ----------------
         add("pol_cabinet", DoctrineBranch.POLITICS, 1, 30,
@@ -92,6 +102,12 @@ public final class DoctrineCatalog {
                 effects(ModifierKey.EXPERIENCE_MULT, 0.25,
                         ModifierKey.POLITICAL_CAPITAL_FLAT, 1.0));
 
+        add("pol_state_ideology", DoctrineBranch.POLITICS, 4, 150,
+                ids("pol_civil_service"), ids(),
+                effects(ModifierKey.AUTHORITY_GAIN_MULT, 0.30,
+                        ModifierKey.TRUST_GAIN_MULT, 0.20,
+                        ModifierKey.ACTION_POINTS_FLAT, 1.0));
+
         // ---------------- FOREIGN ----------------
         add("for_attache", DoctrineBranch.FOREIGN, 1, 30,
                 ids(), ids(),
@@ -111,6 +127,11 @@ public final class DoctrineCatalog {
                 ids("for_attache"), ids(),
                 effects(ModifierKey.INSURGENT_RECRUITMENT_MULT, -0.15,
                         ModifierKey.INSURGENT_FUNDING_MULT, -0.15));
+
+        add("for_joint_exercises", DoctrineBranch.FOREIGN, 4, 150,
+                ids("for_border_control"), ids(),
+                effects(ModifierKey.SUPPRESSION_MULT, 0.25,
+                        ModifierKey.ORDER_COST_MULT, -0.10));
 
         // ---------------- INTELLIGENCE ----------------
         // Declared as a branch since the tree was written, but empty until P10 gave the game an
@@ -136,6 +157,11 @@ public final class DoctrineCatalog {
                 ids("int_station"), ids(),
                 effects(ModifierKey.TARGETED_SWEEP_MULT, 0.50,
                         ModifierKey.INTEL_RATE_FLAT, 0.8));
+
+        add("int_black_ops", DoctrineBranch.INTELLIGENCE, 4, 150,
+                ids("int_targeting_cell"), ids(),
+                effects(ModifierKey.INSURGENT_FUNDING_MULT, -0.25,
+                        ModifierKey.INSURGENT_RECRUITMENT_MULT, -0.10));
 
         validate();
     }

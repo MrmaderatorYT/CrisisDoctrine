@@ -92,7 +92,7 @@ public final class WorldGenerator {
             // Supply originates at the capital. Without a hub the whole country would read as
             // unsupplied and every garrison would sit at a quarter strength from day one.
             region.setSupplyHub(i == capital);
-            applyStartingMetrics(rng, region, terrain, distance, i == capital);
+            applyStartingMetrics(rng, region, terrain, distance, i == capital, count);
             regions.add(region);
         }
         return regions;
@@ -347,12 +347,18 @@ public final class WorldGenerator {
      * opening situation — a crisis the player inherits rather than a uniform board.</p>
      */
     private static void applyStartingMetrics(Rng rng, Region region, Terrain terrain,
-                                             double distanceFromCapital, boolean capital) {
+                                             double distanceFromCapital, boolean capital, int totalRegions) {
         double remoteness = Math.min(1.0, distanceFromCapital * 1.6);
 
         double stability = capital ? 78.0 : 70.0 - remoteness * 30.0 + rng.nextInt(10);
         double infrastructure = capital ? 70.0 : 60.0 - remoteness * 35.0 + rng.nextInt(12);
         double corruption = capital ? 45.0 : 35.0 + remoteness * 25.0 + rng.nextInt(12);
+        // A wide map has more far corners, and remoteness drives corruption, so a twelve-region
+        // republic used to open with a periphery too rotten to govern before the first order.
+        // Capping the starting value keeps the gradient without making size itself the enemy.
+        if (totalRegions > 6) {
+            corruption = Math.min(corruption, 50.0);
+        }
         double support = capital ? 60.0 : 55.0 - remoteness * 20.0 + rng.nextInt(10);
 
         region.setStability(stability);
@@ -364,6 +370,10 @@ public final class WorldGenerator {
         // treasury only grew, and the debt path could not be reached even deliberately. This puts
         // generated worlds on the same footing as the hand-authored scenario, which was already
         // tight (~700 income against ~555 expenses).
+        //
+        // Deliberately flat in the region count. A wide map already earns more simply by having
+        // more ground, and scaling the rate on top of that made twelve regions richer than six
+        // rather than merely bigger — the opposite of what the cut to 0.28 was for.
         region.setResourceOutput(region.getPopulation() * 0.28 * terrain.getIncomeFactor());
         region.setBudgetPerTick(60.0 + region.getPopulation() * 0.06);
 
@@ -371,6 +381,16 @@ public final class WorldGenerator {
         // capital is always clean, so the opening is a periphery problem.
         boolean seeded = !capital && remoteness > 0.45
                 && terrain.getInsurgentDefenceBonus() >= 0.10;
+
+        // Roughly the same absolute number of opening insurgencies whatever the map size. The
+        // condition above is a per-region test, so a wide map seeded proportionally more enemies
+        // against an advisor who still has one to three action points a day.
+        if (seeded && totalRegions > 6) {
+            double keepProbability = 6.0 / totalRegions;
+            if (rng.nextInt(100) >= keepProbability * 100) {
+                seeded = false;
+            }
+        }
         if (seeded) {
             double presence = 25.0 + rng.nextInt(35);
             region.setInsurgentPresence(presence);

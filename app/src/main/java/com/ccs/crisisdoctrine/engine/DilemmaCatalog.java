@@ -168,6 +168,84 @@ public final class DilemmaCatalog {
                                         Effect.region(Effect.Metric.STABILITY, 3.0)),
                                 followUps()))));
 
+        add(new DilemmaTemplate("smuggling", DilemmaTemplate.Subject.WEAKEST,
+                "dilemma_smuggling_prompt", "moneybag", 0.0,
+                options(
+                        option("dilemma_smuggling_opt_crackdown", "dilemma_smuggling_crackdown_effect", 50.0,
+                                effects(
+                                        Effect.region(Effect.Metric.CORRUPTION, -8.0),
+                                        Effect.advisor(Effect.Metric.TRUST, -4.0),
+                                        Effect.advisor(Effect.Metric.AUTHORITY, 5.0)),
+                                followUps()),
+                        option("dilemma_smuggling_opt_ignore", "dilemma_smuggling_ignore_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.CORRUPTION, 6.0),
+                                        Effect.nation(Effect.Metric.TREASURY, 150.0),
+                                        Effect.advisor(Effect.Metric.TRUST, 3.0)),
+                                followUps()))));
+
+        add(new DilemmaTemplate("press", DilemmaTemplate.Subject.HOTTEST,
+                "dilemma_press_prompt", "briefcase", 30.0,
+                options(
+                        option("dilemma_press_opt_censor", "dilemma_press_censor_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.STABILITY, 5.0),
+                                        Effect.advisor(Effect.Metric.TRUST, -8.0),
+                                        Effect.region(Effect.Metric.POPULATION_SUPPORT, -4.0)),
+                                followUps()),
+                        option("dilemma_press_opt_allow", "dilemma_press_allow_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.STABILITY, -8.0),
+                                        Effect.advisor(Effect.Metric.TRUST, 6.0),
+                                        Effect.region(Effect.Metric.POPULATION_SUPPORT, 3.0)),
+                                followUps()))));
+
+        add(new DilemmaTemplate("elections", DilemmaTemplate.Subject.ANY,
+                "dilemma_elections_prompt", "briefcase", 0.0,
+                options(
+                        option("dilemma_elections_opt_hold", "dilemma_elections_hold_effect", 100.0,
+                                effects(
+                                        Effect.region(Effect.Metric.POPULATION_SUPPORT, 15.0),
+                                        Effect.advisor(Effect.Metric.TRUST, 8.0),
+                                        Effect.region(Effect.Metric.STABILITY, -5.0)),
+                                followUps()),
+                        option("dilemma_elections_opt_delay", "dilemma_elections_delay_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.POPULATION_SUPPORT, -8.0),
+                                        Effect.advisor(Effect.Metric.TRUST, -5.0),
+                                        Effect.region(Effect.Metric.STABILITY, 5.0)),
+                                followUps()))));
+
+        add(new DilemmaTemplate("defector", DilemmaTemplate.Subject.HOTTEST,
+                "dilemma_defector_prompt", "crosshair", 40.0,
+                options(
+                        option("dilemma_defector_opt_accept", "dilemma_defector_accept_effect", 150.0,
+                                effects(
+                                        Effect.region(Effect.Metric.INSURGENT_PRESENCE, -15.0),
+                                        Effect.region(Effect.Metric.INSURGENT_FIGHTERS, -30.0),
+                                        Effect.advisor(Effect.Metric.AUTHORITY, -3.0)),
+                                followUps()),
+                        option("dilemma_defector_opt_refuse", "dilemma_defector_refuse_effect", 0.0,
+                                effects(
+                                        Effect.advisor(Effect.Metric.AUTHORITY, 5.0),
+                                        Effect.advisor(Effect.Metric.RESOLVE, 3.0)),
+                                followUps()))));
+
+        add(new DilemmaTemplate("sabotage", DilemmaTemplate.Subject.WEAKEST,
+                "dilemma_sabotage_prompt", "warning", 0.0,
+                options(
+                        option("dilemma_sabotage_opt_rebuild", "dilemma_sabotage_rebuild_effect", 300.0,
+                                effects(
+                                        Effect.region(Effect.Metric.INFRASTRUCTURE, 15.0),
+                                        Effect.region(Effect.Metric.POPULATION_SUPPORT, 5.0)),
+                                followUps()),
+                        option("dilemma_sabotage_opt_abandon", "dilemma_sabotage_abandon_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.INFRASTRUCTURE, -20.0),
+                                        Effect.region(Effect.Metric.STABILITY, -10.0),
+                                        Effect.region(Effect.Metric.POPULATION_SUPPORT, -5.0)),
+                                followUps()))));
+
         validate();
     }
 

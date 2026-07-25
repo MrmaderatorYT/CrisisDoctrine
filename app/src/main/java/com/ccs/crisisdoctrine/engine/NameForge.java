@@ -66,9 +66,10 @@ final class NameForge {
         return names;
     }
 
-    private static final String[] FACTION_HEADS = {
-            "Free", "United", "Sons of", "Army of", "Council of", "Front of",
-            "Brotherhood of", "Guard of", "Movement of"};
+    private static final String[] FACTION_PREFIX_KEYS = {
+            "faction_prefix_free", "faction_prefix_united", "faction_prefix_sons_of",
+            "faction_prefix_army_of", "faction_prefix_council_of", "faction_prefix_front_of",
+            "faction_prefix_brotherhood_of", "faction_prefix_guard_of", "faction_prefix_movement_of"};
 
     private static final String[] PERSON_FIRST = {
             "Aran", "Sevik", "Dolan", "Marek", "Ilan", "Rusko", "Teodor", "Vasil",
@@ -78,20 +79,13 @@ final class NameForge {
             "Verkos", "Azarian", "Doln", "Meskar", "Torin", "Vasek", "Ranov", "Halim",
             "Sethric", "Kovan", "Miros", "Danev", "Osk", "Bela", "Turan", "Ivek"};
 
-    /**
-     * A faction's name: a form of words plus an invented place or root.
-     *
-     * <p>The form is English here and transliterated for Cyrillic locales along with everything
-     * else generated. That is a real limitation — "Free Verhav" transliterates to "Фрі Верхав"
-     * rather than translating to "Вільний Верхав" — and it is the honest cost of names being
-     * literal text the engine invents. Translating the form would need the head words to be
-     * resources and the name assembled in the UI, which is a later job.</p>
-     */
-    static String factionName(Rng rng, com.ccs.crisisdoctrine.model.Ideology ideology) {
-        String head = FACTION_HEADS[rng.nextInt(FACTION_HEADS.length)];
-        String root = PREFIXES[rng.nextInt(PREFIXES.length)]
+    static String factionPrefix(Rng rng, com.ccs.crisisdoctrine.model.Ideology ideology) {
+        return FACTION_PREFIX_KEYS[rng.nextInt(FACTION_PREFIX_KEYS.length)];
+    }
+
+    static String factionRoot(Rng rng) {
+        return PREFIXES[rng.nextInt(PREFIXES.length)]
                 + ROOTS[rng.nextInt(ROOTS.length)];
-        return head + " " + root;
     }
 
     /** A leader's name. Two parts, so a faction has someone to be led by. */

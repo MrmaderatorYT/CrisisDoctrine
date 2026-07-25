@@ -40,6 +40,9 @@
         <item>A checkpoint outside %1$s is overrun at first light. The garrison retakes it by noon and buries four.</item>
         <item>A roadside charge in %1$s kills a driver and costs the column a day.</item>
         <item>Mortars fall on the barracks in %1$s. The shelling stops before the counter-battery finds anything.</item>
+    
+        <item>Our patrols in %1$s took heavy fire from concealed positions. We pushed them back, but took casualties.</item>
+        <item>A sudden ambush in %1$s caught our forces off guard. It was a brief, bloody exchange.</item>
     </string-array>
 
     <!-- Insurgent funding arriving. Slot 1: region. -->
@@ -121,6 +124,9 @@
         <item>Intelligence puts a name to the insurgency: %1$s. Knowing that is half of fighting it.</item>
         <item>The group operating against the state is identified as %1$s.</item>
         <item>A captured courier gives up a name — %1$s — and a great deal else.</item>
+    
+        <item>Recon units mapping the outer edges of %1$s intercepted chatter confirming the presence of the %2$s.</item>
+        <item>Documents recovered after a firefight in %1$s bear the seal of the %2$s.</item>
     </string-array>
 
     <string-array name="nar_intel_deepened">

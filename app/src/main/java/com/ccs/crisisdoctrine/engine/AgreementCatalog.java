@@ -35,6 +35,11 @@ public final class AgreementCatalog {
                         ModifierKey.INSURGENT_FUNDING_MULT, -0.25,
                         ModifierKey.POLITICAL_CAPITAL_MULT, -0.30,
                         ModifierKey.TRUST_GAIN_MULT, -0.20)));
+        add(new Agreement("heg_military_alliance", ForeignPower.HEGEMON, 150, 120, 80,
+                clauses(ModifierKey.SUPPRESSION_MULT, 0.50,
+                        ModifierKey.UPKEEP_MULT, -0.40,
+                        ModifierKey.POLITICAL_CAPITAL_MULT, -0.50,
+                        ModifierKey.TRUST_GAIN_MULT, -0.40)));
 
         // --- RIVAL: cheap money from the people who would rather you stayed weak. ---
         add(new Agreement("riv_non_aggression", ForeignPower.RIVAL, 35, 60, -20,
@@ -45,6 +50,10 @@ public final class AgreementCatalog {
                         ModifierKey.EXPENSES_MULT, -0.10,
                         ModifierKey.INSURGENT_RECRUITMENT_MULT, 0.12,
                         ModifierKey.TRUST_GAIN_MULT, -0.10)));
+        add(new Agreement("riv_trade_sanctions", ForeignPower.RIVAL, 100, 120, -50,
+                clauses(ModifierKey.INCOME_MULT, -0.25,
+                        ModifierKey.INSURGENT_FUNDING_MULT, -0.50,
+                        ModifierKey.EXPENSES_MULT, 0.15)));
 
         // --- TRADER: pure economics, and the corruption that travels with it. ---
         add(new Agreement("tra_transit_rights", ForeignPower.TRADER, 30, 60, 0,

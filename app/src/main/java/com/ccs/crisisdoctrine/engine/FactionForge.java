@@ -59,9 +59,10 @@ final class FactionForge {
         for (int i = 0; i < wanted && i < seeded.size(); i++) {
             Region home = seeded.get(i);
             Ideology ideology = ideologyFor(home, rng);
-            String name = NameForge.factionName(rng, ideology);
+            String prefixId = NameForge.factionPrefix(rng, ideology);
+            String root = NameForge.factionRoot(rng);
             String leader = NameForge.personName(rng);
-            Faction faction = new Faction("fac_" + i + "_" + home.getId(), name, leader,
+            Faction faction = new Faction("fac_" + i + "_" + home.getId(), prefixId, root, leader,
                     ideology, home.getId());
             faction.setTreasury(40.0 + rng.nextInt(80));
             faction.setLegitimacy(30.0 + rng.nextInt(35));
