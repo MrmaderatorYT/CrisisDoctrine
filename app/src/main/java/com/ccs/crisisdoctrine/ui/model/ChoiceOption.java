@@ -40,6 +40,9 @@ public final class ChoiceOption {
         REGION_REPORT,
         OPEN_DOCTRINES,
         OPEN_POSTURES,
+        OPEN_SETTINGS,
+        CHOOSE_LANGUAGE,
+        TOGGLE_SOUND,
         CHOOSE_POSTURE,
         LEAVE_CAMPAIGN,
         ADOPT_DOCTRINE

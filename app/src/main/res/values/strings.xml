@@ -339,4 +339,11 @@
     <string name="segment_state">State</string>
     <string name="segment_orders">Orders</string>
     <string name="segment_doctrine">Doctrine</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_active">In use</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_sound_on">Sound effects on</string>
+    <string name="settings_sound_off">Sound effects off</string>
 </resources>

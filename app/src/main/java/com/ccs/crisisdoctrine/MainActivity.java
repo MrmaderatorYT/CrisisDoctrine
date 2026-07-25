@@ -23,6 +23,7 @@ import com.ccs.crisisdoctrine.model.LogEntry;
 import com.ccs.crisisdoctrine.ui.ChoiceAdapter;
 import com.ccs.crisisdoctrine.ui.LogAdapter;
 import com.ccs.crisisdoctrine.ui.RegionCardAdapter;
+import com.ccs.crisisdoctrine.ui.RegionNames;
 import com.ccs.crisisdoctrine.ui.SoundManager;
 import com.ccs.crisisdoctrine.ui.model.ChoiceOption;
 import com.ccs.crisisdoctrine.ui.model.ChoicePanelState;
@@ -126,6 +127,11 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
+        // The transliteration flag in RegionNames is read from resources and cached, so it is
+        // locale-dependent. A language switch recreates this Activity, and without clearing here
+        // generated names would keep the script of the language the player just left.
+        RegionNames.clearCaches();
+
         soundManager = new SoundManager(this);
         bindViews();
         setUpJournal();
@@ -171,7 +177,8 @@ public class MainActivity extends AppCompatActivity {
                 GameViewModel.ChoicePanel panel = viewModel.getChoicePanel().getValue();
                 // Only a sub-panel is worth backing out of now: tabs are switched with the control,
                 // not with the back gesture, so intercepting back for them would trap the player.
-                if (panel == GameViewModel.ChoicePanel.POSTURES) {
+                if (panel == GameViewModel.ChoicePanel.POSTURES
+                        || panel == GameViewModel.ChoicePanel.SETTINGS) {
                     viewModel.backToMain();
                     return;
                 }

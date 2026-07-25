@@ -64,6 +64,11 @@ public final class ChoiceFactory {
                 .accent(saveAvailable ? ChoiceOption.Accent.NEUTRAL : ChoiceOption.Accent.PRIMARY)
                 .icon(R.drawable.px_sunrise)
                 .build());
+        options.add(ChoiceOption.of(
+                        ChoiceOption.Action.OPEN_SETTINGS,
+                        TextRef.res(R.string.settings_title))
+                .icon(R.drawable.px_tools)
+                .build());
         return new ChoicePanelState(TextRef.res(R.string.app_name), options);
     }
 
@@ -158,12 +163,64 @@ public final class ChoiceFactory {
                 .icon(R.drawable.px_scroll)
                 .build());
         options.add(ChoiceOption.of(
+                        ChoiceOption.Action.OPEN_SETTINGS,
+                        TextRef.res(R.string.settings_title))
+                .icon(R.drawable.px_tools)
+                .build());
+        options.add(ChoiceOption.of(
                         ChoiceOption.Action.LEAVE_CAMPAIGN,
                         TextRef.res(R.string.choice_leave_campaign))
                 .subtitle(TextRef.res(R.string.choice_leave_campaign_desc))
                 .icon(R.drawable.px_retreat)
                 .build());
         return new ChoicePanelState(null, options);
+    }
+
+    /**
+     * Settings. Reachable from the start screen and mid-campaign both, because the language a
+     * player wants is not something they should have to decide before they have seen the game.
+     *
+     * <p>Each language is written in its own script rather than translated. Someone whose phone is
+     * in a language they cannot read needs to recognise their own — "Ukrainian" is no help to them,
+     * "Українська" is.</p>
+     */
+    public static ChoicePanelState settings(String activeLanguageTag, boolean soundEnabled,
+                                            boolean inCampaign) {
+        List<ChoiceOption> options = new ArrayList<>();
+
+        options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                        TextRef.res(R.string.settings_language))
+                .build());
+        addLanguage(options, "", TextRef.res(R.string.language_system), activeLanguageTag);
+        addLanguage(options, "en", TextRef.literal("English"), activeLanguageTag);
+        addLanguage(options, "uk", TextRef.literal("Українська"), activeLanguageTag);
+
+        options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                        TextRef.res(R.string.settings_sound))
+                .build());
+        options.add(ChoiceOption.of(ChoiceOption.Action.TOGGLE_SOUND,
+                        TextRef.res(soundEnabled
+                                ? R.string.settings_sound_on : R.string.settings_sound_off))
+                .icon(R.drawable.px_star)
+                .accent(soundEnabled
+                        ? ChoiceOption.Accent.POSITIVE : ChoiceOption.Accent.NEUTRAL)
+                .build());
+
+        options.add(back(inCampaign
+                ? ChoiceOption.Action.BACK_TO_MAIN : ChoiceOption.Action.BACK_TO_SETUP_HOME));
+        return new ChoicePanelState(TextRef.res(R.string.settings_title), options);
+    }
+
+    private static void addLanguage(List<ChoiceOption> options, String tag, TextRef label,
+                                    String activeTag) {
+        boolean active = tag.equals(activeTag == null ? "" : activeTag);
+        ChoiceOption.Builder builder = ChoiceOption.of(ChoiceOption.Action.CHOOSE_LANGUAGE, label)
+                .operand(tag)
+                .accent(active ? ChoiceOption.Accent.POSITIVE : ChoiceOption.Accent.NEUTRAL);
+        if (active) {
+            builder.disabled(TextRef.res(R.string.language_active));
+        }
+        options.add(builder.build());
     }
 
     /** The Orders tab with nothing selected: an instruction, not an empty list. */

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Languages the app ships. Declaring them lets Android 13+ show Crisis Doctrine in the system
+    per-app language screen, and lets appcompat's backport offer the same set on older versions.
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="uk" />
+</locale-config>

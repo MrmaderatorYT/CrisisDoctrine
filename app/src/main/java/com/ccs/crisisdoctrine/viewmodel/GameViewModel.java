@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.os.LocaleListCompat;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
@@ -59,6 +61,8 @@ public class GameViewModel extends AndroidViewModel {
         SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, SETUP_WORLD,
         /** Ordinary play. Which options appear is decided by {@link ChoiceSegment}. */
         IN_GAME,
+        /** Language and sound. Reachable from the start screen and from the State tab. */
+        SETTINGS,
         /** A sub-panel of the State segment; back returns to it. */
         POSTURES,
         GAME_OVER
@@ -160,6 +164,7 @@ public class GameViewModel extends AndroidViewModel {
         choices.addSource(saveAvailable, available -> recomputeChoices());
         choices.addSource(engineFaulted, faulted -> recomputeChoices());
         choices.addSource(segment, value -> recomputeChoices());
+        choices.addSource(soundEnabled, value -> recomputeChoices());
 
         takeover.addSource(gameState, state -> recomputeTakeover());
         takeover.addSource(engineFaulted, faulted -> recomputeTakeover());
@@ -204,6 +209,14 @@ public class GameViewModel extends AndroidViewModel {
         ChoicePanel panel = choicePanel.getValue();
         if (panel == null) {
             choices.setValue(ChoicePanelState.empty());
+            return;
+        }
+
+        if (panel == ChoicePanel.SETTINGS) {
+            choices.setValue(ChoiceFactory.settings(
+                    getActiveLanguageTag(),
+                    !Boolean.FALSE.equals(soundEnabled.getValue()),
+                    engine != null));
             return;
         }
 
@@ -524,6 +537,15 @@ public class GameViewModel extends AndroidViewModel {
             case OPEN_DOCTRINES:
                 selectSegment(ChoiceSegment.DOCTRINE);
                 break;
+            case OPEN_SETTINGS:
+                choicePanel.setValue(ChoicePanel.SETTINGS);
+                break;
+            case CHOOSE_LANGUAGE:
+                applyLanguage(option.getOperand());
+                break;
+            case TOGGLE_SOUND:
+                toggleSound();
+                break;
             case OPEN_POSTURES:
                 if (engine != null) {
                     choicePanel.setValue(ChoicePanel.POSTURES);
@@ -634,6 +656,31 @@ public class GameViewModel extends AndroidViewModel {
         // Committed immediately rather than on some later lifecycle callback: the process can be
         // killed at any point after this tap, and losing the change is the bug being fixed.
         prefs().edit().putBoolean(PREF_SOUND_ENABLED, next).apply();
+    }
+
+    /**
+     * Switches the app's language, independent of the device setting.
+     *
+     * <p>An empty tag means "follow the system". {@code AppCompatDelegate} is the right home for
+     * this rather than a hand-rolled {@code Configuration} override: it persists the choice, feeds
+     * the Android 13+ system per-app language screen, and recreates the Activity so every string
+     * already on screen is re-read.</p>
+     *
+     * <p>The recreation is also why nothing else needs to know: the ViewModel survives it, the
+     * campaign is untouched, and the journal re-renders from the same language-neutral entries in
+     * the newly chosen language.</p>
+     */
+    public void applyLanguage(String languageTag) {
+        LocaleListCompat locales = languageTag == null || languageTag.isEmpty()
+                ? LocaleListCompat.getEmptyLocaleList()
+                : LocaleListCompat.forLanguageTags(languageTag);
+        AppCompatDelegate.setApplicationLocales(locales);
+    }
+
+    /** The language tag in force, or an empty string when following the system. */
+    public String getActiveLanguageTag() {
+        LocaleListCompat locales = AppCompatDelegate.getApplicationLocales();
+        return locales.isEmpty() ? "" : locales.get(0).getLanguage();
     }
 
     private SharedPreferences prefs() {

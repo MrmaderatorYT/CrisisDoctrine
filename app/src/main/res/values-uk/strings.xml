@@ -339,4 +339,11 @@
     <string name="segment_state">Держава</string>
     <string name="segment_orders">Накази</string>
     <string name="segment_doctrine">Доктрина</string>
+    <string name="settings_title">Налаштування</string>
+    <string name="settings_language">Мова</string>
+    <string name="language_system">Як у системі</string>
+    <string name="language_active">Використовується</string>
+    <string name="settings_sound">Звук</string>
+    <string name="settings_sound_on">Звукові ефекти увімкнено</string>
+    <string name="settings_sound_off">Звукові ефекти вимкнено</string>
 </resources>
