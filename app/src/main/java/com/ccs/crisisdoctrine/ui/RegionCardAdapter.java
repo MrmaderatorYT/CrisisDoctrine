@@ -39,7 +39,8 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
                 public boolean areContentsTheSame(@NonNull Region oldItem, @NonNull Region newItem) {
                     return oldItem.getStabilityPercent() == newItem.getStabilityPercent()
                             && oldItem.getInsurgentPresencePercent() == newItem.getInsurgentPresencePercent()
-                            && oldItem.hasGarrison() == newItem.hasGarrison();
+                            && oldItem.hasGarrison() == newItem.hasGarrison()
+                            && oldItem.getSupplyPercent() == newItem.getSupplyPercent();
                 }
             };
 
@@ -71,6 +72,7 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
         private final TextView nameView;
         private final ProgressBar stabilityBar;
         private final ProgressBar insurgencyBar;
+        private final TextView supplyView;
 
         CardViewHolder(@NonNull View itemView, RegionCardAdapter adapter) {
             super(itemView);
@@ -80,6 +82,7 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
             nameView = itemView.findViewById(R.id.txt_card_name);
             stabilityBar = itemView.findViewById(R.id.progress_card_stability);
             insurgencyBar = itemView.findViewById(R.id.progress_card_insurgency);
+            supplyView = itemView.findViewById(R.id.txt_card_supply);
 
             itemView.setOnClickListener(v -> {
                 int position = getBindingAdapterPosition();
@@ -97,6 +100,15 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
             artView.setImageResource(RegionArt.resolveByTerrain(region.getId(), region.getTerrain()));
             nameView.setText(name);
             stabilityBar.setProgress(stability);
+            // Supply is surfaced only when it is actually hurting, so the card stays readable and
+            // a low number means "this is why the garrison here is not working".
+            if (region.hasGarrison() && region.getSupplyPercent() < 70) {
+                supplyView.setVisibility(View.VISIBLE);
+                supplyView.setText(itemView.getContext().getString(
+                        R.string.card_supply, region.getSupplyPercent()));
+            } else {
+                supplyView.setVisibility(View.GONE);
+            }
             insurgencyBar.setProgress(insurgency);
             garrisonBadge.setVisibility(region.hasGarrison() ? View.VISIBLE : View.GONE);
             dangerBadge.setVisibility(

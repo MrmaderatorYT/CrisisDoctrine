@@ -3,6 +3,7 @@ package com.ccs.crisisdoctrine.engine;
 import com.ccs.crisisdoctrine.model.Advisor;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
+import com.ccs.crisisdoctrine.model.BudgetPosture;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.Faction;
 import com.ccs.crisisdoctrine.model.DilemmaTemplate;
@@ -173,6 +174,15 @@ public final class GameEngine {
      */
     private static final double STARTING_POLITICAL_CAPITAL = 18.0;
 
+    // --- Debt ---
+    private static final double DEBT_INTEREST_RATE = 0.012;
+    /** Borrowing under duress costs more than borrowing by choice. */
+    private static final double DEBT_PENALTY_RATE = 0.15;
+    private static final double DEBT_REPAY_SHARE = 0.25;
+    private static final double DEFAULT_THRESHOLD = 2500.0;
+    private static final double DEFAULT_AUTHORITY_HIT = -15.0;
+    private static final String DEFAULT_SOURCE = "default";
+
 
     // --- Campaign timeline ---
     private static final long OFFENSIVE_DAY = 10;
@@ -262,6 +272,13 @@ public final class GameEngine {
     /** Chapters completed. Drives which beat fires and how hard the world pushes back. */
     private int chapter;
 
+    /** Accumulated unpayable expenses. Compounds, and past a threshold triggers a default. */
+    private double debt;
+    private boolean inDefault;
+
+    private BudgetPosture posture = BudgetPosture.BALANCED;
+    private long postureChangedDay = Long.MIN_VALUE;
+
     private boolean emergencyActive;
     private boolean partitionWarned;
     private boolean securedThisChapter;
@@ -350,6 +367,11 @@ public final class GameEngine {
                 modifiers.add(node.getModifierSourceId(), effect.getKey(), effect.getValue());
             }
         }
+        // One source id for every posture, so switching replaces the previous stance instead of
+        // stacking with it.
+        for (BudgetPosture.Effect effect : posture.getEffects()) {
+            modifiers.add(BudgetPosture.modifierSourceId(), effect.getKey(), effect.getValue());
+        }
         int merits = advisor.getVeteranMerits();
         if (merits > 0) {
             // Small, broad and stacking: experience past the perk pool should still be worth
@@ -411,6 +433,16 @@ public final class GameEngine {
         engine.chapter = saved.chapter;
         engine.emergencyActive = saved.emergencyActive;
         engine.legacyScore = saved.legacyScore;
+        engine.debt = saved.debt;
+        engine.inDefault = saved.inDefault;
+        if (saved.posture != null) {
+            try {
+                engine.posture = BudgetPosture.valueOf(saved.posture);
+            } catch (RuntimeException e) {
+                engine.posture = BudgetPosture.BALANCED;
+            }
+        }
+        engine.postureChangedDay = saved.postureChangedDay;
         engine.doctrines.restore(saved.ownedDoctrineIds, saved.lockedOutDoctrineIds);
         Map<String, Faction> restoredFactions = CampaignCodec.rebuildFactions(saved);
         if (!restoredFactions.isEmpty()) {
@@ -426,6 +458,12 @@ public final class GameEngine {
         // so a restored campaign must reapply them or the world silently becomes easier than the
         // one the player saved.
         engine.applyChapterPressure();
+        if (engine.inDefault) {
+            // Like the emergency, the default's penalties live in the bag and must be reapplied,
+            // or a reloaded campaign silently escapes the consequences it had earned.
+            engine.modifiers.add(DEFAULT_SOURCE, ModifierKey.ORDER_COST_MULT, 0.30);
+            engine.modifiers.add(DEFAULT_SOURCE, ModifierKey.INCOME_MULT, -0.15);
+        }
         if (engine.emergencyActive) {
             engine.modifiers.add(EMERGENCY_SOURCE, ModifierKey.ORDER_COST_MULT, -0.25);
             engine.modifiers.add(EMERGENCY_SOURCE, ModifierKey.TRUST_GAIN_MULT, -0.30);
@@ -520,6 +558,35 @@ public final class GameEngine {
         publishSnapshot(events);
     }
 
+    /** Changes the national budget stance. Costs no action points; has a cooldown instead. */
+    public void requestPosture(String postureName) {
+        runOnSimulationThread(() -> {
+            if (status.isGameOver() || pendingDilemma != null || pendingPerkOffer != null) {
+                return;
+            }
+            BudgetPosture next;
+            try {
+                next = BudgetPosture.valueOf(postureName);
+            } catch (RuntimeException e) {
+                return;
+            }
+            if (next == posture || !canChangePosture()) {
+                return;
+            }
+            posture = next;
+            postureChangedDay = day;
+            rebuildModifiers();
+            List<LogEntry> events = new ArrayList<>(1);
+            events.add(entry(LogEntry.Kind.POSTURE_CHANGED, next.getNameKey()));
+            publishSnapshot(events);
+        });
+    }
+
+    private boolean canChangePosture() {
+        return postureChangedDay == Long.MIN_VALUE
+                || day - postureChangedDay >= BudgetPosture.COOLDOWN_DAYS;
+    }
+
     /** Claims the pending level-up reward: picks perk option 0 or 1. */
     public void resolvePerkChoice(int optionIndex) {
         runOnSimulationThread(() -> applyPerkChoice(optionIndex));
@@ -605,6 +672,10 @@ public final class GameEngine {
             case ANTI_CORRUPTION_CAMPAIGN:
                 events.add(entry(LogEntry.Kind.ORDER_ANTICORR, region.getNameKey()));
                 break;
+            case BUILD_SUPPLY_DEPOT:
+                region.setSupplyHub(true);
+                events.add(entry(LogEntry.Kind.ORDER_DEPOT, region.getNameKey()));
+                break;
             case HEARTS_AND_MINDS:
             default:
                 events.add(entry(LogEntry.Kind.ORDER_HEARTS, region.getNameKey()));
@@ -652,9 +723,12 @@ public final class GameEngine {
         // Terrain is the point of the map layer: mountains at 0.65 mean a garrison there projects
         // barely two thirds of its strength, so some regions genuinely cannot be held by force and
         // have to be negotiated with instead.
+        // Supply is the third factor, and the one with teeth: an unsupplied garrison projects a
+        // quarter of its strength, so where force is applied now matters as much as how much.
         return modifiers.scale(ModifierKey.SUPPRESSION_MULT,
                 region.getGarrison().getSuppressionPower()
-                        * region.getTerrain().getSuppressionFactor());
+                        * region.getTerrain().getSuppressionFactor()
+                        * SupplyNetwork.suppressionFactor(region));
     }
 
     /** Mirrors the checks the UI uses to enable buttons; the engine stays authoritative. */
@@ -706,6 +780,7 @@ public final class GameEngine {
         runEconomyPhase(events);
         runTimelinePhase(events);
         maybeRunRandomEvent(events);
+        runSupplyPhase();
         runFactionPhase(events);
         runInsurgencyPhase(events);
         runStabilityPhase();
@@ -1100,6 +1175,20 @@ public final class GameEngine {
      * <p>Placed before the insurgency phase so a faction's recruitment and attacks are part of the
      * same day the growth formula then resolves, rather than landing a day late.</p>
      */
+    /**
+     * Recomputes supply, then ages the cut routes.
+     *
+     * <p>Runs before the faction and insurgency phases so a route cut yesterday is already
+     * throttling suppression today, rather than a day late.</p>
+     */
+    private void runSupplyPhase() {
+        List<Region> all = new ArrayList<>(regions.values());
+        SupplyNetwork.recompute(all, modifiers.get(ModifierKey.SUPPLY_RANGE_FLAT));
+        for (Region region : all) {
+            region.ageRoutes();
+        }
+    }
+
     private void runFactionPhase(List<LogEntry> events) {
         // Spread seeds unowned cells in neighbouring regions; without adoption a campaign would
         // slowly refill with anonymous insurgents, which is what factions replaced.
@@ -1159,7 +1248,36 @@ public final class GameEngine {
         income = modifiers.scale(ModifierKey.INCOME_MULT,
                 modifiers.offset(ModifierKey.INCOME_FLAT, income));
         expenses = modifiers.scale(ModifierKey.EXPENSES_MULT, expenses);
-        treasury = Math.max(0.0, treasury + income - expenses);
+        // Servicing what is already owed is an expense like any other.
+        expenses += debt * DEBT_INTEREST_RATE;
+
+        double balance = treasury + income - expenses;
+        if (balance >= 0.0) {
+            treasury = balance;
+            // Spare money pays down the debt rather than piling up, so recovery is automatic once
+            // the books balance.
+            double repayment = Math.min(debt, balance * DEBT_REPAY_SHARE);
+            treasury -= repayment;
+            debt -= repayment;
+        } else {
+            // Previously: treasury = max(0, ...), which silently forgave anything unpayable. The
+            // state could run an army it could not fund, indefinitely, with no consequence at all.
+            treasury = 0.0;
+            debt += -balance * (1.0 + DEBT_PENALTY_RATE);
+            if (!inDefault && debt > DEFAULT_THRESHOLD) {
+                inDefault = true;
+                advisor.changeAuthority(DEFAULT_AUTHORITY_HIT);
+                modifiers.add(DEFAULT_SOURCE, ModifierKey.ORDER_COST_MULT, 0.30);
+                modifiers.add(DEFAULT_SOURCE, ModifierKey.INCOME_MULT, -0.15);
+                events.add(entry(LogEntry.Kind.TREASURY_DEFAULT,
+                        String.valueOf(Math.round(debt))));
+            }
+        }
+        if (inDefault && debt < DEFAULT_THRESHOLD * 0.5) {
+            inDefault = false;
+            modifiers.removeSource(DEFAULT_SOURCE);
+            events.add(entry(LogEntry.Kind.TREASURY_RECOVERED));
+        }
 
         double capitalGain = modifiers.scale(ModifierKey.POLITICAL_CAPITAL_MULT,
                 modifiers.offset(ModifierKey.POLITICAL_CAPITAL_FLAT,
@@ -1490,7 +1608,7 @@ public final class GameEngine {
         }
         GameState snapshot = new GameState(day, treasury, armiesInReserve, copies,
                 advisor.copy(), actionPointsLeft, status, pendingDilemma, pendingPerkOffer,
-                politicalCapital, doctrines, events);
+                politicalCapital, doctrines, debt, posture, canChangePosture(), events);
         Listener currentListener = listener;
         if (currentListener != null) {
             currentListener.onGameStateUpdated(snapshot);
@@ -1524,6 +1642,10 @@ public final class GameEngine {
         save.chapter = chapter;
         save.emergencyActive = emergencyActive;
         save.legacyScore = legacyScore;
+        save.debt = debt;
+        save.inDefault = inDefault;
+        save.posture = posture.name();
+        save.postureChangedDay = postureChangedDay;
         save.ownedDoctrineIds.addAll(doctrines.getOwnedIds());
         save.lockedOutDoctrineIds.addAll(doctrines.getLockedOutIds());
         if (pendingDilemma != null) {

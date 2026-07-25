@@ -9,6 +9,7 @@ import com.ccs.crisisdoctrine.engine.DoctrineRules;
 import com.ccs.crisisdoctrine.engine.OrderRules;
 import com.ccs.crisisdoctrine.engine.WorldGenerator;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
+import com.ccs.crisisdoctrine.model.BudgetPosture;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.DilemmaTemplate;
 import com.ccs.crisisdoctrine.model.DoctrineBranch;
@@ -131,13 +132,19 @@ public final class ChoiceFactory {
     // In-game
     // ------------------------------------------------------------------
 
-    public static ChoicePanelState main() {
+    public static ChoicePanelState main(GameState state) {
         List<ChoiceOption> options = new ArrayList<>();
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.NEXT_DAY,
                         TextRef.res(R.string.choice_next_day))
                 .accent(ChoiceOption.Accent.PRIMARY)
                 .icon(R.drawable.px_sunrise)
+                .build());
+        options.add(ChoiceOption.of(
+                        ChoiceOption.Action.OPEN_POSTURES,
+                        TextRef.res(R.string.choice_postures))
+                .subtitle(TextRef.nameKey(state.getPosture().getNameKey()))
+                .icon(R.drawable.px_briefcase)
                 .build());
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.OPEN_DOCTRINES,
@@ -157,6 +164,34 @@ public final class ChoiceFactory {
                 .icon(R.drawable.px_retreat)
                 .build());
         return new ChoicePanelState(null, options);
+    }
+
+    /**
+     * The national budget stance.
+     *
+     * <p>The current posture is listed as adopted rather than hidden, so the screen also answers
+     * "what am I on right now" without the player having to remember.</p>
+     */
+    public static ChoicePanelState postures(GameState state) {
+        List<ChoiceOption> options = new ArrayList<>();
+        for (BudgetPosture posture : BudgetPosture.values()) {
+            ChoiceOption.Builder builder = ChoiceOption.of(
+                            ChoiceOption.Action.CHOOSE_POSTURE,
+                            TextRef.nameKey(posture.getNameKey()))
+                    .operand(posture.name())
+                    .subtitle(TextRef.nameKey(posture.getDescriptionKey()))
+                    .icon(R.drawable.px_briefcase)
+                    .accent(posture == state.getPosture()
+                            ? ChoiceOption.Accent.POSITIVE : ChoiceOption.Accent.NEUTRAL);
+            if (posture == state.getPosture()) {
+                builder.disabled(TextRef.res(R.string.reason_posture_current));
+            } else if (!state.isPostureChangeable()) {
+                builder.disabled(TextRef.res(R.string.reason_posture_cooldown));
+            }
+            options.add(builder.build());
+        }
+        options.add(back(ChoiceOption.Action.BACK_TO_MAIN));
+        return new ChoicePanelState(TextRef.res(R.string.posture_title), options);
     }
 
     /** Orders available in one region, each carrying its cost, effect and any refusal. */
@@ -411,6 +446,8 @@ public final class ChoiceFactory {
                 return TextRef.res(R.string.reason_region_garrisoned);
             case NO_GARRISON_TO_WITHDRAW:
                 return TextRef.res(R.string.reason_no_garrison);
+            case ALREADY_A_DEPOT:
+                return TextRef.res(R.string.reason_already_depot);
             case BLOCKED_BY_PENDING_CHOICE:
             case GAME_OVER:
             default:
@@ -430,6 +467,8 @@ public final class ChoiceFactory {
                 return R.string.op_fund_infrastructure;
             case ANTI_CORRUPTION_CAMPAIGN:
                 return R.string.op_anti_corruption;
+            case BUILD_SUPPLY_DEPOT:
+                return R.string.op_build_depot;
             case HEARTS_AND_MINDS:
             default:
                 return R.string.op_hearts_minds;
@@ -448,6 +487,8 @@ public final class ChoiceFactory {
                 return R.string.op_fund_infrastructure_desc;
             case ANTI_CORRUPTION_CAMPAIGN:
                 return R.string.op_anti_corruption_desc;
+            case BUILD_SUPPLY_DEPOT:
+                return R.string.op_build_depot_desc;
             case HEARTS_AND_MINDS:
             default:
                 return R.string.op_hearts_minds_desc;
@@ -466,6 +507,8 @@ public final class ChoiceFactory {
                 return R.drawable.px_tools;
             case ANTI_CORRUPTION_CAMPAIGN:
                 return R.drawable.px_cuffs;
+            case BUILD_SUPPLY_DEPOT:
+                return R.drawable.px_truck;
             case HEARTS_AND_MINDS:
             default:
                 return R.drawable.px_heart;
@@ -481,6 +524,7 @@ public final class ChoiceFactory {
                 return ChoiceOption.Accent.WARNING;
             case HEARTS_AND_MINDS:
             case FUND_INFRASTRUCTURE:
+            case BUILD_SUPPLY_DEPOT:
                 return ChoiceOption.Accent.POSITIVE;
             default:
                 return ChoiceOption.Accent.NEUTRAL;

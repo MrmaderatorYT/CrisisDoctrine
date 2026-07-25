@@ -2,7 +2,9 @@ package com.ccs.crisisdoctrine.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -62,6 +64,23 @@ public class Region {
     /** Local insurgent organisation; never null — a defeated cell simply has zero fighters. */
     private InsurgentCell insurgentCell;
 
+    /** Whether supply originates here. The capital always is; others can be built. */
+    private boolean supplyHub;
+
+    /**
+     * How well supplied this region currently is, 0..1. Derived each day by the supply pass, held
+     * here so the UI can show it and the suppression formula can read it without recomputing.
+     */
+    private double supplyRatio = 1.0;
+
+    /**
+     * Neighbour id → days the route to it stays cut.
+     *
+     * <p>A map, so {@link #copy()} must build a new one. Sharing it would let the UI thread read a
+     * table the simulation is editing — the exact hazard the deep copy exists to prevent.</p>
+     */
+    private final Map<String, Integer> routeStatus = new HashMap<>();
+
     /**
      * Legacy constructor: plains at the origin.
      *
@@ -99,7 +118,54 @@ public class Region {
         copy.budgetPerTick = budgetPerTick;
         copy.garrison = garrison == null ? null : garrison.copy();
         copy.insurgentCell = insurgentCell.copy();
+        copy.supplyHub = supplyHub;
+        copy.supplyRatio = supplyRatio;
+        // A new map, not the same reference: see the field comment.
+        copy.routeStatus.putAll(routeStatus);
         return copy;
+    }
+
+    public boolean isSupplyHub() {
+        return supplyHub;
+    }
+
+    public void setSupplyHub(boolean supplyHub) {
+        this.supplyHub = supplyHub;
+    }
+
+    public double getSupplyRatio() {
+        return supplyRatio;
+    }
+
+    public void setSupplyRatio(double supplyRatio) {
+        this.supplyRatio = Math.max(0.0, Math.min(1.0, supplyRatio));
+    }
+
+    public int getSupplyPercent() {
+        return (int) Math.round(supplyRatio * 100.0);
+    }
+
+    /** Whether the road to a neighbour is currently passable for supply. */
+    public boolean isRouteOpen(String neighbourId) {
+        Integer daysCut = routeStatus.get(neighbourId);
+        return daysCut == null || daysCut <= 0;
+    }
+
+    public void cutRoute(String neighbourId, int days) {
+        routeStatus.put(neighbourId, Math.max(0, days));
+    }
+
+    /** Called once per day; a route reopens on its own once nobody is ambushing it. */
+    public void ageRoutes() {
+        for (Map.Entry<String, Integer> entry : routeStatus.entrySet()) {
+            if (entry.getValue() > 0) {
+                entry.setValue(entry.getValue() - 1);
+            }
+        }
+    }
+
+    public Map<String, Integer> getRouteStatus() {
+        return Collections.unmodifiableMap(routeStatus);
     }
 
     public Terrain getTerrain() {

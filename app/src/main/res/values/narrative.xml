@@ -134,4 +134,15 @@
         <item>The last cell of %1$s is broken up. Its name goes into the archive.</item>
         <item>%1$s is finished. What remains of it is a court case.</item>
     </string-array>
+    <string-array name="nar_faction_ambush_convoy">
+        <item>%1$s burns a supply convoy on the road into %2$s. The route is closed for days.</item>
+        <item>%1$s mines the approach to %2$s. Nothing gets through until engineers clear it.</item>
+        <item>%1$s takes the pass above %2$s. The garrison there is on what it already has.</item>
+    </string-array>
+
+    <string-array name="nar_unattributed_ambush_convoy">
+        <item>A supply convoy burns on the road into %1$s. Nobody claims it.</item>
+        <item>The road into %1$s is mined overnight. No group takes responsibility.</item>
+        <item>Supply into %1$s stops moving. Who closed the road is not known.</item>
+    </string-array>
 </resources>

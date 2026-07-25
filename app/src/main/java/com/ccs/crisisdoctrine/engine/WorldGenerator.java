@@ -89,6 +89,9 @@ public final class WorldGenerator {
 
             Region region = new Region(idByIndex.get(i), names[i], adjacent, terrain,
                     points[i][0], points[i][1], population);
+            // Supply originates at the capital. Without a hub the whole country would read as
+            // unsupplied and every garrison would sit at a quarter strength from day one.
+            region.setSupplyHub(i == capital);
             applyStartingMetrics(rng, region, terrain, distance, i == capital);
             regions.add(region);
         }
@@ -356,7 +359,12 @@ public final class WorldGenerator {
         region.setInfrastructure(infrastructure);
         region.setCorruption(corruption);
         region.setPopulationSupport(support);
-        region.setResourceOutput(region.getPopulation() * 0.55 * terrain.getIncomeFactor());
+        // 0.28, not 0.55. At the old rate a generated republic earned roughly twice what it
+        // spent, so money was never a constraint: every order was affordable every day, the
+        // treasury only grew, and the debt path could not be reached even deliberately. This puts
+        // generated worlds on the same footing as the hand-authored scenario, which was already
+        // tight (~700 income against ~555 expenses).
+        region.setResourceOutput(region.getPopulation() * 0.28 * terrain.getIncomeFactor());
         region.setBudgetPerTick(60.0 + region.getPopulation() * 0.06);
 
         // Insurgency starts where the state is weakest: far, rugged, and poorly supported. The

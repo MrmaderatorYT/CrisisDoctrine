@@ -57,7 +57,7 @@ public class GameViewModel extends AndroidViewModel {
     /** Which set of choices the bottom panel is showing. */
     public enum ChoicePanel {
         SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, SETUP_WORLD,
-        MAIN, PICK_ORDER, DOCTRINES, GAME_OVER
+        MAIN, PICK_ORDER, DOCTRINES, POSTURES, GAME_OVER
     }
 
     private static final Logger LOG = Logger.getLogger(GameViewModel.class.getName());
@@ -212,13 +212,16 @@ public class GameViewModel extends AndroidViewModel {
             case DOCTRINES:
                 choices.setValue(ChoiceFactory.doctrines(state));
                 break;
+            case POSTURES:
+                choices.setValue(ChoiceFactory.postures(state));
+                break;
             case PICK_ORDER: {
                 Region region = getOrderRegion();
                 if (region == null) {
                     // The selected region is gone. Fall back to the main panel here rather than
                     // calling backToMain() — that would mutate LiveData from inside a derivation
                     // and re-enter this method, which is exactly what the old render pass did.
-                    choices.setValue(ChoiceFactory.main());
+                    choices.setValue(ChoiceFactory.main(state));
                 } else {
                     choices.setValue(ChoiceFactory.orders(state, region));
                 }
@@ -226,7 +229,7 @@ public class GameViewModel extends AndroidViewModel {
             }
             case MAIN:
             default:
-                choices.setValue(ChoiceFactory.main());
+                choices.setValue(ChoiceFactory.main(state));
                 break;
         }
     }
@@ -454,6 +457,16 @@ public class GameViewModel extends AndroidViewModel {
                 break;
             case OPEN_DOCTRINES:
                 openDoctrines();
+                break;
+            case OPEN_POSTURES:
+                if (engine != null) {
+                    choicePanel.setValue(ChoicePanel.POSTURES);
+                }
+                break;
+            case CHOOSE_POSTURE:
+                if (engine != null && option.getOperand() != null) {
+                    engine.requestPosture(option.getOperand());
+                }
                 break;
             case LEAVE_CAMPAIGN:
                 leaveToStartScreen();

@@ -96,6 +96,10 @@ final class CampaignCodec {
         int chapter;
         boolean emergencyActive;
         int legacyScore;
+        double debt;
+        boolean inDefault;
+        String posture;
+        long postureChangedDay = Long.MIN_VALUE;
         final Set<String> ownedDoctrineIds = new LinkedHashSet<>();
         final Set<String> lockedOutDoctrineIds = new LinkedHashSet<>();
 
@@ -139,6 +143,10 @@ final class CampaignCodec {
         out.append("chapter=").append(save.chapter).append('\n');
         out.append("emergency=").append(save.emergencyActive).append('\n');
         out.append("legacy=").append(save.legacyScore).append('\n');
+        out.append("debt=").append(save.debt).append('\n');
+        out.append("inDefault=").append(save.inDefault).append('\n');
+        out.append("posture=").append(save.posture == null ? NONE : save.posture).append('\n');
+        out.append("postureDay=").append(save.postureChangedDay).append('\n');
         // Owned and locked-out are both written: a lockout must outlive the catalogue that caused
         // it, so it cannot be recomputed from the owned set on load.
         out.append("doctrines=").append(joinOrNone(save.ownedDoctrineIds)).append('\n');
@@ -236,7 +244,9 @@ final class CampaignCodec {
                     .append("x=").append(region.getMapX()).append('|')
                     .append("y=").append(region.getMapY()).append('|')
                     .append("pop=").append(region.getPopulation()).append('|')
-                    .append("adj=").append(joinList(region.getAdjacentRegionIds()))
+                    .append("adj=").append(joinList(region.getAdjacentRegionIds())).append('|')
+                    .append("hub=").append(region.isSupplyHub()).append('|')
+                    .append("cut=").append(joinCuts(region))
                     .append('\n');
         }
         return out.toString();
@@ -323,6 +333,18 @@ final class CampaignCodec {
                     break;
                 case "legacy":
                     save.legacyScore = Integer.parseInt(value);
+                    break;
+                case "debt":
+                    save.debt = Double.parseDouble(value);
+                    break;
+                case "inDefault":
+                    save.inDefault = Boolean.parseBoolean(value);
+                    break;
+                case "posture":
+                    save.posture = NONE.equals(value) ? null : value;
+                    break;
+                case "postureDay":
+                    save.postureChangedDay = Long.parseLong(value);
                     break;
                 case "doctrines":
                     readIds(value, save.ownedDoctrineIds);
@@ -438,6 +460,21 @@ final class CampaignCodec {
             "id", "stab", "pres", "infra", "corr", "supp", "res", "budget",
             "fighters", "funding", "army"};
 
+    /** Cut routes as {@code neighbour:days} pairs, so an ambush survives a reload. */
+    private static String joinCuts(Region region) {
+        StringBuilder out = new StringBuilder();
+        for (Map.Entry<String, Integer> entry : region.getRouteStatus().entrySet()) {
+            if (entry.getValue() == null || entry.getValue() <= 0) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append(',');
+            }
+            out.append(entry.getKey()).append(':').append(entry.getValue());
+        }
+        return out.length() == 0 ? NONE : out.toString();
+    }
+
     private static String joinList(List<String> values) {
         if (values.isEmpty()) {
             return NONE;
@@ -484,9 +521,26 @@ final class CampaignCodec {
                     }
                 }
             }
-            regions.add(new Region(entry.getKey(), name, adjacent, terrain,
+            Region rebuilt = new Region(entry.getKey(), name, adjacent, terrain,
                     (int) readDouble(f, "x", 0.0), (int) readDouble(f, "y", 0.0),
-                    readDouble(f, "pop", 100.0)));
+                    readDouble(f, "pop", 100.0));
+            rebuilt.setSupplyHub(Boolean.parseBoolean(f.get("hub")));
+            String cut = f.get("cut");
+            if (cut != null && !NONE.equals(cut)) {
+                for (String pair : cut.split(",")) {
+                    int colon = pair.lastIndexOf(':');
+                    if (colon <= 0) {
+                        continue;
+                    }
+                    try {
+                        rebuilt.cutRoute(pair.substring(0, colon),
+                                Integer.parseInt(pair.substring(colon + 1)));
+                    } catch (NumberFormatException e) {
+                        // A malformed pair costs one closed road, not the campaign.
+                    }
+                }
+            }
+            regions.add(rebuilt);
         }
         return regions.isEmpty() ? null : regions;
     }

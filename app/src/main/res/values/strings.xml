@@ -310,4 +310,26 @@
     <string name="dilemma_harvest_requisition_effect">Treasury +220 · support −10 · insurgency +5. Grain now, recruits later.</string>
     <string name="dilemma_harvest_opt_leave">Leave it with them</string>
     <string name="dilemma_harvest_leave_effect">Support +6 · stability +3. No money, and a quiet province.</string>
+    <string name="log_treasury_default">The state defaults. Debt stands at %1$s and nobody will lend against it; every contract now carries a premium, and the cabinet has questions.</string>
+    <string name="log_treasury_recovered">The debt is back within what creditors will tolerate. Terms normalise.</string>
+    <string name="hud_debt">−%1$d</string>
+    <string name="cd_debt">National debt: %1$d</string>
+    <string name="card_supply">Supply %1$d%%</string>
+    <string name="op_build_depot">Build a supply depot</string>
+    <string name="op_build_depot_desc">Supply originates here from now on. Expensive, permanent, and the only answer to a distant garrison.</string>
+    <string name="reason_already_depot">Already a depot</string>
+    <string name="log_order_depot">A supply depot is established in %1$s. Convoys will start from here rather than the capital.</string>
+    <string name="posture_title">Budget stance</string>
+    <string name="choice_postures">Budget stance</string>
+    <string name="posture_austerity">Austerity</string>
+    <string name="posture_austerity_desc">Expenses −30% · suppression −15% · development −25%. Rebuild the treasury and hold your breath.</string>
+    <string name="posture_balanced">Balanced</string>
+    <string name="posture_balanced_desc">No bonuses, no penalties.</string>
+    <string name="posture_development">Development</string>
+    <string name="posture_development_desc">Development +35% · income −10% · expenses +15%. Pay now, collect later.</string>
+    <string name="posture_war">War footing</string>
+    <string name="posture_war_desc">Suppression +30% · supply range +1 · income −25% · expenses +35% · capital −30%. Wins the war or bankrupts the state.</string>
+    <string name="reason_posture_current">Current stance</string>
+    <string name="reason_posture_cooldown">The cabinet will not revisit this yet</string>
+    <string name="log_posture_changed">The budget is reset to a new footing: %1$s. The ministries are told to plan accordingly.</string>
 </resources>

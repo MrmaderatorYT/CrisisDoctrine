@@ -39,6 +39,8 @@ public final class ChoiceOption {
         CHOOSE_PERK,
         REGION_REPORT,
         OPEN_DOCTRINES,
+        OPEN_POSTURES,
+        CHOOSE_POSTURE,
         LEAVE_CAMPAIGN,
         ADOPT_DOCTRINE
     }

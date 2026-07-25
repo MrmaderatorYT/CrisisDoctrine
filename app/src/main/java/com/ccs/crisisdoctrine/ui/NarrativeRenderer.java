@@ -45,6 +45,8 @@ public final class NarrativeRenderer {
         families.put("intel_named", R.array.nar_intel_named);
         families.put("intel_deepened", R.array.nar_intel_deepened);
         families.put("faction_destroyed", R.array.nar_faction_destroyed);
+        families.put("faction_ambush_convoy", R.array.nar_faction_ambush_convoy);
+        families.put("unattributed_ambush_convoy", R.array.nar_unattributed_ambush_convoy);
         FAMILIES = Collections.unmodifiableMap(families);
     }
 

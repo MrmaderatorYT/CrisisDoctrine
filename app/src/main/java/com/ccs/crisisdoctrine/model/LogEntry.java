@@ -44,6 +44,7 @@ public final class LogEntry {
         CAMPAIGN_RESUMED,
         // Order results
         ORDER_DEPLOY, ORDER_WITHDRAW, ORDER_SWEEP, ORDER_INFRA, ORDER_ANTICORR, ORDER_HEARTS,
+        ORDER_DEPOT,
         // On-demand region report
         REPORT_REGION, REPORT_GARRISON,
         // Campaign timeline beats
@@ -55,6 +56,8 @@ public final class LogEntry {
         NARRATIVE_GRIM, NARRATIVE_HOPEFUL, NARRATIVE_NEUTRAL, NARRATIVE_TENSE,
         // Crisis states and accolades. Recoverable situations, not endings.
         EMERGENCY_DECLARED, EMERGENCY_LIFTED, REGIONS_OVERRUN, REPUBLIC_SECURED,
+        TREASURY_DEFAULT, TREASURY_RECOVERED,
+        POSTURE_CHANGED,
         // Endings
         VICTORY, DEFEAT_STABILITY, DEFEAT_AUTHORITY, DEFEAT_INSURGENCY
     }

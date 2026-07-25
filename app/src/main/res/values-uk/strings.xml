@@ -310,4 +310,26 @@
     <string name="dilemma_harvest_requisition_effect">Скарбниця +220 · підтримка −10 · повстанці +5. Зерно зараз, рекрути потім.</string>
     <string name="dilemma_harvest_opt_leave">Залишити людям</string>
     <string name="dilemma_harvest_leave_effect">Підтримка +6 · стабільність +3. Грошей немає, зате провінція тиха.</string>
+    <string name="log_treasury_default">Держава оголошує дефолт. Борг становить %1$s, і під нього ніхто не позичає; кожен контракт тепер із надбавкою, а в кабінету є питання.</string>
+    <string name="log_treasury_recovered">Борг повертається в межі, які кредитори терплять. Умови нормалізуються.</string>
+    <string name="hud_debt">−%1$d</string>
+    <string name="cd_debt">Державний борг: %1$d</string>
+    <string name="card_supply">Постачання %1$d%%</string>
+    <string name="op_build_depot">Побудувати склад забезпечення</string>
+    <string name="op_build_depot_desc">Постачання надалі починається звідси. Дорого, назавжди — і єдина відповідь на віддалений гарнізон.</string>
+    <string name="reason_already_depot">Склад уже є</string>
+    <string name="log_order_depot">У регіоні %1$s створено склад забезпечення. Колони тепер вирушають звідси, а не зі столиці.</string>
+    <string name="posture_title">Бюджетна постанова</string>
+    <string name="choice_postures">Бюджетна постанова</string>
+    <string name="posture_austerity">Ощадність</string>
+    <string name="posture_austerity_desc">Витрати −30% · придушення −15% · розвиток −25%. Відбудувати скарбницю і затамувати дух.</string>
+    <string name="posture_balanced">Збалансовано</string>
+    <string name="posture_balanced_desc">Без бонусів і без штрафів.</string>
+    <string name="posture_development">Розвиток</string>
+    <string name="posture_development_desc">Розвиток +35% · дохід −10% · витрати +15%. Платити зараз, збирати потім.</string>
+    <string name="posture_war">Воєнний стан бюджету</string>
+    <string name="posture_war_desc">Придушення +30% · радіус постачання +1 · дохід −25% · витрати +35% · капітал −30%. Виграє війну або розорить державу.</string>
+    <string name="reason_posture_current">Поточна постанова</string>
+    <string name="reason_posture_cooldown">Кабінет поки не переглядатиме це</string>
+    <string name="log_posture_changed">Бюджет переводять на нову основу: %1$s. Міністерствам велено планувати відповідно.</string>
 </resources>

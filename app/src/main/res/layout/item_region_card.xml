@@ -72,6 +72,18 @@
             android:textAppearance="@style/TextAppearance.CD.Label"
             tools:text="Азарське нагір'я" />
 
+        <TextView
+            android:id="@+id/txt_card_supply"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.CD.Metric"
+            android:textColor="@color/log_negative"
+            android:visibility="gone"
+            tools:text="SUPPLY 38%"
+            tools:visibility="visible" />
+
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress_card_stability"
             style="@style/Widget.CD.MetricBar.Stability"

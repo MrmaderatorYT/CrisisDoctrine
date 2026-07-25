@@ -38,7 +38,17 @@ public enum PolicyDecision {
 
     /** Aid, jobs and amnesty programmes: wins population support, starves recruitment. */
     HEARTS_AND_MINDS(180.0, 2.0, -4.0, 3.0, 2.0, 10.0,
-            0.0, 20.0, 0.0, 5.0);
+            0.0, 20.0, 0.0, 5.0),
+
+    /**
+     * Makes the region a supply hub.
+     *
+     * <p>Exists because supply without this is punishment with no answer: a distant region sits at
+     * a quarter suppression and the player has no move that changes it. A depot is that move, and
+     * it is expensive enough to be a real commitment.</p>
+     */
+    BUILD_SUPPLY_DEPOT(320.0, 0.0, 0.0, 4.0, 0.0, 0.0,
+            30.0, 0.0, 0.0, 0.0);
 
     private final double treasuryCost;
     private final double stabilityDelta;

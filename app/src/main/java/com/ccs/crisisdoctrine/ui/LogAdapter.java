@@ -63,7 +63,8 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
             LogEntry.Kind.DEFEAT_STABILITY,
             LogEntry.Kind.DEFEAT_AUTHORITY, LogEntry.Kind.DEFEAT_INSURGENCY,
             LogEntry.Kind.NARRATIVE_GRIM,
-            LogEntry.Kind.EMERGENCY_DECLARED, LogEntry.Kind.REGIONS_OVERRUN);
+            LogEntry.Kind.EMERGENCY_DECLARED, LogEntry.Kind.REGIONS_OVERRUN,
+            LogEntry.Kind.TREASURY_DEFAULT);
     private static final Set<LogEntry.Kind> POSITIVE = EnumSet.of(
             LogEntry.Kind.INSURGENCY_FALL, LogEntry.Kind.REGION_STABILIZED,
             LogEntry.Kind.EVENT_AID, LogEntry.Kind.EVENT_DEFECTION,
@@ -71,14 +72,16 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
             LogEntry.Kind.TRUCE_HELD, LogEntry.Kind.REFUGEE_GRATITUDE,
             LogEntry.Kind.DOCTRINE_ADOPTED, LogEntry.Kind.VICTORY,
             LogEntry.Kind.NARRATIVE_HOPEFUL,
-            LogEntry.Kind.EMERGENCY_LIFTED, LogEntry.Kind.REPUBLIC_SECURED);
+            LogEntry.Kind.EMERGENCY_LIFTED, LogEntry.Kind.REPUBLIC_SECURED,
+            LogEntry.Kind.TREASURY_RECOVERED);
 
     /** Speaker key (first QUOTE argument) → pixel-art portrait. */
     private static final Map<String, Integer> SPEAKER_PORTRAITS = new HashMap<>();
     private static final Set<LogEntry.Kind> ORDERS = EnumSet.of(
             LogEntry.Kind.ORDER_DEPLOY, LogEntry.Kind.ORDER_WITHDRAW,
             LogEntry.Kind.ORDER_SWEEP, LogEntry.Kind.ORDER_INFRA,
-            LogEntry.Kind.ORDER_ANTICORR, LogEntry.Kind.ORDER_HEARTS);
+            LogEntry.Kind.ORDER_ANTICORR, LogEntry.Kind.ORDER_HEARTS,
+            LogEntry.Kind.ORDER_DEPOT);
 
     static {
         TEMPLATES.put(LogEntry.Kind.INTRO_ARRIVAL, R.string.log_intro_arrival);
@@ -102,6 +105,7 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         TEMPLATES.put(LogEntry.Kind.ORDER_INFRA, R.string.log_order_infra);
         TEMPLATES.put(LogEntry.Kind.ORDER_ANTICORR, R.string.log_order_anticorr);
         TEMPLATES.put(LogEntry.Kind.ORDER_HEARTS, R.string.log_order_hearts);
+        TEMPLATES.put(LogEntry.Kind.ORDER_DEPOT, R.string.log_order_depot);
         TEMPLATES.put(LogEntry.Kind.REPORT_REGION, R.string.log_report_region);
         TEMPLATES.put(LogEntry.Kind.REPORT_GARRISON, R.string.log_report_garrison);
         TEMPLATES.put(LogEntry.Kind.VICTORY, R.string.log_victory);
@@ -178,6 +182,7 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.REFUGEE_BACKLASH, R.drawable.px_retreat);
         ICONS.put(LogEntry.Kind.REFUGEE_GRATITUDE, R.drawable.px_heart);
         ICONS.put(LogEntry.Kind.CAMPAIGN_RESUMED, R.drawable.px_scroll);
+        ICONS.put(LogEntry.Kind.ORDER_DEPOT, R.drawable.px_truck);
         ICONS.put(LogEntry.Kind.VETERAN_MERIT, R.drawable.px_star);
         ICONS.put(LogEntry.Kind.DOCTRINE_ADOPTED, R.drawable.px_scroll);
         ICONS.put(LogEntry.Kind.NARRATIVE_GRIM, R.drawable.px_alert);
@@ -188,6 +193,9 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.EMERGENCY_LIFTED, R.drawable.px_sunrise);
         ICONS.put(LogEntry.Kind.REGIONS_OVERRUN, R.drawable.px_ruins);
         ICONS.put(LogEntry.Kind.REPUBLIC_SECURED, R.drawable.px_trophy);
+        ICONS.put(LogEntry.Kind.TREASURY_DEFAULT, R.drawable.px_moneybag);
+        ICONS.put(LogEntry.Kind.TREASURY_RECOVERED, R.drawable.px_coins);
+        ICONS.put(LogEntry.Kind.POSTURE_CHANGED, R.drawable.px_briefcase);
         // QUOTE icons come from SPEAKER_PORTRAITS, keyed by the entry's first argument.
 
         TEMPLATES.put(LogEntry.Kind.TRUCE_BROKEN, R.string.log_truce_broken);
@@ -202,6 +210,9 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         TEMPLATES.put(LogEntry.Kind.EMERGENCY_LIFTED, R.string.log_emergency_lifted);
         TEMPLATES.put(LogEntry.Kind.REGIONS_OVERRUN, R.string.log_regions_overrun);
         TEMPLATES.put(LogEntry.Kind.REPUBLIC_SECURED, R.string.log_republic_secured);
+        TEMPLATES.put(LogEntry.Kind.TREASURY_DEFAULT, R.string.log_treasury_default);
+        TEMPLATES.put(LogEntry.Kind.TREASURY_RECOVERED, R.string.log_treasury_recovered);
+        TEMPLATES.put(LogEntry.Kind.POSTURE_CHANGED, R.string.log_posture_changed);
         TEMPLATES.put(LogEntry.Kind.QUOTE, R.string.log_quote);
         TEMPLATES.put(LogEntry.Kind.CAMPAIGN_RESUMED, R.string.log_resumed);
 

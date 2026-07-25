@@ -44,7 +44,9 @@ public final class OrderRules {
         /** Deployment into a region that already has a garrison. */
         REGION_ALREADY_GARRISONED,
         /** Withdrawal from a region that has no garrison. */
-        NO_GARRISON_TO_WITHDRAW
+        NO_GARRISON_TO_WITHDRAW,
+        /** The region already supplies itself. */
+        ALREADY_A_DEPOT
     }
 
     private OrderRules() {
@@ -96,6 +98,11 @@ public final class OrderRules {
             case WITHDRAW_ARMY:
                 if (!region.hasGarrison()) {
                     return Refusal.NO_GARRISON_TO_WITHDRAW;
+                }
+                break;
+            case BUILD_SUPPLY_DEPOT:
+                if (region.isSupplyHub()) {
+                    return Refusal.ALREADY_A_DEPOT;
                 }
                 break;
             default:

@@ -184,8 +184,15 @@ final class FactionPhase {
                 * (faction.getOrganization() < 55.0 ? 1.4 : 0.8);
         double recruit = faction.getTreasury() > 80.0 ? 1.5 : 0.4;
 
-        double best = Math.max(Math.max(violence, extortion), Math.max(entrench, recruit));
-        if (best == violence) {
+        // Cutting a road is worth most when the target has a garrison worth starving.
+        double ambush = faction.getIdeology().getViolenceBias() * 0.9
+                * (target.hasGarrison() && target.getSupplyRatio() > 0.4 ? 1.8 : 0.2);
+
+        double best = Math.max(Math.max(violence, extortion),
+                Math.max(Math.max(entrench, recruit), ambush));
+        if (best == ambush) {
+            ambushConvoy(faction, target, world, events);
+        } else if (best == violence) {
             attack(faction, target, world, events);
         } else if (best == extortion) {
             extort(faction, target, world, events);
@@ -194,6 +201,31 @@ final class FactionPhase {
         } else {
             entrench(faction, target, world, events);
         }
+    }
+
+    /**
+     * Cuts a road into the target for a few days.
+     *
+     * <p>The point is not the damage, it is the isolation: a garrison whose supply route is cut
+     * drops toward a quarter effectiveness, so an ambush can achieve what an assault cannot.</p>
+     */
+    private static void ambushConvoy(Faction faction, Region target, World world,
+                                     List<LogEntry> events) {
+        List<String> neighbours = target.getAdjacentRegionIds();
+        if (neighbours.isEmpty()) {
+            attack(faction, target, world, events);
+            return;
+        }
+        String neighbourId = neighbours.get(world.rng().nextInt(neighbours.size()));
+        int days = 2 + world.rng().nextInt(3);
+        target.cutRoute(neighbourId, days);
+        Region neighbour = world.regionById(neighbourId);
+        if (neighbour != null) {
+            // Cut on both sides: the supply walk checks the road from whichever end it reaches.
+            neighbour.cutRoute(target.getId(), days);
+        }
+        events.add(attributed(faction, "faction_ambush_convoy", "unattributed_ambush_convoy",
+                Tone.GRIM, world, target));
     }
 
     private static void attack(Faction faction, Region target, World world,

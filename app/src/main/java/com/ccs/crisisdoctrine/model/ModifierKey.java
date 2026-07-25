@@ -58,6 +58,10 @@ public enum ModifierKey {
     /** Scales the funding insurgent cells accumulate. */
     INSURGENT_FUNDING_MULT(Kind.MULT),
 
+    // --- Logistics ---
+    /** Added to how many hops a supply hub reaches. */
+    SUPPLY_RANGE_FLAT(Kind.FLAT),
+
     // --- Political capital: the currency doctrines and diplomacy spend ---
     /** Added to political capital every day. */
     POLITICAL_CAPITAL_FLAT(Kind.FLAT),

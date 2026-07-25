@@ -85,6 +85,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView ordersView;
     private TextView levelView;
     private TextView capitalView;
+    private TextView debtView;
     private MaterialButton soundButton;
     private TextView choicesTitleView;
     private RecyclerView choicesView;
@@ -162,7 +163,8 @@ public class MainActivity extends AppCompatActivity {
                 }
                 GameViewModel.ChoicePanel panel = viewModel.getChoicePanel().getValue();
                 if (panel == GameViewModel.ChoicePanel.PICK_ORDER
-                        || panel == GameViewModel.ChoicePanel.DOCTRINES) {
+                        || panel == GameViewModel.ChoicePanel.DOCTRINES
+                        || panel == GameViewModel.ChoicePanel.POSTURES) {
                     viewModel.backToMain();
                     return;
                 }
@@ -190,6 +192,7 @@ public class MainActivity extends AppCompatActivity {
         ordersView = findViewById(R.id.txt_orders);
         levelView = findViewById(R.id.txt_level);
         capitalView = findViewById(R.id.txt_capital);
+        debtView = findViewById(R.id.txt_debt);
         soundButton = findViewById(R.id.btn_sound);
         choicesTitleView = findViewById(R.id.txt_choices_title);
         choicesView = findViewById(R.id.recycler_choices);
@@ -438,6 +441,17 @@ public class MainActivity extends AppCompatActivity {
         int capital = (int) Math.floor(state.getPoliticalCapital());
         capitalView.setText(String.valueOf(capital));
         capitalView.setContentDescription(getString(R.string.cd_capital, capital));
+
+        // Shown only when there is debt: a permanent zero would be noise, and its appearance is
+        // itself the signal that the state has started borrowing to function.
+        int debt = (int) Math.round(state.getDebt());
+        if (debt > 0) {
+            debtView.setVisibility(View.VISIBLE);
+            debtView.setText(getString(R.string.hud_debt, debt));
+            debtView.setContentDescription(getString(R.string.cd_debt, debt));
+        } else {
+            debtView.setVisibility(View.GONE);
+        }
 
         ordersView.setText(String.valueOf(state.getActionPointsLeft()));
         ordersView.setContentDescription(

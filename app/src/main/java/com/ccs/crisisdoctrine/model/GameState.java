@@ -38,6 +38,14 @@ public final class GameState {
     /** Deep copy: the UI must not be able to reach into the live doctrine state. */
     private final DoctrineState doctrines;
 
+    /** Accumulated unpayable expenses. Non-zero means the state is borrowing to function. */
+    private final double debt;
+
+    private final BudgetPosture posture;
+
+    /** False while the posture cooldown is still running. */
+    private final boolean postureChangeable;
+
     private final int nationalStabilityPercent;
     private final int nationalSupportPercent;
     private final int nationalCorruptionPercent;
@@ -53,6 +61,9 @@ public final class GameState {
                      PendingPerkOffer pendingPerkOffer,
                      double politicalCapital,
                      DoctrineState doctrineState,
+                     double debt,
+                     BudgetPosture posture,
+                     boolean postureChangeable,
                      List<LogEntry> events) {
         this.day = day;
         this.treasury = treasury;
@@ -65,6 +76,9 @@ public final class GameState {
         this.pendingPerkOffer = pendingPerkOffer;
         this.politicalCapital = politicalCapital;
         this.doctrines = new DoctrineState(doctrineState);
+        this.debt = debt;
+        this.posture = posture;
+        this.postureChangeable = postureChangeable;
         this.events = Collections.unmodifiableList(new ArrayList<>(events));
 
         double stabilitySum = 0.0;
@@ -79,6 +93,18 @@ public final class GameState {
         this.nationalStabilityPercent = (int) Math.round(stabilitySum / count);
         this.nationalSupportPercent = (int) Math.round(supportSum / count);
         this.nationalCorruptionPercent = (int) Math.round(corruptionSum / count);
+    }
+
+    public BudgetPosture getPosture() {
+        return posture;
+    }
+
+    public boolean isPostureChangeable() {
+        return postureChangeable;
+    }
+
+    public double getDebt() {
+        return debt;
     }
 
     public double getPoliticalCapital() {

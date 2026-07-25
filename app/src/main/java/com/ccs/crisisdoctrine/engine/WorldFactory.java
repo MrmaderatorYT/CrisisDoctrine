@@ -25,6 +25,7 @@ public final class WorldFactory {
         Region capital = new Region("verhava", "region_verhava",
                 Arrays.asList("kestrel_coast", "north_reaches", "azar_highlands", "dust_basin", "port_meridian"),
                 Terrain.URBAN, 500, 500, 1400.0);
+        capital.setSupplyHub(true);
         setMetrics(capital, 78, 5, 70, 45, 60, 330, 95);
         world.add(capital);
 
