@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether generated Latin-script names should be transliterated into the reader's script.
+         A resource flag rather than a hardcoded language list, so adding a locale is a resource
+         decision and not a code change. -->
+    <bool name="transliterate_names">false</bool>
+</resources>

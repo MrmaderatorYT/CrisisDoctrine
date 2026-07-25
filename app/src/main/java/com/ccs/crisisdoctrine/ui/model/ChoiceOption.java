@@ -39,6 +39,7 @@ public final class ChoiceOption {
         CHOOSE_PERK,
         REGION_REPORT,
         OPEN_DOCTRINES,
+        LEAVE_CAMPAIGN,
         ADOPT_DOCTRINE
     }
 
@@ -71,8 +72,15 @@ public final class ChoiceOption {
     private final TextRef subtitle;
     private final Integer iconRes;
 
-    /** Treasury cost to display, or null when the option is free or cost is meaningless. */
-    private final Integer treasuryCost;
+    /** Which currency a displayed cost is in. Two currencies now exist and they are not alike. */
+    public enum CostKind {
+        TREASURY,
+        POLITICAL_CAPITAL
+    }
+
+    /** Cost to display, or null when the option is free or cost is meaningless. */
+    private final Integer cost;
+    private final CostKind costKind;
 
     private final boolean enabled;
 
@@ -88,7 +96,8 @@ public final class ChoiceOption {
         this.title = builder.title;
         this.subtitle = builder.subtitle;
         this.iconRes = builder.iconRes;
-        this.treasuryCost = builder.treasuryCost;
+        this.cost = builder.cost;
+        this.costKind = builder.costKind;
         this.enabled = builder.enabled;
         this.disabledReason = builder.disabledReason;
         this.accent = builder.accent;
@@ -127,8 +136,12 @@ public final class ChoiceOption {
     }
 
     @Nullable
-    public Integer getTreasuryCost() {
-        return treasuryCost;
+    public Integer getCost() {
+        return cost;
+    }
+
+    public CostKind getCostKind() {
+        return costKind;
     }
 
     public boolean isEnabled() {
@@ -151,7 +164,8 @@ public final class ChoiceOption {
         private int index = -1;
         private TextRef subtitle;
         private Integer iconRes;
-        private Integer treasuryCost;
+        private Integer cost;
+        private CostKind costKind = CostKind.TREASURY;
         private boolean enabled = true;
         private TextRef disabledReason;
         private Accent accent = Accent.NEUTRAL;
@@ -182,7 +196,19 @@ public final class ChoiceOption {
         }
 
         public Builder cost(int treasuryCost) {
-            this.treasuryCost = treasuryCost;
+            return cost(treasuryCost, CostKind.TREASURY);
+        }
+
+        /**
+         * A displayed price and its currency.
+         *
+         * <p>The currency is not cosmetic: political capital was being shown in the treasury's gold
+         * and announced as "funds", so a doctrine looked like it cost money the player could see in
+         * the treasury figure — and could not work out why affording one did not help.</p>
+         */
+        public Builder cost(int amount, CostKind kind) {
+            this.cost = amount;
+            this.costKind = kind;
             return this;
         }
 

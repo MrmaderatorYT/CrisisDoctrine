@@ -67,6 +67,43 @@ def split_top_level_args(text, start):
     return args
 
 
+# Prefixes of keys the MODEL hands to the UI as name keys. These are resolved by name at runtime,
+# so a missing string is invisible until someone looks at the screen — which is exactly how the
+# doctrine tree shipped rendering "doctrine_branch_security" as its own heading.
+KEY_PREFIXES = (
+    "region_", "perk_", "archetype_", "difficulty_", "speaker_", "quote_",
+    "doctrine_", "terrain_",
+)
+
+KEY_LITERAL_RE = re.compile(r'"([a-z][a-z0-9_]{3,})"')
+DOCTRINE_ADD_RE = re.compile(r'add\(\s*"([a-z0-9_]+)"\s*,\s*DoctrineBranch\.')
+
+
+def collect_model_keys():
+    """
+    Name keys the model can produce, gathered from the sources rather than from a list here.
+
+    Two sources: string literals that look like name keys, and doctrine ids, whose keys are
+    DERIVED (doctrine_<id> / doctrine_<id>_desc) and therefore never appear as literals anywhere.
+    That derivation is precisely why the doctrine strings went unnoticed.
+    """
+    keys = set()
+    for folder, _, files in os.walk(SRC_ROOT):
+        for name in sorted(files):
+            if not name.endswith(".java"):
+                continue
+            text = io.open(os.path.join(folder, name), encoding="utf-8").read()
+            for literal in KEY_LITERAL_RE.findall(text):
+                # A literal ending in '_' is a prefix being concatenated (getNameKey builds
+                # "doctrine_" + id), not a key in its own right.
+                if literal.startswith(KEY_PREFIXES) and not literal.endswith("_"):
+                    keys.add(literal)
+            for doctrine_id in DOCTRINE_ADD_RE.findall(text):
+                keys.add("doctrine_" + doctrine_id)
+                keys.add("doctrine_" + doctrine_id + "_desc")
+    return keys
+
+
 def main():
     templates = read_templates()
     problems = []
@@ -104,7 +141,15 @@ def main():
                             "%s: R.string.%s wants %%%s$%s but argument %d is text (%s)"
                             % (name, key, position, conversion, index + 1, expression[:60]))
 
-    print("checked %d call site(s) against %d template(s)" % (checked, len(templates)))
+    model_keys = collect_model_keys()
+    for key in sorted(model_keys):
+        if key not in templates:
+            problems.append(
+                "R.string.%s is used as a name key by the model but has no string — it would "
+                "render as the raw key" % key)
+
+    print("checked %d call site(s) and %d model name key(s) against %d template(s)"
+          % (checked, len(model_keys), len(templates)))
     if problems:
         print("\n%d problem(s):" % len(problems))
         for problem in problems:

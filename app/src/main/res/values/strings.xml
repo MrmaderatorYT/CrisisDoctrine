@@ -284,4 +284,7 @@
     <string name="terrain_desert">Desert</string>
     <string name="terrain_marsh">Marshland</string>
     <string name="terrain_coast">Coast</string>
+    <string name="choice_leave_campaign">Leave to main menu</string>
+    <string name="choice_leave_campaign_desc">The campaign is saved; you can continue it later.</string>
+    <string name="cd_cost_capital">Cost: %1$d political capital</string>
 </resources>

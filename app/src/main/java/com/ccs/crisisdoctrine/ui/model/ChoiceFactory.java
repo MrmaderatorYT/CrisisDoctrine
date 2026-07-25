@@ -148,6 +148,13 @@ public final class ChoiceFactory {
                         TextRef.res(R.string.choice_region_report))
                 .icon(R.drawable.px_scroll)
                 .build());
+        // A way out of a running campaign. Its absence meant the only exit was killing the app.
+        options.add(ChoiceOption.of(
+                        ChoiceOption.Action.LEAVE_CAMPAIGN,
+                        TextRef.res(R.string.choice_leave_campaign))
+                .subtitle(TextRef.res(R.string.choice_leave_campaign_desc))
+                .icon(R.drawable.px_retreat)
+                .build());
         return new ChoicePanelState(null, options);
     }
 
@@ -271,7 +278,8 @@ public final class ChoiceFactory {
                             TextRef.nameKey(node.getNameKey()))
                     .operand(node.getId())
                     .subtitle(TextRef.nameKey(node.getDescriptionKey()))
-                    .cost(node.getPoliticalCapitalCost())
+                    .cost(node.getPoliticalCapitalCost(),
+                            ChoiceOption.CostKind.POLITICAL_CAPITAL)
                     .accent(doctrineAccent(refusal));
             if (refusal != DoctrineRules.Refusal.NONE) {
                 builder.disabled(doctrineRefusalText(refusal, node));

@@ -284,4 +284,7 @@
     <string name="terrain_desert">Пустеля</string>
     <string name="terrain_marsh">Заболочення</string>
     <string name="terrain_coast">Узбережжя</string>
+    <string name="choice_leave_campaign">Вийти в головне меню</string>
+    <string name="choice_leave_campaign_desc">Кампанію збережено; ви зможете продовжити її пізніше.</string>
+    <string name="cd_cost_capital">Вартість: %1$d політичного капіталу</string>
 </resources>

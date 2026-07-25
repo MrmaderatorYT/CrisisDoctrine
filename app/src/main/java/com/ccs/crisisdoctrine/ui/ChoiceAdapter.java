@@ -111,7 +111,8 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
                             && Objects.equals(a.getTitle(), b.getTitle())
                             && Objects.equals(a.getSubtitle(), b.getSubtitle())
                             && Objects.equals(a.getDisabledReason(), b.getDisabledReason())
-                            && Objects.equals(a.getTreasuryCost(), b.getTreasuryCost())
+                            && Objects.equals(a.getCost(), b.getCost())
+                            && a.getCostKind() == b.getCostKind()
                             && Objects.equals(a.getIconRes(), b.getIconRes());
                 }
             };
@@ -182,8 +183,11 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
                     ? null : option.getDisabledReason().resolve(context);
             setOptionalText(reasonView, reason);
 
-            Integer cost = option.getTreasuryCost();
+            Integer cost = option.getCost();
             setOptionalText(costView, cost == null ? null : String.valueOf(cost));
+            costView.setTextColor(ContextCompat.getColor(context,
+                    option.getCostKind() == ChoiceOption.CostKind.POLITICAL_CAPITAL
+                            ? R.color.pal_sky : R.color.metric_treasury));
 
             Integer icon = option.getIconRes();
             if (icon == null) {
@@ -223,7 +227,10 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
             // instead of announcing five sibling views.
             StringBuilder spoken = new StringBuilder(title);
             if (cost != null) {
-                spoken.append(". ").append(context.getString(R.string.cd_cost, cost));
+                spoken.append(". ").append(context.getString(
+                        option.getCostKind() == ChoiceOption.CostKind.POLITICAL_CAPITAL
+                                ? R.string.cd_cost_capital : R.string.cd_cost,
+                        cost));
             }
             if (subtitle != null) {
                 spoken.append(". ").append(subtitle);

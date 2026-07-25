@@ -163,6 +163,15 @@ public final class GameEngine {
     private static final double POLITICAL_CAPITAL_PER_DAY = 2.0;
     private static final double POLITICAL_CAPITAL_PER_AUTHORITY = 1.0 / 50.0;
 
+    /**
+     * Starting capital, so the first doctrine is a few days away rather than eleven.
+     *
+     * <p>Capital began at zero and accrues around 3/day, so a tier-1 node at 30 was unreachable
+     * until day ~11. That meant a player opening the doctrine screen early found every single entry
+     * locked — which reads as a broken feature, not as a cost to save toward.</p>
+     */
+    private static final double STARTING_POLITICAL_CAPITAL = 18.0;
+
 
     // --- Campaign timeline ---
     private static final long OFFENSIVE_DAY = 10;
@@ -301,6 +310,7 @@ public final class GameEngine {
         this.archetype = archetype;
         this.difficulty = difficulty;
         this.treasury = treasury;
+        this.politicalCapital = STARTING_POLITICAL_CAPITAL;
         // Before action points are read: a modifier can grant extra orders per day, and a restored
         // campaign already owns perks at this point.
         rebuildModifiers();

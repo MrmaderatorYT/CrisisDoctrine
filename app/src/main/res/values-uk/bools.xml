@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ukrainian is Cyrillic: a generated name like "Verhav" reads as a foreign intrusion in the
+         middle of a sentence, so it becomes "Вергав". -->
+    <bool name="transliterate_names">true</bool>
+</resources>

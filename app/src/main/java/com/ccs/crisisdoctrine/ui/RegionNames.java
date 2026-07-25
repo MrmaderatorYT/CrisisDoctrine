@@ -1,6 +1,7 @@
 package com.ccs.crisisdoctrine.ui;
 
 import android.content.Context;
+import android.content.res.Resources;
 
 import com.ccs.crisisdoctrine.R;
 
@@ -8,63 +9,117 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Resolves language-neutral name keys from the model layer (region names, perk names,
- * perk descriptions) into localized strings. Any argument that is not a known key —
- * e.g. a number — passes through untouched, which is what lets {@code LogAdapter} run
- * every {@code LogEntry} argument through this map blindly.
+ * Resolves language-neutral name keys from the model into localized strings.
  *
- * <p>An explicit map (rather than reflective {@code getIdentifier()}) keeps lookups
- * fast, ProGuard-safe and compile-time checked.</p>
+ * <p>Anything that is not a known key — a number, a generated proper noun — passes through, which is
+ * what lets the journal run every {@link com.ccs.crisisdoctrine.model.LogEntry} argument through
+ * here blindly.</p>
+ *
+ * <h2>Why this is a name lookup and not a hand-written map</h2>
+ *
+ * <p>It used to be a static map of 36 entries, described in its own comment as "compile-time
+ * checked". It was not: nothing verified that the map covered every key the model could produce. So
+ * when the doctrine tree added 4 branch names, 32 node names and descriptions, and 8 terrain names,
+ * every one of them rendered as its raw key — the doctrine screen showed
+ * {@code doctrine_branch_security} and, worse, showed its refusal reasons as keys too, so a player
+ * could not even see what a doctrine required. Silent, and invisible until someone looked at the
+ * screen.</p>
+ *
+ * <p>Resolving by name removes the class of bug: a key that has a string gets it, always, without
+ * anyone remembering to register it. Each distinct key costs one {@link Resources#getIdentifier}
+ * call per process and is then cached, including misses — so generated names, which are looked up
+ * constantly and never found, do not pay for it twice.</p>
  */
 public final class RegionNames {
 
-    private static final Map<String, Integer> KEY_TO_RES = new HashMap<>();
+    /** Resolved ids by key. {@code 0} caches a miss so unknown keys are not looked up repeatedly. */
+    private static final Map<String, Integer> CACHE = new HashMap<>();
 
-    static {
-        KEY_TO_RES.put("region_verhava", R.string.region_verhava);
-        KEY_TO_RES.put("region_azar_highlands", R.string.region_azar_highlands);
-        KEY_TO_RES.put("region_kestrel_coast", R.string.region_kestrel_coast);
-        KEY_TO_RES.put("region_north_reaches", R.string.region_north_reaches);
-        KEY_TO_RES.put("region_port_meridian", R.string.region_port_meridian);
-        KEY_TO_RES.put("region_dust_basin", R.string.region_dust_basin);
-        KEY_TO_RES.put("perk_logistician", R.string.perk_logistician);
-        KEY_TO_RES.put("perk_logistician_desc", R.string.perk_logistician_desc);
-        KEY_TO_RES.put("perk_commander", R.string.perk_commander);
-        KEY_TO_RES.put("perk_commander_desc", R.string.perk_commander_desc);
-        KEY_TO_RES.put("perk_reformer", R.string.perk_reformer);
-        KEY_TO_RES.put("perk_reformer_desc", R.string.perk_reformer_desc);
-        KEY_TO_RES.put("perk_orator", R.string.perk_orator);
-        KEY_TO_RES.put("perk_orator_desc", R.string.perk_orator_desc);
-        KEY_TO_RES.put("speaker_def", R.string.speaker_def);
-        KEY_TO_RES.put("speaker_fin", R.string.speaker_fin);
-        KEY_TO_RES.put("speaker_cmd", R.string.speaker_cmd);
-        KEY_TO_RES.put("speaker_press", R.string.speaker_press);
-        KEY_TO_RES.put("quote_def_offensive", R.string.quote_def_offensive);
-        KEY_TO_RES.put("quote_fin_empty", R.string.quote_fin_empty);
-        KEY_TO_RES.put("quote_fin_aid", R.string.quote_fin_aid);
-        KEY_TO_RES.put("quote_cmd_deploy", R.string.quote_cmd_deploy);
-        KEY_TO_RES.put("quote_press_won", R.string.quote_press_won);
-        KEY_TO_RES.put("quote_press_lost", R.string.quote_press_lost);
-        KEY_TO_RES.put("archetype_general", R.string.archetype_general);
-        KEY_TO_RES.put("archetype_general_desc", R.string.archetype_general_desc);
-        KEY_TO_RES.put("archetype_technocrat", R.string.archetype_technocrat);
-        KEY_TO_RES.put("archetype_technocrat_desc", R.string.archetype_technocrat_desc);
-        KEY_TO_RES.put("archetype_populist", R.string.archetype_populist);
-        KEY_TO_RES.put("archetype_populist_desc", R.string.archetype_populist_desc);
-        KEY_TO_RES.put("difficulty_cadet", R.string.difficulty_cadet);
-        KEY_TO_RES.put("difficulty_cadet_desc", R.string.difficulty_cadet_desc);
-        KEY_TO_RES.put("difficulty_advisor", R.string.difficulty_advisor);
-        KEY_TO_RES.put("difficulty_advisor_desc", R.string.difficulty_advisor_desc);
-        KEY_TO_RES.put("difficulty_marshal", R.string.difficulty_marshal);
-        KEY_TO_RES.put("difficulty_marshal_desc", R.string.difficulty_marshal_desc);
-    }
+    /** Whether the current locale wants generated Latin names transliterated. */
+    private static Boolean transliterate;
 
     private RegionNames() {
         // Static utility class.
     }
 
     public static String resolve(Context context, String nameKey) {
-        Integer resId = KEY_TO_RES.get(nameKey);
-        return resId != null ? context.getString(resId) : nameKey;
+        if (nameKey == null || nameKey.isEmpty()) {
+            return nameKey;
+        }
+        Integer cached = CACHE.get(nameKey);
+        if (cached == null) {
+            cached = lookUp(context, nameKey);
+            CACHE.put(nameKey, cached);
+        }
+        if (cached != 0) {
+            return context.getString(cached);
+        }
+        // Not a resource: a number, or a name the generator invented.
+        return maybeTransliterate(context, nameKey);
+    }
+
+    private static Integer lookUp(Context context, String nameKey) {
+        // A key is always a lowercase identifier. Skipping anything else avoids a pointless
+        // resource lookup for every number the journal passes through.
+        if (!looksLikeKey(nameKey)) {
+            return 0;
+        }
+        try {
+            return context.getResources().getIdentifier(
+                    nameKey, "string", context.getPackageName());
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    private static boolean looksLikeKey(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            boolean allowed = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
+            if (!allowed) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Transliterates a generated name into the reader's script.
+     *
+     * <p>Generated region names are invented syllables, which is what lets them be shared by both
+     * locales — a proper noun does not translate. But "Verhav" in Cyrillic-script Ukrainian text
+     * reads as a foreign intrusion, so it becomes "Вергав". The generator stays language-neutral and
+     * the script decision lives here, where the locale is known.</p>
+     *
+     * <p>Whether to transliterate is a resource flag, so the locale system decides rather than a
+     * hardcoded list of languages.</p>
+     */
+    private static String maybeTransliterate(Context context, String value) {
+        if (transliterate == null) {
+            transliterate = context.getResources().getBoolean(R.bool.transliterate_names);
+        }
+        if (!transliterate || !isLatinWord(value)) {
+            return value;
+        }
+        return Transliterator.toCyrillic(value);
+    }
+
+    private static boolean isLatinWord(String value) {
+        boolean anyLetter = false;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+                anyLetter = true;
+            } else if (c != ' ' && c != '-' && c != '\'' && !(c >= '0' && c <= '9')) {
+                return false;
+            }
+        }
+        return anyLetter;
+    }
+
+    /** Test seam: the cache is keyed by resource name, which changes with configuration. */
+    public static void clearCaches() {
+        CACHE.clear();
+        transliterate = null;
     }
 }

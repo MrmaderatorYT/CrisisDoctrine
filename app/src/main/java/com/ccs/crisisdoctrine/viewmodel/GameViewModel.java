@@ -1,6 +1,8 @@
 package com.ccs.crisisdoctrine.viewmodel;
 
 import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -59,6 +61,8 @@ public class GameViewModel extends AndroidViewModel {
     }
 
     private static final Logger LOG = Logger.getLogger(GameViewModel.class.getName());
+    private static final String PREFS_FILE = "crisis_settings";
+    private static final String PREF_SOUND_ENABLED = "sound_enabled";
     private static final String SAVE_FILE = "campaign.save";
     private static final String JOURNAL_FILE = "journal.save";
     private static final int JOURNAL_PERSIST_LIMIT = 300;
@@ -78,7 +82,14 @@ public class GameViewModel extends AndroidViewModel {
     private final MutableLiveData<List<LogEntry>> journal = new MutableLiveData<>();
     private final MutableLiveData<ChoicePanel> choicePanel =
             new MutableLiveData<>(ChoicePanel.SETUP_HOME);
-    private final MutableLiveData<Boolean> soundEnabled = new MutableLiveData<>(true);
+    /**
+     * Seeded from preferences, not hardcoded to true.
+     *
+     * <p>This was in-memory only, so turning sound off lasted exactly as long as the process: a
+     * reinstall, or simply the app being evicted, brought it back. A setting the player has to keep
+     * re-applying is not a setting.</p>
+     */
+    private final MutableLiveData<Boolean> soundEnabled;
     private final MutableLiveData<Boolean> saveAvailable = new MutableLiveData<>();
     private final MutableLiveData<Boolean> engineFaulted = new MutableLiveData<>(false);
 
@@ -100,6 +111,8 @@ public class GameViewModel extends AndroidViewModel {
 
     public GameViewModel(@NonNull Application application) {
         super(application);
+        soundEnabled = new MutableLiveData<>(
+                prefs().getBoolean(PREF_SOUND_ENABLED, true));
         // Seeded off the main thread: the setup panel renders correctly with no save, and the
         // "Continue campaign" button appears as soon as the check comes back.
         saveAvailable.setValue(false);
@@ -442,6 +455,9 @@ public class GameViewModel extends AndroidViewModel {
             case OPEN_DOCTRINES:
                 openDoctrines();
                 break;
+            case LEAVE_CAMPAIGN:
+                leaveToStartScreen();
+                break;
             case ADOPT_DOCTRINE:
                 adoptDoctrine(option.getOperand());
                 break;
@@ -538,7 +554,38 @@ public class GameViewModel extends AndroidViewModel {
 
     public void toggleSound() {
         Boolean current = soundEnabled.getValue();
-        soundEnabled.setValue(current == null || !current);
+        boolean next = current == null || !current;
+        soundEnabled.setValue(next);
+        // Committed immediately rather than on some later lifecycle callback: the process can be
+        // killed at any point after this tap, and losing the change is the bug being fixed.
+        prefs().edit().putBoolean(PREF_SOUND_ENABLED, next).apply();
+    }
+
+    private SharedPreferences prefs() {
+        return getApplication().getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE);
+    }
+
+    /**
+     * Leaves the campaign and returns to the start screen.
+     *
+     * <p>There was no way out of a running campaign at all: the only exit was killing the app from
+     * the OS. The engine is shut down and the save is left alone, so "Continue campaign" picks the
+     * campaign back up exactly where it was — abandoning the screen is not abandoning the run.</p>
+     */
+    public void leaveToStartScreen() {
+        if (engine != null) {
+            engine.shutdown();
+            engine = null;
+        }
+        orderRegionId = null;
+        pendingArchetype = null;
+        pendingDifficulty = null;
+        engineFaulted.setValue(false);
+        resetJournal();
+        gameState.setValue(null);
+        // The save exists, so the start panel will offer to continue.
+        ioExecutor.execute(() -> saveAvailable.postValue(saveFile().exists()));
+        choicePanel.setValue(ChoicePanel.SETUP_HOME);
     }
 
     /** Appends a textual situation report for every region to the journal. */
