@@ -25,6 +25,7 @@ PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES_DIR = os.path.join(PROJECT_DIR, "app", "src", "main", "res")
 
 STRING_RE = re.compile(r'<string name="([^"]+)"[^>]*>(.*?)</string>', re.S)
+ARRAY_RE = re.compile(r'<string-array name="([^"]+)">(.*?)</string-array>', re.S)
 PLACEHOLDER_RE = re.compile(r"%(\d+)\$([a-zA-Z])")
 
 
@@ -32,6 +33,25 @@ def read_strings(path):
     with io.open(path, encoding="utf-8") as handle:
         body = handle.read()
     return dict(STRING_RE.findall(body))
+
+
+def read_arrays(folder):
+    """
+    Narrative pools, as {name: item count}.
+
+    Counts are deliberately NOT compared across locales: the renderer resolves a variant as
+    seed mod length, precisely so each language can carry as many phrasings as it wants. What
+    must match is which families exist — a missing family silently falls back to nar_unknown,
+    so that locale would quietly lose an entire event's prose.
+    """
+    result = {}
+    path = os.path.join(RES_DIR, folder, "narrative.xml")
+    if not os.path.exists(path):
+        return result
+    body = io.open(path, encoding="utf-8").read()
+    for name, items in ARRAY_RE.findall(body):
+        result[name] = items.count("<item>")
+    return result
 
 
 def placeholders(value):
@@ -57,6 +77,11 @@ def main():
                     "values/strings.xml: %s uses %%%s$%s — journal templates must use only "
                     "$s, because LogEntry arguments are always Strings"
                     % (key, index, conversion))
+
+    base_arrays = read_arrays("values")
+    for name, count in sorted(base_arrays.items()):
+        if count == 0:
+            problems.append("values/narrative.xml: %s is empty" % name)
 
     locales = sorted(
         name for name in os.listdir(RES_DIR)
@@ -97,9 +122,22 @@ def main():
                         "%s: %s placeholder %%%s$ is $%s but the base locale has $%s"
                         % (label, key, index, got, want))
 
-        print("%-22s %3d keys" % (locale, len(translated)))
+        arrays = read_arrays(locale)
+        for name in sorted(set(base_arrays) - set(arrays)):
+            problems.append("%s/narrative.xml: missing pool %s — that locale would fall back to "
+                            "nar_unknown for the whole family" % (locale, name))
+        for name in sorted(set(arrays) - set(base_arrays)):
+            problems.append("%s/narrative.xml: pool %s does not exist in the base locale"
+                            % (locale, name))
+        for name in sorted(set(arrays) & set(base_arrays)):
+            if arrays[name] == 0:
+                problems.append("%s/narrative.xml: %s is empty" % (locale, name))
 
-    print("%-22s %3d keys" % ("values (base)", len(base)))
+        print("%-22s %3d keys, %2d narrative pool(s)"
+              % (locale, len(translated), len(arrays)))
+
+    print("%-22s %3d keys, %2d narrative pool(s)"
+          % ("values (base)", len(base), len(base_arrays)))
 
     if problems:
         print("\n%d problem(s):" % len(problems))

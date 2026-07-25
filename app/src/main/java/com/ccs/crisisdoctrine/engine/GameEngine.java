@@ -14,11 +14,13 @@ import com.ccs.crisisdoctrine.model.InsurgentCell;
 import com.ccs.crisisdoctrine.model.LogEntry;
 import com.ccs.crisisdoctrine.model.ModifierBag;
 import com.ccs.crisisdoctrine.model.ModifierKey;
+import com.ccs.crisisdoctrine.model.NarrativeRecipe;
 import com.ccs.crisisdoctrine.model.PendingDilemma;
 import com.ccs.crisisdoctrine.model.PendingPerkOffer;
 import com.ccs.crisisdoctrine.model.Perk;
 import com.ccs.crisisdoctrine.model.PolicyDecision;
 import com.ccs.crisisdoctrine.model.Region;
+import com.ccs.crisisdoctrine.model.Tone;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -974,48 +976,81 @@ public final class GameEngine {
         }
     }
 
+    /**
+     * The daily random event, now narrated by a generated recipe rather than a fixed sentence.
+     *
+     * <p>Each outcome names a template family and supplies a variant seed; the phrasing is chosen
+     * per locale at render time. So the same scandal reads differently on different days, and adding
+     * more phrasings is a resource change with no code behind it.</p>
+     *
+     * <p>Also fixes a silent hole: the ambush and defection branches could apply nothing at all (no
+     * garrison anywhere; too few fighters to lose), and the 40% roll then produced a completely
+     * empty day with no journal line — indistinguishable from the roll having failed. Both now fall
+     * back to an outcome that always applies.</p>
+     */
     private void maybeRunRandomEvent(List<LogEntry> events) {
         if (random.nextDouble() >= DAILY_EVENT_CHANCE) {
             return;
         }
         List<Region> all = new ArrayList<>(regions.values());
         Region region = all.get(random.nextInt(all.size()));
+        long variant = random.nextInt(1_000_000);
+
         switch (random.nextInt(5)) {
             case 0:
                 region.setCorruption(region.getCorruption() + SCANDAL_CORRUPTION);
                 advisor.changeAuthority(SCANDAL_AUTHORITY);
-                events.add(entry(LogEntry.Kind.EVENT_SCANDAL, region.getNameKey()));
+                events.add(narrate("scandal", Tone.GRIM, variant, region));
                 break;
             case 1:
                 region.setPopulationSupport(region.getPopulationSupport() + AID_SUPPORT);
-                events.add(entry(LogEntry.Kind.EVENT_AID, region.getNameKey()));
+                events.add(narrate("aid", Tone.HOPEFUL, variant, region));
                 break;
-            case 2:
+            case 2: {
                 Region garrisoned = pickGarrisonedRegion(all);
-                if (garrisoned != null) {
-                    Army army = garrisoned.getGarrison();
-                    army.setUnitCount(Math.max(1, army.getUnitCount() - 1));
-                    advisor.changeResolve(AMBUSH_RESOLVE);
-                    events.add(entry(LogEntry.Kind.EVENT_AMBUSH, garrisoned.getNameKey()));
+                if (garrisoned == null) {
+                    // Nothing to ambush. Fall through to funding, which always applies.
+                    fundInsurgents(all, variant, events);
+                    break;
                 }
+                Army army = garrisoned.getGarrison();
+                army.setUnitCount(Math.max(1, army.getUnitCount() - 1));
+                advisor.changeResolve(AMBUSH_RESOLVE);
+                events.add(narrate("ambush", Tone.GRIM, variant, garrisoned));
                 break;
+            }
             case 3:
-                Region hottest = pickMostInsurgentRegion(all);
-                InsurgentCell cell = hottest.getInsurgentCell();
-                cell.setFunding(cell.getFunding() + EVENT_FUNDING_BOOST);
-                events.add(entry(LogEntry.Kind.EVENT_FUNDING, hottest.getNameKey()));
+                fundInsurgents(all, variant, events);
                 break;
             case 4:
-            default:
+            default: {
                 Region contested = pickMostInsurgentRegion(all);
-                if (contested.getInsurgentCell().getFighters() > DEFECTION_FIGHTERS) {
-                    contested.getInsurgentCell().setFighters(
-                            contested.getInsurgentCell().getFighters() - DEFECTION_FIGHTERS);
-                    advisor.changeResolve(DEFECTION_RESOLVE);
-                    events.add(entry(LogEntry.Kind.EVENT_DEFECTION, contested.getNameKey()));
+                if (contested.getInsurgentCell().getFighters() <= DEFECTION_FIGHTERS) {
+                    // Too few fighters for anyone to defect. Fall through rather than go silent.
+                    fundInsurgents(all, variant, events);
+                    break;
                 }
+                contested.getInsurgentCell().setFighters(
+                        contested.getInsurgentCell().getFighters() - DEFECTION_FIGHTERS);
+                advisor.changeResolve(DEFECTION_RESOLVE);
+                events.add(narrate("defection", Tone.HOPEFUL, variant, contested));
                 break;
+            }
         }
+    }
+
+    private void fundInsurgents(List<Region> all, long variant, List<LogEntry> events) {
+        Region hottest = pickMostInsurgentRegion(all);
+        InsurgentCell cell = hottest.getInsurgentCell();
+        cell.setFunding(modifiers.scale(ModifierKey.INSURGENT_FUNDING_MULT,
+                cell.getFunding() + EVENT_FUNDING_BOOST));
+        events.add(narrate("funding", Tone.TENSE, variant, hottest));
+    }
+
+    /** Builds a generated dispatch about one region. */
+    private LogEntry narrate(String templateId, Tone tone, long variant, Region region) {
+        return new NarrativeRecipe(templateId, tone, variant, region.getNameKey())
+                .toLogEntry(day);
     }
 
     private Region pickGarrisonedRegion(List<Region> all) {

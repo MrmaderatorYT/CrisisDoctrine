@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Generated-dispatch prose pools.
+
+    One array per template family. The engine picks a family and a variant seed; the renderer takes
+    seed mod length, so the two languages need not agree on how many phrasings they have. Adding
+    variety here is a content change with no code behind it — which is the whole reason the engine
+    emits recipes instead of sentences.
+
+    RULES for anything added here:
+      * %1$s is the region. Further slots are per family and documented above each array.
+      * Every entry in an array must be interchangeable: same facts, same slots, different words.
+        A variant that adds information the others lack makes the journal inconsistent between runs.
+      * Keep the count independent from the other locale's count. Do not "match" them.
+-->
+<resources>
+
+    <!-- Corruption scandal. Slot 1: region. -->
+    <string-array name="nar_scandal">
+        <item>Auditors in %1$s find a ministry warehouse that has been empty for months, and a ledger that says otherwise.</item>
+        <item>A procurement clerk in %1$s is arrested at the airport with three passports and no explanation.</item>
+        <item>The provincial accounts for %1$s do not reconcile. Nobody in the building will say whose signature is missing.</item>
+        <item>A contractor in %1$s bills the state twice for the same road. The road exists in neither invoice.</item>
+        <item>Journalists publish payroll records from %1$s. Half the names on it have never reported for work.</item>
+    </string-array>
+
+    <!-- Humanitarian or foreign aid arriving. Slot 1: region. -->
+    <string-array name="nar_aid">
+        <item>Relief convoys reach %1$s. For once, the queues are for something being handed out.</item>
+        <item>A field hospital opens in %1$s. The local council takes the credit and the state lets them.</item>
+        <item>Grain arrives in %1$s ahead of schedule. Small things like this are what people remember.</item>
+        <item>Wells are repaired across %1$s. The work is unglamorous and immediately noticed.</item>
+        <item>Schools in %1$s reopen with foreign textbooks and state teachers. Both sides call it a win.</item>
+    </string-array>
+
+    <!-- Ambush on government forces. Slot 1: region. -->
+    <string-array name="nar_ambush">
+        <item>A patrol is ambushed on the pass road in %1$s. Two vehicles are still burning at dusk.</item>
+        <item>Insurgents hit a supply column in %1$s and vanish into the treeline before the escort deploys.</item>
+        <item>A checkpoint outside %1$s is overrun at first light. The garrison retakes it by noon and buries four.</item>
+        <item>A roadside charge in %1$s kills a driver and costs the column a day.</item>
+        <item>Mortars fall on the barracks in %1$s. The shelling stops before the counter-battery finds anything.</item>
+    </string-array>
+
+    <!-- Insurgent funding arriving. Slot 1: region. -->
+    <string-array name="nar_funding">
+        <item>Money is moving into %1$s. New rifles appear faster than recruits can be trained to hold them.</item>
+        <item>Intelligence traces fresh transfers to the cells in %1$s. The accounts are foreign and well hidden.</item>
+        <item>Insurgents in %1$s start paying their fighters on time. That is more dangerous than any weapon.</item>
+        <item>Smuggled crates reach the hills above %1$s. Customs saw nothing; customs never does.</item>
+        <item>The cell in %1$s opens a war chest. Local shopkeepers are already being taxed by it.</item>
+    </string-array>
+
+    <!-- Fighters defecting to the government. Slot 1: region. -->
+    <string-array name="nar_defection">
+        <item>A dozen fighters walk out of the hills above %1$s and hand in their rifles.</item>
+        <item>A mid-level commander in %1$s surrenders with his whole section. He asks only that his name stays out of the papers.</item>
+        <item>Amnesty offices in %1$s process more men in one morning than in the previous month.</item>
+        <item>Word from %1$s: a cell has split, and the losing half wants terms.</item>
+        <item>Deserters from %1$s report that the pay has stopped. They came in hungry.</item>
+    </string-array>
+
+    <!-- Fallback when a template id is unknown, e.g. a save from a build that had more families. -->
+    <string-array name="nar_unknown">
+        <item>Reports from %1$s reach the ministry, incomplete.</item>
+    </string-array>
+</resources>

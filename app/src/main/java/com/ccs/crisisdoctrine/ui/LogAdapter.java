@@ -50,7 +50,8 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
     private static final Set<LogEntry.Kind> DILEMMA_PROMPTS = EnumSet.of(
             LogEntry.Kind.DILEMMA_TRUCE_PROMPT, LogEntry.Kind.DILEMMA_HOSTAGE_PROMPT,
             LogEntry.Kind.DILEMMA_AID_PROMPT, LogEntry.Kind.DILEMMA_REFUGEE_PROMPT,
-            LogEntry.Kind.LEVEL_UP, LogEntry.Kind.VETERAN_MERIT);
+            LogEntry.Kind.LEVEL_UP, LogEntry.Kind.VETERAN_MERIT,
+            LogEntry.Kind.NARRATIVE_TENSE);
     private static final Set<LogEntry.Kind> NEGATIVE = EnumSet.of(
             LogEntry.Kind.TREASURY_EMPTY, LogEntry.Kind.INSURGENCY_RISE,
             LogEntry.Kind.REGION_COLLAPSE, LogEntry.Kind.SPREAD,
@@ -60,13 +61,15 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
             LogEntry.Kind.TRUCE_BROKEN, LogEntry.Kind.KIDNAP_WAVE,
             LogEntry.Kind.AID_STRINGS, LogEntry.Kind.REFUGEE_BACKLASH,
             LogEntry.Kind.DEFEAT_STABILITY,
-            LogEntry.Kind.DEFEAT_AUTHORITY, LogEntry.Kind.DEFEAT_INSURGENCY);
+            LogEntry.Kind.DEFEAT_AUTHORITY, LogEntry.Kind.DEFEAT_INSURGENCY,
+            LogEntry.Kind.NARRATIVE_GRIM);
     private static final Set<LogEntry.Kind> POSITIVE = EnumSet.of(
             LogEntry.Kind.INSURGENCY_FALL, LogEntry.Kind.REGION_STABILIZED,
             LogEntry.Kind.EVENT_AID, LogEntry.Kind.EVENT_DEFECTION,
             LogEntry.Kind.SCRIPT_ELECTIONS_WON, LogEntry.Kind.PERK_GAINED,
             LogEntry.Kind.TRUCE_HELD, LogEntry.Kind.REFUGEE_GRATITUDE,
-            LogEntry.Kind.DOCTRINE_ADOPTED, LogEntry.Kind.VICTORY);
+            LogEntry.Kind.DOCTRINE_ADOPTED, LogEntry.Kind.VICTORY,
+            LogEntry.Kind.NARRATIVE_HOPEFUL);
 
     /** Speaker key (first QUOTE argument) → pixel-art portrait. */
     private static final Map<String, Integer> SPEAKER_PORTRAITS = new HashMap<>();
@@ -175,6 +178,10 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.CAMPAIGN_RESUMED, R.drawable.px_scroll);
         ICONS.put(LogEntry.Kind.VETERAN_MERIT, R.drawable.px_star);
         ICONS.put(LogEntry.Kind.DOCTRINE_ADOPTED, R.drawable.px_scroll);
+        ICONS.put(LogEntry.Kind.NARRATIVE_GRIM, R.drawable.px_alert);
+        ICONS.put(LogEntry.Kind.NARRATIVE_HOPEFUL, R.drawable.px_heart);
+        ICONS.put(LogEntry.Kind.NARRATIVE_NEUTRAL, R.drawable.px_scroll);
+        ICONS.put(LogEntry.Kind.NARRATIVE_TENSE, R.drawable.px_crosshair);
         // QUOTE icons come from SPEAKER_PORTRAITS, keyed by the entry's first argument.
 
         TEMPLATES.put(LogEntry.Kind.TRUCE_BROKEN, R.string.log_truce_broken);
@@ -213,6 +220,11 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
 
     /** Turns a language-neutral entry into localized prose. */
     public static String resolveText(Context context, LogEntry entry) {
+        // Generated dispatches have no fixed template: their sentence is chosen from a pool at
+        // render time, which is what makes the prose scale without new Kinds.
+        if (NarrativeRenderer.isNarrative(entry.getKind())) {
+            return NarrativeRenderer.resolve(context, entry);
+        }
         Integer template = TEMPLATES.get(entry.getKind());
         if (template == null) {
             return entry.toString(); // Defensive fallback; should never happen.

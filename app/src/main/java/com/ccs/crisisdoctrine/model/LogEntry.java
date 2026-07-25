@@ -50,6 +50,9 @@ public final class LogEntry {
         SCRIPT_OFFENSIVE, SCRIPT_ELECTIONS_WON, SCRIPT_ELECTIONS_LOST, SCRIPT_ATTRITION,
         // Advisor progression
         LEVEL_UP, PERK_GAINED, VETERAN_MERIT, DOCTRINE_ADOPTED,
+        // Generated dispatches. The Kind carries only tone; the sentence comes from a template
+        // family named in args[0]. See NarrativeRecipe.
+        NARRATIVE_GRIM, NARRATIVE_HOPEFUL, NARRATIVE_NEUTRAL, NARRATIVE_TENSE,
         // Endings
         VICTORY, DEFEAT_STABILITY, DEFEAT_AUTHORITY, DEFEAT_INSURGENCY
     }
