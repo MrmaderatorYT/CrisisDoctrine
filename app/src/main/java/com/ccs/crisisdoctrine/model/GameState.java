@@ -32,6 +32,12 @@ public final class GameState {
     /** Narrative entries produced by the step that created this snapshot. */
     private final List<LogEntry> events;
 
+    /** Currency for doctrines; accrues daily and is never spent on orders. */
+    private final double politicalCapital;
+
+    /** Deep copy: the UI must not be able to reach into the live doctrine state. */
+    private final DoctrineState doctrines;
+
     private final int nationalStabilityPercent;
     private final int nationalSupportPercent;
     private final int nationalCorruptionPercent;
@@ -45,6 +51,8 @@ public final class GameState {
                      GameStatus status,
                      PendingDilemma pendingDilemma,
                      PendingPerkOffer pendingPerkOffer,
+                     double politicalCapital,
+                     DoctrineState doctrineState,
                      List<LogEntry> events) {
         this.day = day;
         this.treasury = treasury;
@@ -55,6 +63,8 @@ public final class GameState {
         this.status = status;
         this.pendingDilemma = pendingDilemma;
         this.pendingPerkOffer = pendingPerkOffer;
+        this.politicalCapital = politicalCapital;
+        this.doctrines = new DoctrineState(doctrineState);
         this.events = Collections.unmodifiableList(new ArrayList<>(events));
 
         double stabilitySum = 0.0;
@@ -69,6 +79,14 @@ public final class GameState {
         this.nationalStabilityPercent = (int) Math.round(stabilitySum / count);
         this.nationalSupportPercent = (int) Math.round(supportSum / count);
         this.nationalCorruptionPercent = (int) Math.round(corruptionSum / count);
+    }
+
+    public double getPoliticalCapital() {
+        return politicalCapital;
+    }
+
+    public DoctrineState getDoctrines() {
+        return doctrines;
     }
 
     public long getDay() {

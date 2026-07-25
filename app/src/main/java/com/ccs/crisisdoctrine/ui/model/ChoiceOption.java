@@ -36,7 +36,9 @@ public final class ChoiceOption {
         BACK_TO_MAIN,
         RESOLVE_DILEMMA,
         CHOOSE_PERK,
-        REGION_REPORT
+        REGION_REPORT,
+        OPEN_DOCTRINES,
+        ADOPT_DOCTRINE
     }
 
     /**

@@ -18,8 +18,10 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Serializes a campaign to a line-based {@code key=value} text format and back.
@@ -88,6 +90,10 @@ final class CampaignCodec {
         long randomSeed;
         long rngDraws;
 
+        double politicalCapital;
+        final Set<String> ownedDoctrineIds = new LinkedHashSet<>();
+        final Set<String> lockedOutDoctrineIds = new LinkedHashSet<>();
+
         DilemmaType pendingDilemmaType;
         String pendingDilemmaRegionId;
         PendingPerkOffer pendingPerkOffer;
@@ -119,6 +125,12 @@ final class CampaignCodec {
         out.append("difficulty=").append(save.difficulty.name()).append('\n');
         out.append("seed=").append(save.randomSeed).append('\n');
         out.append("rngDraws=").append(save.rngDraws).append('\n');
+        out.append("politicalCapital=").append(save.politicalCapital).append('\n');
+        // Owned and locked-out are both written: a lockout must outlive the catalogue that caused
+        // it, so it cannot be recomputed from the owned set on load.
+        out.append("doctrines=").append(joinOrNone(save.ownedDoctrineIds)).append('\n');
+        out.append("doctrinesLocked=")
+                .append(joinOrNone(save.lockedOutDoctrineIds)).append('\n');
 
         Advisor advisor = save.advisor;
         out.append("advisor=")
@@ -258,6 +270,15 @@ final class CampaignCodec {
                 case "rngDraws":
                     save.rngDraws = Long.parseLong(value);
                     break;
+                case "politicalCapital":
+                    save.politicalCapital = Double.parseDouble(value);
+                    break;
+                case "doctrines":
+                    readIds(value, save.ownedDoctrineIds);
+                    break;
+                case "doctrinesLocked":
+                    readIds(value, save.lockedOutDoctrineIds);
+                    break;
                 case "advisor":
                     advisorFields = parseRecord(
                             value, "auth", "trust", "resolve", "xp", "perkPoints");
@@ -318,6 +339,32 @@ final class CampaignCodec {
                 perks,
                 (int) Double.parseDouble(advisorFields.get("perkPoints")));
         return save;
+    }
+
+    private static String joinOrNone(Set<String> ids) {
+        if (ids.isEmpty()) {
+            return NONE;
+        }
+        StringBuilder out = new StringBuilder();
+        for (String id : ids) {
+            if (out.length() > 0) {
+                out.append(',');
+            }
+            out.append(id);
+        }
+        return out.toString();
+    }
+
+    private static void readIds(String value, Set<String> into) {
+        if (NONE.equals(value) || value.isEmpty()) {
+            return;
+        }
+        for (String id : value.split(",")) {
+            String trimmed = id.trim();
+            if (!trimmed.isEmpty()) {
+                into.add(trimmed);
+            }
+        }
     }
 
     /** Subfield order of a format-1 {@code region=} line, used to migrate positional records. */

@@ -3,10 +3,15 @@ package com.ccs.crisisdoctrine.ui.model;
 import androidx.annotation.Nullable;
 
 import com.ccs.crisisdoctrine.R;
+import com.ccs.crisisdoctrine.engine.DoctrineCatalog;
+import com.ccs.crisisdoctrine.engine.DoctrineRules;
 import com.ccs.crisisdoctrine.engine.OrderRules;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.DilemmaType;
+import com.ccs.crisisdoctrine.model.DoctrineBranch;
+import com.ccs.crisisdoctrine.model.DoctrineNode;
+import com.ccs.crisisdoctrine.model.DoctrineState;
 import com.ccs.crisisdoctrine.model.GameState;
 import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.PendingDilemma;
@@ -106,6 +111,11 @@ public final class ChoiceFactory {
                 .icon(R.drawable.px_sunrise)
                 .build());
         options.add(ChoiceOption.of(
+                        ChoiceOption.Action.OPEN_DOCTRINES,
+                        TextRef.res(R.string.choice_doctrines))
+                .icon(R.drawable.px_star)
+                .build());
+        options.add(ChoiceOption.of(
                         ChoiceOption.Action.REGION_REPORT,
                         TextRef.res(R.string.choice_region_report))
                 .icon(R.drawable.px_scroll)
@@ -197,6 +207,78 @@ public final class ChoiceFactory {
                 .kicker(TextRef.res(R.string.perk_kicker))
                 .icon(R.drawable.px_star)
                 .build();
+    }
+
+    /**
+     * The doctrine tree, grouped by branch.
+     *
+     * <p>Rendered as a grouped list rather than a pannable graph of icons. On a phone the graph
+     * loses to the list on legibility every time, and the information that actually matters — what
+     * a doctrine does, what it costs, why it is unavailable — is text either way.</p>
+     *
+     * <p>Nothing is hidden. A locked-out doctrine stays listed as given up, because seeing the road
+     * not taken is what makes the choice feel committed to; an unmet prerequisite stays listed
+     * because it tells the player what to buy next.</p>
+     */
+    public static ChoicePanelState doctrines(GameState state) {
+        List<ChoiceOption> options = new ArrayList<>();
+        DoctrineState owned = state.getDoctrines();
+        double capital = state.getPoliticalCapital();
+
+        DoctrineBranch heading = null;
+        for (DoctrineNode node : DoctrineCatalog.all()) {
+            if (node.getBranch() != heading) {
+                heading = node.getBranch();
+                // An inert row acts as the branch heading: it keeps the list one flat adapter
+                // instead of introducing a second view type for four labels.
+                options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                                TextRef.nameKey(heading.getNameKey()))
+                        .accent(ChoiceOption.Accent.NEUTRAL)
+                        .build());
+            }
+
+            DoctrineRules.Refusal refusal = DoctrineRules.evaluate(owned, node, capital);
+            ChoiceOption.Builder builder = ChoiceOption.of(
+                            ChoiceOption.Action.ADOPT_DOCTRINE,
+                            TextRef.nameKey(node.getNameKey()))
+                    .operand(node.getId())
+                    .subtitle(TextRef.nameKey(node.getDescriptionKey()))
+                    .cost(node.getPoliticalCapitalCost())
+                    .accent(doctrineAccent(refusal));
+            if (refusal != DoctrineRules.Refusal.NONE) {
+                builder.disabled(doctrineRefusalText(refusal, node));
+            }
+            options.add(builder.build());
+        }
+
+        options.add(back(ChoiceOption.Action.BACK_TO_MAIN));
+        return new ChoicePanelState(TextRef.res(R.string.doctrine_title), options);
+    }
+
+    private static ChoiceOption.Accent doctrineAccent(DoctrineRules.Refusal refusal) {
+        switch (refusal) {
+            case NONE:
+                return ChoiceOption.Accent.PRIMARY;
+            case ALREADY_OWNED:
+                return ChoiceOption.Accent.POSITIVE;
+            default:
+                return ChoiceOption.Accent.NEUTRAL;
+        }
+    }
+
+    private static TextRef doctrineRefusalText(DoctrineRules.Refusal refusal, DoctrineNode node) {
+        switch (refusal) {
+            case ALREADY_OWNED:
+                return TextRef.res(R.string.reason_doctrine_owned);
+            case LOCKED_OUT:
+                return TextRef.res(R.string.reason_doctrine_locked);
+            case MISSING_PREREQUISITE:
+                return TextRef.res(R.string.reason_doctrine_prerequisite);
+            case NOT_ENOUGH_CAPITAL:
+            default:
+                return TextRef.res(R.string.reason_doctrine_capital,
+                        node.getPoliticalCapitalCost());
+        }
     }
 
     /** The campaign is over: what happened, and the way to start again. */

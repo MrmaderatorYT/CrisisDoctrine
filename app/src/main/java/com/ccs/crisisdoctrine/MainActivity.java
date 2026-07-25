@@ -75,8 +75,6 @@ public class MainActivity extends AppCompatActivity {
     private ChoiceAdapter choiceAdapter;
     private SoundManager soundManager;
 
-    private int soundedJournalSize;
-
     private RecyclerView journalView;
     private TextView dayView;
     private TextView treasuryView;
@@ -86,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView resolveView;
     private TextView ordersView;
     private TextView levelView;
+    private TextView capitalView;
     private MaterialButton soundButton;
     private TextView choicesTitleView;
     private RecyclerView choicesView;
@@ -161,8 +160,9 @@ public class MainActivity extends AppCompatActivity {
                         && current.getMood() != TakeoverState.Mood.DISASTER) {
                     return; // Modal: answer it.
                 }
-                if (viewModel.getChoicePanel().getValue()
-                        == GameViewModel.ChoicePanel.PICK_ORDER) {
+                GameViewModel.ChoicePanel panel = viewModel.getChoicePanel().getValue();
+                if (panel == GameViewModel.ChoicePanel.PICK_ORDER
+                        || panel == GameViewModel.ChoicePanel.DOCTRINES) {
                     viewModel.backToMain();
                     return;
                 }
@@ -189,6 +189,7 @@ public class MainActivity extends AppCompatActivity {
         resolveView = findViewById(R.id.txt_resolve);
         ordersView = findViewById(R.id.txt_orders);
         levelView = findViewById(R.id.txt_level);
+        capitalView = findViewById(R.id.txt_capital);
         soundButton = findViewById(R.id.btn_sound);
         choicesTitleView = findViewById(R.id.txt_choices_title);
         choicesView = findViewById(R.id.recycler_choices);
@@ -433,6 +434,10 @@ public class MainActivity extends AppCompatActivity {
         bindStat(resolveGroup, resolveView, resolveBar,
                 advisor.getResolvePercent(),
                 getString(R.string.cd_resolve, advisor.getResolvePercent()));
+
+        int capital = (int) Math.floor(state.getPoliticalCapital());
+        capitalView.setText(String.valueOf(capital));
+        capitalView.setContentDescription(getString(R.string.cd_capital, capital));
 
         ordersView.setText(String.valueOf(state.getActionPointsLeft()));
         ordersView.setContentDescription(

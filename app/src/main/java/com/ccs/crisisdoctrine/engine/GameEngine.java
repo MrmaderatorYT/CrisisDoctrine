@@ -5,6 +5,8 @@ import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.DilemmaType;
+import com.ccs.crisisdoctrine.model.DoctrineNode;
+import com.ccs.crisisdoctrine.model.DoctrineState;
 import com.ccs.crisisdoctrine.model.GameCommand;
 import com.ccs.crisisdoctrine.model.GameState;
 import com.ccs.crisisdoctrine.model.GameStatus;
@@ -144,10 +146,20 @@ public final class GameEngine {
     private static final int XP_PER_DILEMMA = 15;
     private static final int XP_REGION_STABILIZED = 40;
     private static final int XP_INSURGENCY_BROKEN = 25;
+    private static final int XP_PER_DOCTRINE = 20;
 
     /** Modifier source id for experience earned past the perk pool. */
     private static final String VETERAN_SOURCE = "veteran";
     private static final double VETERAN_BONUS_PER_MERIT = 0.02;
+
+    // --- Political capital: what doctrines are bought with ---
+    /**
+     * Deliberately not action points. There are only 1-3 of those a day and they belong to
+     * regional orders; making a doctrine compete with a sweep would mean the strategic layer ate
+     * the tactical one. Capital accrues on its own, so doctrine is a decision about time.
+     */
+    private static final double POLITICAL_CAPITAL_PER_DAY = 2.0;
+    private static final double POLITICAL_CAPITAL_PER_AUTHORITY = 1.0 / 50.0;
 
 
     // --- Campaign timeline ---
@@ -197,6 +209,11 @@ public final class GameEngine {
      * incrementally wherever a source set changes, so it cannot drift out of step with them.
      */
     private final ModifierBag modifiers = new ModifierBag();
+
+    /** Doctrines taken and given up. Contributes to {@link #modifiers}. */
+    private final DoctrineState doctrines = new DoctrineState();
+
+    private double politicalCapital;
 
     private long day = 0L;
     private double treasury;
@@ -274,6 +291,18 @@ public final class GameEngine {
                 modifiers.add(perk.getModifierSourceId(), effect.getKey(), effect.getValue());
             }
         }
+        for (String id : doctrines.getOwnedIds()) {
+            DoctrineNode node = DoctrineCatalog.byId(id);
+            if (node == null) {
+                // A save may name a doctrine this build no longer has. Skipping keeps the
+                // campaign playable instead of refusing to load it.
+                LOG.warning("Save references unknown doctrine: " + id);
+                continue;
+            }
+            for (DoctrineNode.Effect effect : node.getEffects()) {
+                modifiers.add(node.getModifierSourceId(), effect.getKey(), effect.getValue());
+            }
+        }
         int merits = advisor.getVeteranMerits();
         if (merits > 0) {
             // Small, broad and stacking: experience past the perk pool should still be worth
@@ -324,6 +353,11 @@ public final class GameEngine {
         engine.deployQuoteTold = saved.deployQuoteTold;
         engine.treasuryQuoteTold = saved.treasuryQuoteTold;
         engine.delayedEvents.addAll(saved.delayedEvents);
+        engine.politicalCapital = saved.politicalCapital;
+        engine.doctrines.restore(saved.ownedDoctrineIds, saved.lockedOutDoctrineIds);
+        // The bag was built in the constructor, before the doctrine set existed. Rebuild now, or
+        // a restored campaign would silently lose every doctrine effect it had paid for.
+        engine.rebuildModifiers();
         CampaignCodec.applyRegionStates(saved, engine.regions);
         if (saved.pendingDilemmaType != null) {
             Region region = engine.regions.get(saved.pendingDilemmaRegionId);
@@ -380,6 +414,38 @@ public final class GameEngine {
     /** Answers the pending story dilemma with option 0 or 1. */
     public void resolveDilemma(int optionIndex) {
         runOnSimulationThread(() -> applyDilemmaChoice(optionIndex));
+    }
+
+    /**
+     * Commits political capital to a doctrine. Costs no action points by design — see
+     * {@link #POLITICAL_CAPITAL_PER_DAY}.
+     */
+    public void requestDoctrine(String nodeId) {
+        runOnSimulationThread(() -> adoptDoctrine(nodeId));
+    }
+
+    private void adoptDoctrine(String nodeId) {
+        if (status.isGameOver() || pendingDilemma != null || pendingPerkOffer != null) {
+            return;
+        }
+        DoctrineNode node = DoctrineCatalog.byId(nodeId);
+        if (node == null) {
+            return;
+        }
+        // Re-validated here even though the UI greys out unavailable nodes: the panel is built from
+        // a snapshot, and a day can advance between rendering it and tapping it.
+        if (DoctrineRules.evaluate(doctrines, node, politicalCapital)
+                != DoctrineRules.Refusal.NONE) {
+            return;
+        }
+        politicalCapital -= node.getPoliticalCapitalCost();
+        doctrines.take(node);
+        rebuildModifiers();
+
+        List<LogEntry> events = new ArrayList<>(1);
+        events.add(entry(LogEntry.Kind.DOCTRINE_ADOPTED, node.getNameKey()));
+        awardExperience(XP_PER_DOCTRINE);
+        publishSnapshot(events);
     }
 
     /** Claims the pending level-up reward: picks perk option 0 or 1. */
@@ -888,6 +954,12 @@ public final class GameEngine {
                 modifiers.offset(ModifierKey.INCOME_FLAT, income));
         expenses = modifiers.scale(ModifierKey.EXPENSES_MULT, expenses);
         treasury = Math.max(0.0, treasury + income - expenses);
+
+        double capitalGain = modifiers.scale(ModifierKey.POLITICAL_CAPITAL_MULT,
+                modifiers.offset(ModifierKey.POLITICAL_CAPITAL_FLAT,
+                        POLITICAL_CAPITAL_PER_DAY
+                                + advisor.getAuthority() * POLITICAL_CAPITAL_PER_AUTHORITY));
+        politicalCapital = Math.max(0.0, politicalCapital + capitalGain);
         events.add(entry(LogEntry.Kind.ECONOMY,
                 String.valueOf(Math.round(income)),
                 String.valueOf(Math.round(expenses)),
@@ -1130,7 +1202,8 @@ public final class GameEngine {
             copies.add(region.copy());
         }
         GameState snapshot = new GameState(day, treasury, armiesInReserve, copies,
-                advisor.copy(), actionPointsLeft, status, pendingDilemma, pendingPerkOffer, events);
+                advisor.copy(), actionPointsLeft, status, pendingDilemma, pendingPerkOffer,
+                politicalCapital, doctrines, events);
         Listener currentListener = listener;
         if (currentListener != null) {
             currentListener.onGameStateUpdated(snapshot);
@@ -1160,6 +1233,9 @@ public final class GameEngine {
         save.hasSeed = true;
         save.randomSeed = random.getSeed();
         save.rngDraws = random.getDraws();
+        save.politicalCapital = politicalCapital;
+        save.ownedDoctrineIds.addAll(doctrines.getOwnedIds());
+        save.lockedOutDoctrineIds.addAll(doctrines.getLockedOutIds());
         if (pendingDilemma != null) {
             save.pendingDilemmaType = pendingDilemma.getType();
             save.pendingDilemmaRegionId = pendingDilemma.getRegionId();

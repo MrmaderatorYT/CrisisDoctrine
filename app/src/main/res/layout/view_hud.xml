@@ -74,6 +74,22 @@
             android:textColor="@color/metric_treasury"
             tools:text="1240" />
 
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="@dimen/space_md"
+            android:layout_marginEnd="@dimen/space_xs"
+            android:importantForAccessibility="no"
+            android:src="@drawable/px_scroll" />
+
+        <TextView
+            android:id="@+id/txt_capital"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.CD.Figure"
+            android:textColor="@color/pal_sky"
+            tools:text="14" />
+
         <TextView
             android:id="@+id/txt_orders"
             android:layout_width="wrap_content"

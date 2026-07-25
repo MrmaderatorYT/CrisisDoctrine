@@ -53,7 +53,7 @@ public class GameViewModel extends AndroidViewModel {
 
     /** Which set of choices the bottom panel is showing. */
     public enum ChoicePanel {
-        SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, MAIN, PICK_ORDER, GAME_OVER
+        SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, MAIN, PICK_ORDER, DOCTRINES, GAME_OVER
     }
 
     private static final Logger LOG = Logger.getLogger(GameViewModel.class.getName());
@@ -189,6 +189,9 @@ public class GameViewModel extends AndroidViewModel {
         switch (panel) {
             case GAME_OVER:
                 choices.setValue(ChoiceFactory.gameOver());
+                break;
+            case DOCTRINES:
+                choices.setValue(ChoiceFactory.doctrines(state));
                 break;
             case PICK_ORDER: {
                 Region region = getOrderRegion();
@@ -402,6 +405,12 @@ public class GameViewModel extends AndroidViewModel {
             case REGION_REPORT:
                 appendRegionReport();
                 break;
+            case OPEN_DOCTRINES:
+                openDoctrines();
+                break;
+            case ADOPT_DOCTRINE:
+                adoptDoctrine(option.getOperand());
+                break;
             case NONE:
             default:
                 break;
@@ -417,6 +426,23 @@ public class GameViewModel extends AndroidViewModel {
         } catch (IllegalArgumentException e) {
             LOG.warning("Unknown " + type.getSimpleName() + ": " + name);
             return fallback;
+        }
+    }
+
+    public void openDoctrines() {
+        if (engine != null) {
+            choicePanel.setValue(ChoicePanel.DOCTRINES);
+        }
+    }
+
+    /**
+     * Stays on the doctrine panel afterwards, unlike issuing an order. Doctrines are bought in
+     * runs — a prerequisite then the node above it — so bouncing back to the main panel after each
+     * one would make the tree tedious to climb.
+     */
+    public void adoptDoctrine(String nodeId) {
+        if (engine != null && nodeId != null) {
+            engine.requestDoctrine(nodeId);
         }
     }
 
