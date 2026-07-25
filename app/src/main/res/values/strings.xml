@@ -105,6 +105,7 @@
     <string name="perk_orator_desc">trust gains and hearts-and-minds 50% stronger</string>
     <string name="log_level_up">You reach level %1$s. Experience opens a new specialization — choose one.</string>
     <string name="log_perk_gained">New specialization: %1$s.</string>
+    <string name="log_veteran_merit">Level %1$s. The pool of specializations is spent; the ministry logs %2$s commendations of long service — every one of them makes the apparatus a little more efficient.</string>
 
     <!-- Campaign timeline -->
     <string name="log_script_offensive">Coordinated insurgent offensive! Fighting erupts across %1$s and %2$s.</string>

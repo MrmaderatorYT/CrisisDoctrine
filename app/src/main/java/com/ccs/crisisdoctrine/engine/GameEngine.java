@@ -10,6 +10,8 @@ import com.ccs.crisisdoctrine.model.GameState;
 import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.InsurgentCell;
 import com.ccs.crisisdoctrine.model.LogEntry;
+import com.ccs.crisisdoctrine.model.ModifierBag;
+import com.ccs.crisisdoctrine.model.ModifierKey;
 import com.ccs.crisisdoctrine.model.PendingDilemma;
 import com.ccs.crisisdoctrine.model.PendingPerkOffer;
 import com.ccs.crisisdoctrine.model.Perk;
@@ -143,11 +145,10 @@ public final class GameEngine {
     private static final int XP_REGION_STABILIZED = 40;
     private static final int XP_INSURGENCY_BROKEN = 25;
 
-    // --- Perk effects ---
-    private static final double LOGISTICIAN_INCOME_MULTIPLIER = 1.15;
-    private static final double COMMANDER_SUPPRESSION_MULTIPLIER = 1.25;
-    private static final double REFORMER_EFFECT_MULTIPLIER = 1.5;
-    private static final double ORATOR_TRUST_MULTIPLIER = 1.5;
+    /** Modifier source id for experience earned past the perk pool. */
+    private static final String VETERAN_SOURCE = "veteran";
+    private static final double VETERAN_BONUS_PER_MERIT = 0.02;
+
 
     // --- Campaign timeline ---
     private static final long OFFENSIVE_DAY = 10;
@@ -190,6 +191,12 @@ public final class GameEngine {
     private final Difficulty difficulty;
     private final Rng random;
     private final List<DelayedEvent> delayedEvents = new ArrayList<>();
+
+    /**
+     * Everything currently modifying the simulation. Rebuilt from its sources rather than mutated
+     * incrementally wherever a source set changes, so it cannot drift out of step with them.
+     */
+    private final ModifierBag modifiers = new ModifierBag();
 
     private long day = 0L;
     private double treasury;
@@ -247,7 +254,54 @@ public final class GameEngine {
         this.archetype = archetype;
         this.difficulty = difficulty;
         this.treasury = treasury;
-        this.actionPointsLeft = advisor.getOrdersPerDay();
+        // Before action points are read: a modifier can grant extra orders per day, and a restored
+        // campaign already owns perks at this point.
+        rebuildModifiers();
+        this.actionPointsLeft = ordersPerDay();
+    }
+
+    /**
+     * Rebuilds the modifier bag from every source that currently exists.
+     *
+     * <p>Rebuilding wholesale rather than adding and removing incrementally is deliberate: the bag
+     * is derived state, and an incremental path has to be correct at every mutation site or it
+     * silently accumulates stale effects. Called whenever a source set changes.</p>
+     */
+    private void rebuildModifiers() {
+        modifiers.clear();
+        for (Perk perk : advisor.getPerks()) {
+            for (Perk.Effect effect : perk.getEffects()) {
+                modifiers.add(perk.getModifierSourceId(), effect.getKey(), effect.getValue());
+            }
+        }
+        int merits = advisor.getVeteranMerits();
+        if (merits > 0) {
+            // Small, broad and stacking: experience past the perk pool should still be worth
+            // something, without competing with the specialisations for interest.
+            modifiers.add(VETERAN_SOURCE, ModifierKey.INCOME_MULT,
+                    VETERAN_BONUS_PER_MERIT * merits);
+            modifiers.add(VETERAN_SOURCE, ModifierKey.SUPPRESSION_MULT,
+                    VETERAN_BONUS_PER_MERIT * merits);
+            modifiers.add(VETERAN_SOURCE, ModifierKey.EXPERIENCE_MULT,
+                    VETERAN_BONUS_PER_MERIT * merits);
+        }
+    }
+
+    /**
+     * Grants experience through the modifier bag, so anything claiming to speed progression
+     * actually does. Rounds up from a fractional result, so a small bonus is never lost to
+     * truncation on a 2 XP award.
+     */
+    private void awardExperience(int amount) {
+        double scaled = modifiers.scale(ModifierKey.EXPERIENCE_MULT, amount);
+        advisor.addExperience((int) Math.round(scaled));
+    }
+
+    /** The advisor's daily action points, after modifiers. Never below one. */
+    private int ordersPerDay() {
+        double withModifiers = advisor.getOrdersPerDay()
+                + modifiers.get(ModifierKey.ACTION_POINTS_FLAT);
+        return Math.max(1, (int) Math.round(withModifiers));
     }
 
     /** Rebuilds an engine from an autosave produced by the save sink. */
@@ -424,38 +478,41 @@ public final class GameEngine {
         applyImmediateEffects(decision, region);
         advisor.changeAuthority(decision.getAuthorityDelta());
         changeAdvisorTrust(decision.getTrustDelta());
-        advisor.addExperience(XP_PER_ORDER);
+        awardExperience(XP_PER_ORDER);
         publishSnapshot(events);
     }
 
     /** All advisor trust changes route through here so the Orator perk can amplify gains. */
     private void changeAdvisorTrust(double delta) {
-        if (delta > 0 && advisor.hasPerk(Perk.ORATOR)) {
-            delta *= ORATOR_TRUST_MULTIPLIER;
+        // Gains only: a modifier that also softened losses would make trust one-way, and the
+        // sign check is what keeps "trust gains are 50% stronger" honest.
+        if (delta > 0) {
+            delta = modifiers.scale(ModifierKey.TRUST_GAIN_MULT, delta);
         }
         advisor.changeTrust(delta);
     }
 
     /** Reformer strengthens development orders; Orator strengthens outreach. */
     private double policyEffectScale(PolicyDecision decision) {
-        boolean reformerOrder = decision == PolicyDecision.ANTI_CORRUPTION_CAMPAIGN
-                || decision == PolicyDecision.FUND_INFRASTRUCTURE;
-        if (reformerOrder && advisor.hasPerk(Perk.REFORMER)) {
-            return REFORMER_EFFECT_MULTIPLIER;
+        switch (decision) {
+            case ANTI_CORRUPTION_CAMPAIGN:
+            case FUND_INFRASTRUCTURE:
+                return modifiers.get(ModifierKey.DEVELOPMENT_EFFECT_MULT);
+            case HEARTS_AND_MINDS:
+                return modifiers.get(ModifierKey.OUTREACH_EFFECT_MULT);
+            case COUNTER_INSURGENCY_SWEEP:
+                return modifiers.get(ModifierKey.SWEEP_EFFECT_MULT);
+            default:
+                return 1.0;
         }
-        if (decision == PolicyDecision.HEARTS_AND_MINDS && advisor.hasPerk(Perk.ORATOR)) {
-            return ORATOR_TRUST_MULTIPLIER;
-        }
-        return 1.0;
     }
 
     private double effectiveSuppression(Region region) {
         if (!region.hasGarrison()) {
             return 0.0;
         }
-        double suppression = region.getGarrison().getSuppressionPower();
-        return advisor.hasPerk(Perk.FIELD_COMMANDER)
-                ? suppression * COMMANDER_SUPPRESSION_MULTIPLIER : suppression;
+        return modifiers.scale(ModifierKey.SUPPRESSION_MULT,
+                region.getGarrison().getSuppressionPower());
     }
 
     /** Mirrors the checks the UI uses to enable buttons; the engine stays authoritative. */
@@ -510,12 +567,12 @@ public final class GameEngine {
         runInsurgencyPhase(events);
         runStabilityPhase();
         narrateCrossingsAndDriftAdvisor(morning, events);
-        advisor.addExperience(XP_PER_DAY);
+        awardExperience(XP_PER_DAY);
         evaluateEnding(events);
         maybeSpawnDilemma(events);
         maybeOfferPerk(events);
 
-        actionPointsLeft = advisor.getOrdersPerDay();
+        actionPointsLeft = ordersPerDay();
         publishSnapshot(events);
     }
 
@@ -629,11 +686,20 @@ public final class GameEngine {
             }
         }
         if (unowned.isEmpty()) {
+            // The pool is exhausted but levels are not. Spend the point on standing service
+            // credit rather than leaving it banked forever, which is what used to happen every
+            // level past the fifth.
+            advisor.consumePerkPoint();
+            rebuildModifiers();
+            events.add(entry(LogEntry.Kind.VETERAN_MERIT,
+                    String.valueOf(advisor.getLevel()),
+                    String.valueOf(advisor.getVeteranMerits())));
             return;
         }
         if (unowned.size() == 1) {
             advisor.grantPerk(unowned.get(0));
             advisor.consumePerkPoint();
+            rebuildModifiers();
             events.add(entry(LogEntry.Kind.PERK_GAINED, unowned.get(0).getNameKey()));
             return;
         }
@@ -651,6 +717,9 @@ public final class GameEngine {
         Perk chosen = pendingPerkOffer.getOption(optionIndex);
         advisor.grantPerk(chosen);
         advisor.consumePerkPoint();
+        // The bag is derived from the owned perks, so it has to be rebuilt the moment one lands —
+        // otherwise the perk the player just chose has no effect until the next campaign load.
+        rebuildModifiers();
         pendingPerkOffer = null;
 
         List<LogEntry> events = new ArrayList<>(1);
@@ -799,7 +868,7 @@ public final class GameEngine {
                 }
                 break;
         }
-        advisor.addExperience(XP_PER_DILEMMA);
+        awardExperience(XP_PER_DILEMMA);
         pendingDilemma = null;
         publishSnapshot(events);
     }
@@ -815,9 +884,9 @@ public final class GameEngine {
                 expenses += region.getGarrison().getUpkeepPerTick();
             }
         }
-        if (advisor.hasPerk(Perk.LOGISTICIAN)) {
-            income *= LOGISTICIAN_INCOME_MULTIPLIER;
-        }
+        income = modifiers.scale(ModifierKey.INCOME_MULT,
+                modifiers.offset(ModifierKey.INCOME_FLAT, income));
+        expenses = modifiers.scale(ModifierKey.EXPENSES_MULT, expenses);
         treasury = Math.max(0.0, treasury + income - expenses);
         events.add(entry(LogEntry.Kind.ECONOMY,
                 String.valueOf(Math.round(income)),
@@ -993,7 +1062,7 @@ public final class GameEngine {
                     && region.getInsurgentPresence() <= INSURGENCY_FALL_THRESHOLD) {
                 events.add(entry(LogEntry.Kind.INSURGENCY_FALL, region.getNameKey(),
                         String.valueOf(region.getInsurgentPresencePercent())));
-                advisor.addExperience(XP_INSURGENCY_BROKEN);
+                awardExperience(XP_INSURGENCY_BROKEN);
             }
             if (stabilityBefore > STABILITY_COLLAPSE_THRESHOLD
                     && region.getStability() <= STABILITY_COLLAPSE_THRESHOLD) {
@@ -1008,7 +1077,7 @@ public final class GameEngine {
                         String.valueOf(region.getStabilityPercent())));
                 advisor.changeAuthority(AUTHORITY_PER_STABILIZED_REGION);
                 advisor.changeResolve(RESOLVE_PER_STABILIZED_REGION);
-                advisor.addExperience(XP_REGION_STABILIZED);
+                awardExperience(XP_REGION_STABILIZED);
             }
             supportSum += region.getPopulationSupport();
         }

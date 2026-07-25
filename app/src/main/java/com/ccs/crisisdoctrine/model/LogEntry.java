@@ -49,7 +49,7 @@ public final class LogEntry {
         // Campaign timeline beats
         SCRIPT_OFFENSIVE, SCRIPT_ELECTIONS_WON, SCRIPT_ELECTIONS_LOST, SCRIPT_ATTRITION,
         // Advisor progression
-        LEVEL_UP, PERK_GAINED,
+        LEVEL_UP, PERK_GAINED, VETERAN_MERIT,
         // Endings
         VICTORY, DEFEAT_STABILITY, DEFEAT_AUTHORITY, DEFEAT_INSURGENCY
     }

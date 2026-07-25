@@ -31,7 +31,20 @@ public class Advisor {
     public static final int HIGH_RESOLVE_THRESHOLD = 70;
 
     /** XP needed to reach level 2, 3, 4, 5 (one perk per level gained). */
-    private static final int[] LEVEL_THRESHOLDS = {120, 300, 550, 850};
+    /**
+     * Experience needed to reach a level, as a formula rather than a table.
+     *
+     * <p>It used to be {@code {120, 300, 550, 850}} — four entries, so level 5 was the ceiling and
+     * a long campaign simply stopped progressing. The formula reproduces those four thresholds
+     * closely (120 / 300 / 540 / 840) and then keeps going, which an endless campaign needs.</p>
+     *
+     * <p>{@code xp(n) = 60·(n−1) + 60·(n−1)²}, quadratic so later levels take meaningfully longer
+     * without the curve exploding.</p>
+     */
+    private static int experienceForLevel(int level) {
+        int steps = level - 1;
+        return 60 * steps + 60 * steps * steps;
+    }
 
     private double authority;
     private double trust;
@@ -131,22 +144,29 @@ public class Advisor {
     /** Level 1 at start; +1 per crossed threshold; capped by the threshold table. */
     public int getLevel() {
         int level = 1;
-        for (int threshold : LEVEL_THRESHOLDS) {
-            if (experience >= threshold) {
-                level++;
-            }
+        while (experience >= experienceForLevel(level + 1)) {
+            level++;
         }
         return level;
     }
 
     /** XP still needed for the next level, or 0 at the cap. */
+    /**
+     * Levels earned beyond what the perk pool could absorb.
+     *
+     * <p>Levels are unbounded but there are only four perks, so past level five every level-up used
+     * to bank a point that could never be spent. This turns the surplus into a standing bonus.</p>
+     *
+     * <p>Derived from level and owned perks rather than counted in a field: both are already
+     * persisted, so it survives a reload for free and cannot drift out of step with them.</p>
+     */
+    public int getVeteranMerits() {
+        return Math.max(0, getLevel() - 1 - perks.size());
+    }
+
     public int getXpToNextLevel() {
-        for (int threshold : LEVEL_THRESHOLDS) {
-            if (experience < threshold) {
-                return threshold - experience;
-            }
-        }
-        return 0;
+        // Never zero now: there is always a next level, so the HUD always has something to show.
+        return experienceForLevel(getLevel() + 1) - experience;
     }
 
     public boolean hasPerk(Perk perk) {

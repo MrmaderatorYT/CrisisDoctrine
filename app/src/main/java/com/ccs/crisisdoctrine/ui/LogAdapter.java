@@ -50,7 +50,7 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
     private static final Set<LogEntry.Kind> DILEMMA_PROMPTS = EnumSet.of(
             LogEntry.Kind.DILEMMA_TRUCE_PROMPT, LogEntry.Kind.DILEMMA_HOSTAGE_PROMPT,
             LogEntry.Kind.DILEMMA_AID_PROMPT, LogEntry.Kind.DILEMMA_REFUGEE_PROMPT,
-            LogEntry.Kind.LEVEL_UP);
+            LogEntry.Kind.LEVEL_UP, LogEntry.Kind.VETERAN_MERIT);
     private static final Set<LogEntry.Kind> NEGATIVE = EnumSet.of(
             LogEntry.Kind.TREASURY_EMPTY, LogEntry.Kind.INSURGENCY_RISE,
             LogEntry.Kind.REGION_COLLAPSE, LogEntry.Kind.SPREAD,
@@ -173,6 +173,7 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.REFUGEE_BACKLASH, R.drawable.px_retreat);
         ICONS.put(LogEntry.Kind.REFUGEE_GRATITUDE, R.drawable.px_heart);
         ICONS.put(LogEntry.Kind.CAMPAIGN_RESUMED, R.drawable.px_scroll);
+        ICONS.put(LogEntry.Kind.VETERAN_MERIT, R.drawable.px_star);
         // QUOTE icons come from SPEAKER_PORTRAITS, keyed by the entry's first argument.
 
         TEMPLATES.put(LogEntry.Kind.TRUCE_BROKEN, R.string.log_truce_broken);
@@ -181,6 +182,7 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         TEMPLATES.put(LogEntry.Kind.AID_STRINGS, R.string.log_aid_strings);
         TEMPLATES.put(LogEntry.Kind.REFUGEE_BACKLASH, R.string.log_refugee_backlash);
         TEMPLATES.put(LogEntry.Kind.REFUGEE_GRATITUDE, R.string.log_refugee_gratitude);
+        TEMPLATES.put(LogEntry.Kind.VETERAN_MERIT, R.string.log_veteran_merit);
         TEMPLATES.put(LogEntry.Kind.QUOTE, R.string.log_quote);
         TEMPLATES.put(LogEntry.Kind.CAMPAIGN_RESUMED, R.string.log_resumed);
 
