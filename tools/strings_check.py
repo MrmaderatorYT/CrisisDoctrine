@@ -76,6 +76,11 @@ KEY_PREFIXES = (
 )
 
 KEY_LITERAL_RE = re.compile(r'"([a-z][a-z0-9_]{3,})"')
+
+# Literals that look like name keys but are not: SharedPreferences keys share the naming style and
+# can collide with a resource prefix ("region_map_mode" reads exactly like a region key). Matched on
+# the constant they are assigned to rather than on the value, since the value is the ambiguous part.
+NON_KEY_ASSIGNMENT_RE = re.compile(r'\b(?:PREF|PREFS|KEY|FILE)_[A-Z0-9_]*\s*=\s*"([a-z][a-z0-9_]*)"')
 DOCTRINE_ADD_RE = re.compile(r'add\(\s*"([a-z0-9_]+)"\s*,\s*DoctrineBranch\.')
 
 
@@ -93,7 +98,10 @@ def collect_model_keys():
             if not name.endswith(".java"):
                 continue
             text = io.open(os.path.join(folder, name), encoding="utf-8").read()
+            excluded = set(NON_KEY_ASSIGNMENT_RE.findall(text))
             for literal in KEY_LITERAL_RE.findall(text):
+                if literal in excluded:
+                    continue
                 # A literal ending in '_' is a prefix being concatenated (getNameKey builds
                 # "doctrine_" + id), not a key in its own right.
                 if literal.startswith(KEY_PREFIXES) and not literal.endswith("_"):

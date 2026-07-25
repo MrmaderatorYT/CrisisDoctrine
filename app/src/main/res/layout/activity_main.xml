@@ -4,8 +4,8 @@
 
       1. HUD           day, level, treasury, orders left, and the four managed axes as bars.
                        See view_hud.xml — this replaced a sideways-scrolling strip of TextViews.
-      2. Region strip  pixel-art cards; tapping one opens that region's orders. Collapsible,
-                       because it is reference material and the journal is what gets read.
+      2. Region strip  the same regions as cards OR as a map, switchable, and collapsible
+                       entirely — it is reference material and the journal is what gets read.
       3. Journal       the narrative dispatches. Given all remaining height, because reading it
                        is the game.
       4. Choice panel  exactly three options tall; the rest scrolls inside it, so a long
@@ -31,18 +31,54 @@
 
     <include layout="@layout/view_hud" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_toggle_regions"
-        style="@style/Widget.CD.Button.Text"
+    <!-- One row, two controls: collapse on the left, cards-or-map on the right. A real row
+         rather than an overlaid button with a negative margin, which would drift apart at a
+         different display density or font scale. -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/space_sm"
         android:layout_marginEnd="@dimen/space_sm"
-        android:gravity="start|center_vertical"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:minHeight="36dp"
-        tools:text="▾ Regions" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_toggle_regions"
+            style="@style/Widget.CD.Button.Text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start|center_vertical"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="36dp"
+            tools:text="▾ Regions" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_region_mode"
+            style="@style/Widget.CD.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="36dp"
+            android:minWidth="0dp"
+            tools:text="Map" />
+    </LinearLayout>
+
+    <!--
+        The same regions, two ways. Cards answer "what is this province"; the map answers "where is
+        it and what does it border", which is what the spread, supply and route-cut systems all
+        operate on. One at a time, because they occupy the same slot and showing both would leave
+        the journal nothing.
+    -->
+    <com.ccs.crisisdoctrine.ui.RegionMapView
+        android:id="@+id/view_region_map"
+        android:layout_width="match_parent"
+        android:layout_height="240dp"
+        android:contentDescription="@string/cd_region_map"
+        android:visibility="gone"
+        tools:visibility="visible" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_region_cards"

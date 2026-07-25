@@ -89,6 +89,7 @@ public class GameViewModel extends AndroidViewModel {
     private static final String PREFS_FILE = "crisis_settings";
     private static final String PREF_SOUND_ENABLED = "sound_enabled";
     private static final String PREF_REGIONS_EXPANDED = "regions_expanded";
+    private static final String PREF_REGION_MAP = "region_map_mode";
     private static final String SAVE_FILE = "campaign.save";
     private static final String JOURNAL_FILE = "journal.save";
     private static final int JOURNAL_PERSIST_LIMIT = 300;
@@ -129,6 +130,14 @@ public class GameViewModel extends AndroidViewModel {
      */
     private final MutableLiveData<Boolean> regionsExpanded;
 
+    /**
+     * Whether the region strip is showing the map instead of the cards.
+     *
+     * <p>Persisted alongside the collapse state: which view of the country a player prefers is a
+     * standing preference, not a per-session accident.</p>
+     */
+    private final MutableLiveData<Boolean> regionMapMode;
+
     /** The rendered choice panel, derived from the four sources wired up in the constructor. */
     private final MediatorLiveData<ChoicePanelState> choices = new MediatorLiveData<>();
 
@@ -151,6 +160,8 @@ public class GameViewModel extends AndroidViewModel {
                 prefs().getBoolean(PREF_SOUND_ENABLED, true));
         regionsExpanded = new MutableLiveData<>(
                 prefs().getBoolean(PREF_REGIONS_EXPANDED, true));
+        regionMapMode = new MutableLiveData<>(
+                prefs().getBoolean(PREF_REGION_MAP, false));
         // Seeded off the main thread: the setup panel renders correctly with no save, and the
         // "Continue campaign" button appears as soon as the check comes back.
         saveAvailable.setValue(false);
@@ -331,6 +342,21 @@ public class GameViewModel extends AndroidViewModel {
 
     public LiveData<Boolean> getRegionsExpanded() {
         return regionsExpanded;
+    }
+
+    public LiveData<Boolean> getRegionMapMode() {
+        return regionMapMode;
+    }
+
+    public void toggleRegionMode() {
+        boolean next = !Boolean.TRUE.equals(regionMapMode.getValue());
+        regionMapMode.setValue(next);
+        prefs().edit().putBoolean(PREF_REGION_MAP, next).apply();
+    }
+
+    /** The region the order panel is pointed at, so the map can show which one is selected. */
+    public String getOrderRegionId() {
+        return orderRegionId;
     }
 
     public void toggleRegions() {

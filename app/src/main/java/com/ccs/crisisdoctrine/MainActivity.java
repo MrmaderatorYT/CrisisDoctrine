@@ -23,6 +23,7 @@ import com.ccs.crisisdoctrine.model.LogEntry;
 import com.ccs.crisisdoctrine.ui.ChoiceAdapter;
 import com.ccs.crisisdoctrine.ui.LogAdapter;
 import com.ccs.crisisdoctrine.ui.RegionCardAdapter;
+import com.ccs.crisisdoctrine.ui.RegionMapView;
 import com.ccs.crisisdoctrine.ui.RegionNames;
 import com.ccs.crisisdoctrine.ui.SoundManager;
 import com.ccs.crisisdoctrine.ui.model.ChoiceOption;
@@ -93,6 +94,8 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView choicesView;
     private RecyclerView regionCardsView;
     private MaterialButton toggleRegionsButton;
+    private MaterialButton regionModeButton;
+    private RegionMapView regionMapView;
     private MaterialButtonToggleGroup segmentGroup;
 
     private View stabilityGroup;
@@ -149,6 +152,7 @@ public class MainActivity extends AppCompatActivity {
         viewModel.getChoices().observe(this, this::renderChoices);
         viewModel.getTakeover().observe(this, this::renderTakeover);
         viewModel.getRegionsExpanded().observe(this, this::renderRegionsExpanded);
+        viewModel.getRegionMapMode().observe(this, this::renderRegionMapMode);
         viewModel.getSegment().observe(this, this::renderSegment);
         viewModel.getChoicePanel().observe(this, this::renderSegmentVisibility);
 
@@ -213,6 +217,8 @@ public class MainActivity extends AppCompatActivity {
         choicesView = findViewById(R.id.recycler_choices);
         regionCardsView = findViewById(R.id.recycler_region_cards);
         toggleRegionsButton = findViewById(R.id.btn_toggle_regions);
+        regionModeButton = findViewById(R.id.btn_region_mode);
+        regionMapView = findViewById(R.id.view_region_map);
         segmentGroup = findViewById(R.id.group_segments);
 
         stabilityGroup = findViewById(R.id.group_stability);
@@ -398,6 +404,9 @@ public class MainActivity extends AppCompatActivity {
                 new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         regionCardsView.setAdapter(cardAdapter);
         toggleRegionsButton.setOnClickListener(v -> viewModel.toggleRegions());
+        regionModeButton.setOnClickListener(v -> viewModel.toggleRegionMode());
+        // Tapping a region on the map does exactly what tapping its card does.
+        regionMapView.setOnRegionTapped(regionId -> viewModel.pickOrderRegion(regionId));
     }
 
     /**
@@ -408,10 +417,30 @@ public class MainActivity extends AppCompatActivity {
      * one that should win.</p>
      */
     private void renderRegionsExpanded(Boolean expanded) {
-        boolean showing = !Boolean.FALSE.equals(expanded);
-        regionCardsView.setVisibility(showing ? View.VISIBLE : View.GONE);
+        applyRegionVisibility();
+    }
+
+    private void renderRegionMapMode(Boolean mapMode) {
+        regionModeButton.setText(getString(Boolean.TRUE.equals(mapMode)
+                ? R.string.regions_show_cards : R.string.regions_show_map));
+        applyRegionVisibility();
+    }
+
+    /**
+     * Two independent switches — collapsed or not, cards or map — decide one slot between them.
+     *
+     * <p>Resolved in one place so the pair cannot disagree and leave both views showing, or
+     * neither.</p>
+     */
+    private void applyRegionVisibility() {
+        boolean expanded = !Boolean.FALSE.equals(viewModel.getRegionsExpanded().getValue());
+        boolean mapMode = Boolean.TRUE.equals(viewModel.getRegionMapMode().getValue());
+
+        regionCardsView.setVisibility(expanded && !mapMode ? View.VISIBLE : View.GONE);
+        regionMapView.setVisibility(expanded && mapMode ? View.VISIBLE : View.GONE);
+        regionModeButton.setVisibility(expanded ? View.VISIBLE : View.GONE);
         toggleRegionsButton.setText(getString(
-                showing ? R.string.regions_collapse : R.string.regions_expand));
+                expanded ? R.string.regions_collapse : R.string.regions_expand));
     }
 
     // ------------------------------------------------------------------
@@ -531,6 +560,8 @@ public class MainActivity extends AppCompatActivity {
                 advisor.getLevel(), advisor.getXpToNextLevel()));
 
         cardAdapter.submitList(state.getRegions());
+        regionMapView.setRegions(state.getRegions());
+        regionMapView.setSelectedRegionId(viewModel.getOrderRegionId());
         // The choice panel is not refreshed from here any more: it observes its own derived
         // LiveData, which already has GameState as one of its sources.
     }

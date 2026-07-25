@@ -385,4 +385,7 @@
     <string name="agreement_blo_accession_track">Accession track</string>
     <string name="agreement_blo_accession_track_desc">Political capital +40% · income +20% · trust gains +25% — suppression −25%, sweeps −40%. A future, on their terms.</string>
     <string name="log_agreement_signed">Signed: %1$s. The other capitals will have read the text by morning.</string>
+    <string name="regions_show_map">Map</string>
+    <string name="regions_show_cards">Cards</string>
+    <string name="cd_region_map">Map of the republic. Regions are nodes, borders are lines; tap a region to give it orders.</string>
 </resources>

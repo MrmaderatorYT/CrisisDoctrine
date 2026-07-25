@@ -385,4 +385,7 @@
     <string name="agreement_blo_accession_track">Шлях до вступу</string>
     <string name="agreement_blo_accession_track_desc">Політичний капітал +40% · дохід +20% · довіра +25% — придушення −25%, зачистки −40%. Майбутнє, на їхніх умовах.</string>
     <string name="log_agreement_signed">Підписано: %1$s. До ранку текст прочитають в інших столицях.</string>
+    <string name="regions_show_map">Карта</string>
+    <string name="regions_show_cards">Картки</string>
+    <string name="cd_region_map">Карта республіки. Регіони — вузли, кордони — лінії; торкніться регіону, щоб віддати накази.</string>
 </resources>
