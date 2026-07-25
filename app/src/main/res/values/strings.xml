@@ -19,9 +19,6 @@
     <string name="cd_resolve" formatted="false">Advisor resolve %1$d of 100</string>
     <string name="metric_level" formatted="false">Lvl %1$d</string>
     <string name="cd_level" formatted="false">Advisor level %1$d. %2$d experience to the next level.</string>
-    <string name="sound_on">♪ on</string>
-    <string name="sound_off">♪ off</string>
-    <string name="cd_sound_toggle">Toggle sound effects</string>
 
     <!-- HUD captions. Short by necessity: four sit side by side in one row. -->
     <string name="hud_stability">Stability</string>
@@ -180,6 +177,7 @@
     <string name="dilemma_kicker">Decision required</string>
     <string name="dilemma_confirm">Commit to this</string>
     <string name="dilemma_confirm_hint">Choose an option, then commit.</string>
+    <string name="dilemma_confirm_ready">Committing is final. There is no undo.</string>
 
     <!-- What each option costs and what it buys. Written from the engine's actual effects, so a
          choice is a judgement rather than a guess. Delayed consequences are flagged, because
@@ -398,8 +396,14 @@
     <string name="doctrine_int_targeting_cell_desc" formatted="false">Sweeps aimed at named people rather than at a district. Sweeps +50% against a faction you have identified.</string>
     <string name="diplo_title">Foreign relations</string>
     <string name="diplo_subtitle">Four powers, and what each of them wants from a country coming apart</string>
-    <string name="diplo_attitude" formatted="false">Attitude %1$d</string>
-    <string name="diplo_attitude_sponsoring" formatted="false">Attitude %1$d · proven to be funding the insurgency</string>
+    <string name="diplo_attitude" formatted="false">%1$s\nAttitude %2$d · %3$s</string>
+    <string name="diplo_attitude_sponsoring" formatted="false">%1$s\nAttitude %2$d · %3$s\nProven to be funding the insurgency.</string>
+    <string name="diplo_how_title">How relations move</string>
+    <string name="diplo_how_body">You cannot raise a relationship from this screen. Each power watches the national figures it cares about — listed under its name — and warms or cools a little every day in response. What you spend here is political capital, on agreements a high enough attitude has unlocked.</string>
+    <string name="diplo_driver_stability">Warms as national stability rises above 50</string>
+    <string name="diplo_driver_weakness">Warms as national stability falls below 50</string>
+    <string name="diplo_driver_commerce">Warms with stability, cools with corruption</string>
+    <string name="diplo_driver_legitimacy">Warms with popular support, cools with corruption</string>
     <string name="diplo_in_force" formatted="false">In force, %1$d days remaining</string>
     <string name="diplo_needs_attitude" formatted="false">Needs attitude %1$d</string>
     <string name="power_hegemon">The Hegemony</string>
@@ -410,6 +414,12 @@
     <string name="power_trader_desc">Wants the resources and the contracts. Indifferent to who governs.</string>
     <string name="power_bloc">The Union</string>
     <string name="power_bloc_desc">Wants the fighting stopped, and the cameras there when it stops.</string>
+    <string name="map_legend_presence">Red wedge: insurgent presence</string>
+    <string name="map_legend_stability">Outer ring: stability</string>
+    <string name="map_legend_terrain">Circle colour: terrain</string>
+    <string name="map_legend_garrison">Grey dot: garrison</string>
+    <string name="map_legend_supply_hub">Gold dot: supply hub</string>
+    <string name="map_legend_cut_road">Dashed red line: road cut</string>
     <string name="agreement_heg_military_aid">Military assistance</string>
     <string name="agreement_heg_military_aid_desc" formatted="false">Suppression +20% · upkeep −20% — trust gains −15%. Their advisors arrive with the crates.</string>
     <string name="agreement_heg_security_pact">Security pact</string>

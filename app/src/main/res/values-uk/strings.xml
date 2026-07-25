@@ -19,9 +19,6 @@
     <string name="cd_resolve" formatted="false">Рішучість радника: %1$d зі 100</string>
     <string name="metric_level" formatted="false">Рів. %1$d</string>
     <string name="cd_level" formatted="false">Рівень радника: %1$d. До наступного рівня: %2$d досвіду.</string>
-    <string name="sound_on">♪ увімк</string>
-    <string name="sound_off">♪ вимк</string>
-    <string name="cd_sound_toggle">Увімкнути або вимкнути звукові ефекти</string>
 
     <!-- Підписи HUD. Мусять бути короткі: чотири стоять в одному рядку. -->
     <string name="hud_stability">Стабільність</string>
@@ -180,6 +177,7 @@
     <string name="dilemma_kicker">Потрібне рішення</string>
     <string name="dilemma_confirm">Затвердити</string>
     <string name="dilemma_confirm_hint">Оберіть варіант, тоді затвердьте.</string>
+    <string name="dilemma_confirm_ready">Затвердження остаточне. Скасувати не вийде.</string>
 
     <!-- Чого коштує кожен варіант і що він дає. Написано з реальних ефектів у двигуні, щоб
          вибір був судженням, а не вгадуванням. Відкладені наслідки позначені окремо: для
@@ -397,8 +395,14 @@
     <string name="doctrine_int_targeting_cell_desc" formatted="false">Зачистки по конкретних людях, а не по кварталу. Зачистки +50% проти вже впізнаної фракції.</string>
     <string name="diplo_title">Зовнішні відносини</string>
     <string name="diplo_subtitle">Чотири сили — і те, чого кожна хоче від країни, що розпадається</string>
-    <string name="diplo_attitude" formatted="false">Ставлення %1$d</string>
-    <string name="diplo_attitude_sponsoring" formatted="false">Ставлення %1$d · доведено фінансування повстанців</string>
+    <string name="diplo_attitude" formatted="false">%1$s\nСтавлення %2$d · %3$s</string>
+    <string name="diplo_how_title">Як рухаються відносини</string>
+    <string name="diplo_how_body">Із цього екрана відносини не покращити. Кожна держава стежить за тими національними показниками, які її цікавлять — вони вказані під її назвою, — і щодня трохи теплішає або холоднішає у відповідь. Тут ви витрачаєте політичний капітал на угоди, які відкриває достатньо високе ставлення.</string>
+    <string name="diplo_driver_stability">Теплішає, коли національна стабільність вища за 50</string>
+    <string name="diplo_driver_weakness">Теплішає, коли національна стабільність нижча за 50</string>
+    <string name="diplo_driver_commerce">Теплішає від стабільності, холоднішає від корупції</string>
+    <string name="diplo_driver_legitimacy">Теплішає від підтримки населення, холоднішає від корупції</string>
+    <string name="diplo_attitude_sponsoring" formatted="false">%1$s\nСтавлення %2$d · %3$s\nДоведено, що фінансує повстанців.</string>
     <string name="diplo_in_force" formatted="false">Чинна, залишилось днів: %1$d</string>
     <string name="diplo_needs_attitude" formatted="false">Потрібне ставлення %1$d</string>
     <string name="power_hegemon">Гегемонія</string>
@@ -409,6 +413,12 @@
     <string name="power_trader_desc">Хочуть ресурси й контракти. Кому належить влада — байдуже.</string>
     <string name="power_bloc">Союз</string>
     <string name="power_bloc_desc">Хоче, щоб бої припинилися, і щоб камери це зняли.</string>
+    <string name="map_legend_presence">Червоний сектор: присутність повстанців</string>
+    <string name="map_legend_stability">Зовнішнє кільце: стабільність</string>
+    <string name="map_legend_terrain">Колір кола: місцевість</string>
+    <string name="map_legend_garrison">Сіра крапка: гарнізон</string>
+    <string name="map_legend_supply_hub">Золота крапка: вузол постачання</string>
+    <string name="map_legend_cut_road">Червоний пунктир: дорогу перерізано</string>
     <string name="agreement_heg_military_aid">Військова допомога</string>
     <string name="agreement_heg_military_aid_desc" formatted="false">Придушення +20% · утримання −20% — приріст довіри −15%. Їхні радники приїздять разом із ящиками.</string>
     <string name="agreement_heg_security_pact">Пакт про безпеку</string>

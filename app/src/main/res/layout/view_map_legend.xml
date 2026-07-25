@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    How to read the map.
+
+    Six symbols in two columns, shown only while the map is. Each swatch is a MapGlyphView drawing
+    the real primitive rather than an exported icon, so the legend cannot quietly stop matching the
+    thing it explains.
+
+    Two columns rather than six rows: the map already takes 240dp, and a legend that pushes the
+    journal off the screen would be paid for by the part of the game people actually read.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/view_map_legend"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/space_md"
+    android:paddingTop="@dimen/space_xs"
+    android:paddingEnd="@dimen/space_md"
+    android:paddingBottom="@dimen/space_sm">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            style="@style/Widget.CD.LegendRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.ccs.crisisdoctrine.ui.MapGlyphView
+                style="@style/Widget.CD.LegendGlyph"
+                app:mapGlyph="presence" />
+
+            <TextView
+                style="@style/Widget.CD.LegendLabel"
+                android:text="@string/map_legend_presence" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Widget.CD.LegendRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.ccs.crisisdoctrine.ui.MapGlyphView
+                style="@style/Widget.CD.LegendGlyph"
+                app:mapGlyph="stability" />
+
+            <TextView
+                style="@style/Widget.CD.LegendLabel"
+                android:text="@string/map_legend_stability" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Widget.CD.LegendRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.ccs.crisisdoctrine.ui.MapGlyphView
+                style="@style/Widget.CD.LegendGlyph"
+                app:mapGlyph="terrain" />
+
+            <TextView
+                style="@style/Widget.CD.LegendLabel"
+                android:text="@string/map_legend_terrain" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            style="@style/Widget.CD.LegendRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.ccs.crisisdoctrine.ui.MapGlyphView
+                style="@style/Widget.CD.LegendGlyph"
+                app:mapGlyph="garrison" />
+
+            <TextView
+                style="@style/Widget.CD.LegendLabel"
+                android:text="@string/map_legend_garrison" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Widget.CD.LegendRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.ccs.crisisdoctrine.ui.MapGlyphView
+                style="@style/Widget.CD.LegendGlyph"
+                app:mapGlyph="supplyHub" />
+
+            <TextView
+                style="@style/Widget.CD.LegendLabel"
+                android:text="@string/map_legend_supply_hub" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Widget.CD.LegendRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.ccs.crisisdoctrine.ui.MapGlyphView
+                style="@style/Widget.CD.LegendGlyph"
+                app:mapGlyph="cutRoad" />
+
+            <TextView
+                style="@style/Widget.CD.LegendLabel"
+                android:text="@string/map_legend_cut_road" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

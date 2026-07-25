@@ -89,13 +89,13 @@ public class MainActivity extends AppCompatActivity {
     private TextView levelView;
     private TextView capitalView;
     private TextView debtView;
-    private MaterialButton soundButton;
     private TextView choicesTitleView;
     private RecyclerView choicesView;
     private RecyclerView regionCardsView;
     private MaterialButton toggleRegionsButton;
     private MaterialButton regionModeButton;
     private RegionMapView regionMapView;
+    private View mapLegendView;
     private MaterialButtonToggleGroup segmentGroup;
 
     private View stabilityGroup;
@@ -156,7 +156,6 @@ public class MainActivity extends AppCompatActivity {
         viewModel.getSegment().observe(this, this::renderSegment);
         viewModel.getChoicePanel().observe(this, this::renderSegmentVisibility);
 
-        soundButton.setOnClickListener(v -> viewModel.toggleSound());
         setUpBackHandling();
     }
 
@@ -212,13 +211,13 @@ public class MainActivity extends AppCompatActivity {
         levelView = findViewById(R.id.txt_level);
         capitalView = findViewById(R.id.txt_capital);
         debtView = findViewById(R.id.txt_debt);
-        soundButton = findViewById(R.id.btn_sound);
         choicesTitleView = findViewById(R.id.txt_choices_title);
         choicesView = findViewById(R.id.recycler_choices);
         regionCardsView = findViewById(R.id.recycler_region_cards);
         toggleRegionsButton = findViewById(R.id.btn_toggle_regions);
         regionModeButton = findViewById(R.id.btn_region_mode);
         regionMapView = findViewById(R.id.view_region_map);
+        mapLegendView = findViewById(R.id.view_map_legend);
         segmentGroup = findViewById(R.id.group_segments);
 
         stabilityGroup = findViewById(R.id.group_stability);
@@ -303,10 +302,23 @@ public class MainActivity extends AppCompatActivity {
      */
     private void onTakeoverOptionTapped(ChoiceOption option) {
         if (takeoverRequiresConfirmation) {
-            takeoverConfirmView.setEnabled(true);
+            setTakeoverArmed(true);
         } else {
             viewModel.perform(option);
         }
+    }
+
+    /**
+     * Whether the commit button will do anything if pressed, said in two ways at once.
+     *
+     * <p>The button was disabled before an option was chosen but did not look it, so the surface
+     * invited a tap it would then ignore. The hint moves with it: before a choice it says what to
+     * do, after one it says the tap is now live.</p>
+     */
+    private void setTakeoverArmed(boolean armed) {
+        takeoverConfirmView.setEnabled(armed);
+        takeoverHintView.setText(getString(armed
+                ? R.string.dilemma_confirm_ready : R.string.dilemma_confirm_hint));
     }
 
     private void renderTakeover(TakeoverState state) {
@@ -346,9 +358,11 @@ public class MainActivity extends AppCompatActivity {
         takeoverConfirmView.setVisibility(
                 takeoverRequiresConfirmation ? View.VISIBLE : View.GONE);
         takeoverConfirmView.setText(getString(R.string.dilemma_confirm));
-        takeoverConfirmView.setEnabled(takeoverAdapter.getSelected() != null);
         setOptionalText(takeoverHintView, takeoverRequiresConfirmation
                 ? getString(R.string.dilemma_confirm_hint) : null);
+        if (takeoverRequiresConfirmation) {
+            setTakeoverArmed(takeoverAdapter.getSelected() != null);
+        }
 
         takeoverView.setVisibility(View.VISIBLE);
     }
@@ -438,6 +452,8 @@ public class MainActivity extends AppCompatActivity {
 
         regionCardsView.setVisibility(expanded && !mapMode ? View.VISIBLE : View.GONE);
         regionMapView.setVisibility(expanded && mapMode ? View.VISIBLE : View.GONE);
+        // The legend explains the map and nothing else, so it follows the map exactly.
+        mapLegendView.setVisibility(expanded && mapMode ? View.VISIBLE : View.GONE);
         regionModeButton.setVisibility(expanded ? View.VISIBLE : View.GONE);
         toggleRegionsButton.setText(getString(
                 expanded ? R.string.regions_collapse : R.string.regions_expand));
@@ -506,10 +522,14 @@ public class MainActivity extends AppCompatActivity {
         return null;
     }
 
+    /**
+     * Carries the Settings toggle through to the player, with no control of its own.
+     *
+     * <p>The observer stays after the HUD button was removed: it is what actually mutes the
+     * SoundManager, and the preference is restored on launch through the same path.</p>
+     */
     private void renderSoundToggle(Boolean enabled) {
-        boolean on = enabled == null || enabled;
-        soundManager.setEnabled(on);
-        soundButton.setText(getString(on ? R.string.sound_on : R.string.sound_off));
+        soundManager.setEnabled(enabled == null || enabled);
     }
 
     private void renderState(GameState state) {

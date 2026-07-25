@@ -240,20 +240,41 @@ public final class ChoiceFactory {
      * screen, because the number only matters next to the deals it gates. Exposed sponsorship is
      * called out on the same row: the point of paying for intelligence is being able to see it
      * written down.</p>
+     *
+     * <h2>Saying where attitude comes from</h2>
+     *
+     * <p>Nothing on this screen raises a relationship — attitude follows the national figures each
+     * power happens to watch, and the screen is only where it is spent. That was true in the
+     * simulation and stated nowhere in the UI, which left the player looking at four locked deals
+     * with no idea what unlocks them. A note at the top says how the system works once, and every
+     * power carries the sentence naming the figures it reads.</p>
      */
     public static ChoicePanelState diplomacy(GameState state) {
         List<ChoiceOption> options = new ArrayList<>();
         DiplomacyState diplomacy = state.getDiplomacy();
         double capital = state.getPoliticalCapital();
 
+        options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                        TextRef.res(R.string.diplo_how_title))
+                .subtitle(TextRef.res(R.string.diplo_how_body))
+                .icon(R.drawable.px_advisor)
+                .accent(ChoiceOption.Accent.NEUTRAL)
+                .build());
+
         for (ForeignPower power : ForeignPower.values()) {
             int attitude = diplomacy.getAttitudePercent(power);
             boolean exposed = diplomacy.isSponsorshipExposed(power);
+            // The description and the driver are resource keys, which TextRef resolves like any
+            // other name key — so both lines stay localized without being assembled here.
             options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
                             TextRef.nameKey(power.getNameKey()))
                     .subtitle(exposed
-                            ? TextRef.res(R.string.diplo_attitude_sponsoring, attitude)
-                            : TextRef.res(R.string.diplo_attitude, attitude))
+                            ? TextRef.res(R.string.diplo_attitude_sponsoring,
+                                    power.getDescriptionKey(), attitude,
+                                    power.getInterest().getDriverKey())
+                            : TextRef.res(R.string.diplo_attitude,
+                                    power.getDescriptionKey(), attitude,
+                                    power.getInterest().getDriverKey()))
                     .accent(exposed ? ChoiceOption.Accent.NEGATIVE
                             : attitude >= 25 ? ChoiceOption.Accent.POSITIVE
                             : attitude <= DiplomacyState.HOSTILE_THRESHOLD
@@ -457,8 +478,8 @@ public final class ChoiceFactory {
         for (DoctrineNode node : DoctrineCatalog.all()) {
             if (node.getBranch() != heading) {
                 heading = node.getBranch();
-                // An inert row acts as the branch heading: it keeps the list one flat adapter
-                // instead of introducing a second view type for four labels.
+                // An inert row: no subtitle, cost or reason, which is what ChoiceAdapter reads
+                // to draw it as a heading rather than as something tappable.
                 options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
                                 TextRef.nameKey(heading.getNameKey()))
                         .accent(ChoiceOption.Accent.NEUTRAL)

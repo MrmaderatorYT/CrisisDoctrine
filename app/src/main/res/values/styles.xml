@@ -111,8 +111,9 @@
         <item name="android:textAppearance">@style/TextAppearance.CD.Label</item>
         <item name="android:minHeight">@dimen/choice_min_height</item>
         <item name="cornerRadius">@dimen/radius_md</item>
-        <item name="backgroundTint">@color/pal_gold</item>
-        <item name="android:textColor">@color/pal_ink</item>
+        <!-- State lists, not flat colours: the disabled state has to be visibly disabled. -->
+        <item name="backgroundTint">@color/btn_primary_background</item>
+        <item name="android:textColor">@color/btn_primary_text</item>
     </style>
 
     <!-- Ordinary choices: outlined, so the primary action stays the only filled thing on screen. -->
@@ -147,6 +148,28 @@
 
     <style name="Widget.CD.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:textAppearance">@style/TextAppearance.CD.Label</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <!-- Map legend. Three styles so the six rows cannot drift apart from each other. -->
+    <style name="Widget.CD.LegendRow" parent="">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingTop">1dp</item>
+        <item name="android:paddingBottom">1dp</item>
+    </style>
+
+    <style name="Widget.CD.LegendGlyph" parent="">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+    </style>
+
+    <style name="Widget.CD.LegendLabel" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">@dimen/space_xs</item>
+        <item name="android:textAppearance">@style/TextAppearance.CD.Body</item>
         <item name="android:textColor">@color/text_secondary</item>
     </style>
 </resources>

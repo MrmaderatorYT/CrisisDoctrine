@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Label colour for the primary button. Fades with the fill, because dimming only the background
+    leaves full-contrast text on a washed-out plate, which reads as a rendering fault rather than
+    as "not yet".
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/pal_ink" android:state_enabled="false" android:alpha="0.45" />
+    <item android:color="@color/pal_ink" />
+</selector>

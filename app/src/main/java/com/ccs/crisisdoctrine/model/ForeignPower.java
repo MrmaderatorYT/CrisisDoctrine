@@ -33,16 +33,33 @@ public enum ForeignPower {
      */
     BLOC("power_bloc", "power_bloc_desc", Interest.LEGITIMACY, 1.0, 0.4);
 
-    /** What the power is actually optimising for; drives how its attitude moves. */
+    /**
+     * What the power is actually optimising for; drives how its attitude moves.
+     *
+     * <p>Each carries the key of a sentence naming the national figures it watches. Attitude is
+     * earned by governing rather than by anything on the diplomacy screen, so a player who cannot
+     * see which numbers a power reads has no way to work out why it is cooling — and diplomacy
+     * becomes a list of deals that unlock for reasons of their own.</p>
+     */
     public enum Interest {
         /** Approves of a stable, governable republic. */
-        STABILITY,
+        STABILITY("diplo_driver_stability"),
         /** Approves of a republic too weak to act independently. */
-        WEAKNESS,
+        WEAKNESS("diplo_driver_weakness"),
         /** Approves of infrastructure, income and open roads. */
-        COMMERCE,
+        COMMERCE("diplo_driver_commerce"),
         /** Approves of popular support and clean government. */
-        LEGITIMACY
+        LEGITIMACY("diplo_driver_legitimacy");
+
+        private final String driverKey;
+
+        Interest(String driverKey) {
+            this.driverKey = driverKey;
+        }
+
+        public String getDriverKey() {
+            return driverKey;
+        }
     }
 
     private final String nameKey;

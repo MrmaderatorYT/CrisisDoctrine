@@ -72,7 +72,7 @@ def split_top_level_args(text, start):
 # doctrine tree shipped rendering "doctrine_branch_security" as its own heading.
 KEY_PREFIXES = (
     "region_", "perk_", "archetype_", "difficulty_", "speaker_", "quote_",
-    "doctrine_", "terrain_",
+    "doctrine_", "terrain_", "power_", "diplo_driver_", "faction_prefix_",
 )
 
 KEY_LITERAL_RE = re.compile(r'"([a-z][a-z0-9_]{3,})"')

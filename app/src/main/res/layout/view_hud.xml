@@ -113,20 +113,9 @@
             android:paddingBottom="2dp"
             android:textAppearance="@style/TextAppearance.CD.Figure"
             tools:text="2" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_sound"
-            style="@style/Widget.CD.Button.Text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_xs"
-            android:contentDescription="@string/cd_sound_toggle"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingStart="@dimen/space_sm"
-            android:paddingEnd="@dimen/space_sm"
-            tools:text="♪" />
+        <!-- Sound lives in Settings, next to the language switch. It was here as well, which made
+             the HUD carry a preference among the day's live figures and gave the same setting two
+             places to disagree about. -->
     </LinearLayout>
 
     <!-- Stat row: four equal columns, so the bars line up and can be compared at a glance. -->

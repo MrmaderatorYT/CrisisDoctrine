@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The primary button's fill, disabled state included.
+
+    A flat backgroundTint made "Commit to this" look identical before and after an option was
+    picked, so the button read as tappable from the moment the dilemma appeared and the first tap
+    silently did nothing. On the one surface in the game where a tap is irreversible, that is the
+    worst possible ambiguity.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/pal_gold_dark" android:state_enabled="false" android:alpha="0.38" />
+    <item android:color="@color/pal_gold" />
+</selector>

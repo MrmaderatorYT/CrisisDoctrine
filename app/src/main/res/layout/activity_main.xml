@@ -80,6 +80,8 @@
         android:visibility="gone"
         tools:visibility="visible" />
 
+    <include layout="@layout/view_map_legend" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_region_cards"
         android:layout_width="match_parent"
