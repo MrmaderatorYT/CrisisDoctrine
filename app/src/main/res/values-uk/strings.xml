@@ -334,4 +334,9 @@
     <string name="log_posture_changed">Бюджет переводять на нову основу: %1$s. Міністерствам велено планувати відповідно.</string>
     <string name="regions_collapse">▾  Регіони</string>
     <string name="regions_expand">▸  Регіони</string>
+    <string name="orders_pick_region">Регіон не вибрано</string>
+    <string name="orders_pick_region_desc">Торкніться картки регіону вище, щоб віддати накази.</string>
+    <string name="segment_state">Держава</string>
+    <string name="segment_orders">Накази</string>
+    <string name="segment_doctrine">Доктрина</string>
 </resources>

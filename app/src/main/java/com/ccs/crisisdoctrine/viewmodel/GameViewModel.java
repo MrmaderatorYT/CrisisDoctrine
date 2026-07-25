@@ -57,7 +57,27 @@ public class GameViewModel extends AndroidViewModel {
     /** Which set of choices the bottom panel is showing. */
     public enum ChoicePanel {
         SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, SETUP_WORLD,
-        MAIN, PICK_ORDER, DOCTRINES, POSTURES, GAME_OVER
+        /** Ordinary play. Which options appear is decided by {@link ChoiceSegment}. */
+        IN_GAME,
+        /** A sub-panel of the State segment; back returns to it. */
+        POSTURES,
+        GAME_OVER
+    }
+
+    /**
+     * The three things a player does, as tabs rather than as a single scrolling list.
+     *
+     * <p>Previously MAIN, PICK_ORDER and DOCTRINES were separate panel states reached by tapping
+     * through, so every category change meant a "Back" row and the list mixed unrelated actions.
+     * Splitting them means each tab holds few enough options to see at once, and the structure is
+     * visible instead of having to be remembered.</p>
+     *
+     * <p>{@link #STATE} is the default because it holds the action taken every single turn.</p>
+     */
+    public enum ChoiceSegment {
+        STATE,
+        ORDERS,
+        DOCTRINE
     }
 
     private static final Logger LOG = Logger.getLogger(GameViewModel.class.getName());
@@ -83,6 +103,8 @@ public class GameViewModel extends AndroidViewModel {
     private final MutableLiveData<List<LogEntry>> journal = new MutableLiveData<>();
     private final MutableLiveData<ChoicePanel> choicePanel =
             new MutableLiveData<>(ChoicePanel.SETUP_HOME);
+    private final MutableLiveData<ChoiceSegment> segment =
+            new MutableLiveData<>(ChoiceSegment.STATE);
     /**
      * Seeded from preferences, not hardcoded to true.
      *
@@ -137,6 +159,7 @@ public class GameViewModel extends AndroidViewModel {
         choices.addSource(choicePanel, panel -> recomputeChoices());
         choices.addSource(saveAvailable, available -> recomputeChoices());
         choices.addSource(engineFaulted, faulted -> recomputeChoices());
+        choices.addSource(segment, value -> recomputeChoices());
 
         takeover.addSource(gameState, state -> recomputeTakeover());
         takeover.addSource(engineFaulted, faulted -> recomputeTakeover());
@@ -216,31 +239,36 @@ public class GameViewModel extends AndroidViewModel {
         // Dilemmas, level-up rewards and endings are takeovers now, not panel contents. The panel
         // keeps rendering the ordinary loop underneath so it is intact the moment the takeover is
         // answered — and so a modal moment never looks like "Next day" with different labels.
-        switch (panel) {
-            case GAME_OVER:
-                choices.setValue(ChoiceFactory.gameOver());
-                break;
-            case DOCTRINES:
-                choices.setValue(ChoiceFactory.doctrines(state));
-                break;
-            case POSTURES:
-                choices.setValue(ChoiceFactory.postures(state));
-                break;
-            case PICK_ORDER: {
+        if (panel == ChoicePanel.GAME_OVER) {
+            choices.setValue(ChoiceFactory.gameOver());
+            return;
+        }
+        if (panel == ChoicePanel.POSTURES) {
+            choices.setValue(ChoiceFactory.postures(state));
+            return;
+        }
+
+        ChoiceSegment current = segment.getValue();
+        if (current == null) {
+            current = ChoiceSegment.STATE;
+        }
+        switch (current) {
+            case ORDERS: {
                 Region region = getOrderRegion();
-                if (region == null) {
-                    // The selected region is gone. Fall back to the main panel here rather than
-                    // calling backToMain() — that would mutate LiveData from inside a derivation
-                    // and re-enter this method, which is exactly what the old render pass did.
-                    choices.setValue(ChoiceFactory.main(state));
-                } else {
-                    choices.setValue(ChoiceFactory.orders(state, region));
-                }
+                // No region chosen yet: say so rather than showing an empty tab. Setting the
+                // panel state from inside a derivation would re-enter this method, which is the
+                // re-entrancy the old render pass suffered from.
+                choices.setValue(region == null
+                        ? ChoiceFactory.noRegionSelected()
+                        : ChoiceFactory.orders(state, region));
                 break;
             }
-            case MAIN:
+            case DOCTRINE:
+                choices.setValue(ChoiceFactory.doctrines(state));
+                break;
+            case STATE:
             default:
-                choices.setValue(ChoiceFactory.main(state));
+                choices.setValue(ChoiceFactory.state(state));
                 break;
         }
     }
@@ -255,6 +283,23 @@ public class GameViewModel extends AndroidViewModel {
 
     public LiveData<ChoicePanel> getChoicePanel() {
         return choicePanel;
+    }
+
+    public LiveData<ChoiceSegment> getSegment() {
+        return segment;
+    }
+
+    /** Switching tab also leaves any sub-panel, so the control always reflects what is shown. */
+    public void selectSegment(ChoiceSegment next) {
+        if (next == null) {
+            return;
+        }
+        if (choicePanel.getValue() == ChoicePanel.POSTURES) {
+            choicePanel.setValue(ChoicePanel.IN_GAME);
+        }
+        if (segment.getValue() != next) {
+            segment.setValue(next);
+        }
     }
 
     public LiveData<Boolean> getSoundEnabled() {
@@ -349,7 +394,7 @@ public class GameViewModel extends AndroidViewModel {
         engine = new GameEngine(world, seed, archetype, difficulty);
         wireEngine();
         engine.start();
-        choicePanel.setValue(ChoicePanel.MAIN);
+        choicePanel.setValue(ChoicePanel.IN_GAME);
     }
 
     /** Rebuilds the previous campaign from the autosave, off the main thread. */
@@ -373,7 +418,7 @@ public class GameViewModel extends AndroidViewModel {
                 engine = restoredEngine;
                 wireEngine();
                 engine.startRestored();
-                choicePanel.postValue(ChoicePanel.MAIN);
+                choicePanel.postValue(ChoicePanel.IN_GAME);
             } catch (IOException | RuntimeException e) {
                 // Never delete the player's campaign because we failed to read it. A partial
                 // write, a schema we mishandled, or a bug in the codec are all recoverable from
@@ -477,7 +522,7 @@ public class GameViewModel extends AndroidViewModel {
                 appendRegionReport();
                 break;
             case OPEN_DOCTRINES:
-                openDoctrines();
+                selectSegment(ChoiceSegment.DOCTRINE);
                 break;
             case OPEN_POSTURES:
                 if (engine != null) {
@@ -513,12 +558,6 @@ public class GameViewModel extends AndroidViewModel {
         }
     }
 
-    public void openDoctrines() {
-        if (engine != null) {
-            choicePanel.setValue(ChoicePanel.DOCTRINES);
-        }
-    }
-
     /**
      * Stays on the doctrine panel afterwards, unlike issuing an order. Doctrines are bought in
      * runs — a prerequisite then the node above it — so bouncing back to the main panel after each
@@ -536,12 +575,14 @@ public class GameViewModel extends AndroidViewModel {
             return;
         }
         orderRegionId = regionId;
-        choicePanel.setValue(ChoicePanel.PICK_ORDER);
+        // Tapping a card jumps to its orders, which is the flow that already existed.
+        choicePanel.setValue(ChoicePanel.IN_GAME);
+        segment.setValue(ChoiceSegment.ORDERS);
     }
 
+    /** Leaves a sub-panel. The segment itself is unchanged — tabs are the navigation now. */
     public void backToMain() {
-        orderRegionId = null;
-        choicePanel.setValue(ChoicePanel.MAIN);
+        choicePanel.setValue(ChoicePanel.IN_GAME);
     }
 
     public void issueOrder(PolicyDecision decision) {
@@ -615,6 +656,7 @@ public class GameViewModel extends AndroidViewModel {
         pendingArchetype = null;
         pendingDifficulty = null;
         engineFaulted.setValue(false);
+        segment.setValue(ChoiceSegment.STATE);
         resetJournal();
         gameState.setValue(null);
         // The save exists, so the start panel will offer to continue.

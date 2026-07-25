@@ -93,6 +93,35 @@
             android:paddingEnd="@dimen/space_md"
             android:paddingBottom="@dimen/space_md">
 
+            <!--
+                The three things a player does. Visible together so the structure does not have to
+                be remembered, and so switching category costs one tap instead of a "Back" row.
+                Hidden during setup and at game over, where there is nothing to switch between.
+            -->
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/group_segments"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/space_sm"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_segment_state"
+                    style="@style/Widget.CD.Button.Segment"
+                    android:text="@string/segment_state" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_segment_orders"
+                    style="@style/Widget.CD.Button.Segment"
+                    android:text="@string/segment_orders" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_segment_doctrine"
+                    style="@style/Widget.CD.Button.Segment"
+                    android:text="@string/segment_doctrine" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
             <TextView
                 android:id="@+id/txt_choices_title"
                 android:layout_width="match_parent"

@@ -126,6 +126,25 @@
         <item name="android:textColor">@color/text_primary</item>
     </style>
 
+    <!--
+        One third of the segmented control. Equal weight so the three read as one control rather
+        than three buttons of different widths, and condensed type because "Доктрина" has to fit
+        alongside two others on a narrow screen.
+    -->
+    <style name="Widget.CD.Button.Segment" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textAppearance">@style/TextAppearance.CD.Subtitle</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">@dimen/space_xs</item>
+        <item name="android:paddingEnd">@dimen/space_xs</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="strokeColor">@color/outline_subtle</item>
+    </style>
+
     <style name="Widget.CD.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:textAppearance">@style/TextAppearance.CD.Label</item>
         <item name="android:textColor">@color/text_secondary</item>

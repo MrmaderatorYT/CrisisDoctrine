@@ -132,7 +132,13 @@ public final class ChoiceFactory {
     // In-game
     // ------------------------------------------------------------------
 
-    public static ChoicePanelState main(GameState state) {
+    /**
+     * The State tab: what the player does that is not about one region.
+     *
+     * <p>"Next day" is first and accented because it is the action of every single turn, and this
+     * is the default tab so it is always one tap from the journal.</p>
+     */
+    public static ChoicePanelState state(GameState state) {
         List<ChoiceOption> options = new ArrayList<>();
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.NEXT_DAY,
@@ -147,21 +153,27 @@ public final class ChoiceFactory {
                 .icon(R.drawable.px_briefcase)
                 .build());
         options.add(ChoiceOption.of(
-                        ChoiceOption.Action.OPEN_DOCTRINES,
-                        TextRef.res(R.string.choice_doctrines))
-                .icon(R.drawable.px_star)
-                .build());
-        options.add(ChoiceOption.of(
                         ChoiceOption.Action.REGION_REPORT,
                         TextRef.res(R.string.choice_region_report))
                 .icon(R.drawable.px_scroll)
                 .build());
-        // A way out of a running campaign. Its absence meant the only exit was killing the app.
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.LEAVE_CAMPAIGN,
                         TextRef.res(R.string.choice_leave_campaign))
                 .subtitle(TextRef.res(R.string.choice_leave_campaign_desc))
                 .icon(R.drawable.px_retreat)
+                .build());
+        return new ChoicePanelState(null, options);
+    }
+
+    /** The Orders tab with nothing selected: an instruction, not an empty list. */
+    public static ChoicePanelState noRegionSelected() {
+        List<ChoiceOption> options = new ArrayList<>();
+        options.add(ChoiceOption.of(
+                        ChoiceOption.Action.NONE,
+                        TextRef.res(R.string.orders_pick_region))
+                .subtitle(TextRef.res(R.string.orders_pick_region_desc))
+                .icon(R.drawable.px_advisor)
                 .build());
         return new ChoicePanelState(null, options);
     }
@@ -216,7 +228,6 @@ public final class ChoiceFactory {
             }
             options.add(builder.build());
         }
-        options.add(back(ChoiceOption.Action.BACK_TO_MAIN));
         return new ChoicePanelState(
                 TextRef.res(R.string.choice_order_title, region.getNameKey()), options);
     }
@@ -342,7 +353,6 @@ public final class ChoiceFactory {
             options.add(builder.build());
         }
 
-        options.add(back(ChoiceOption.Action.BACK_TO_MAIN));
         return new ChoicePanelState(TextRef.res(R.string.doctrine_title), options);
     }
 

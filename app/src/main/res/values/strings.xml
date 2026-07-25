@@ -334,4 +334,9 @@
     <string name="log_posture_changed">The budget is reset to a new footing: %1$s. The ministries are told to plan accordingly.</string>
     <string name="regions_collapse">▾  Regions</string>
     <string name="regions_expand">▸  Regions</string>
+    <string name="orders_pick_region">No region selected</string>
+    <string name="orders_pick_region_desc">Tap a region card above to give it orders.</string>
+    <string name="segment_state">State</string>
+    <string name="segment_orders">Orders</string>
+    <string name="segment_doctrine">Doctrine</string>
 </resources>

@@ -30,6 +30,7 @@ import com.ccs.crisisdoctrine.ui.model.TakeoverState;
 import com.ccs.crisisdoctrine.ui.model.TextRef;
 import com.ccs.crisisdoctrine.viewmodel.GameViewModel;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.util.EnumSet;
@@ -91,6 +92,7 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView choicesView;
     private RecyclerView regionCardsView;
     private MaterialButton toggleRegionsButton;
+    private MaterialButtonToggleGroup segmentGroup;
 
     private View stabilityGroup;
     private View authorityGroup;
@@ -141,6 +143,8 @@ public class MainActivity extends AppCompatActivity {
         viewModel.getChoices().observe(this, this::renderChoices);
         viewModel.getTakeover().observe(this, this::renderTakeover);
         viewModel.getRegionsExpanded().observe(this, this::renderRegionsExpanded);
+        viewModel.getSegment().observe(this, this::renderSegment);
+        viewModel.getChoicePanel().observe(this, this::renderSegmentVisibility);
 
         soundButton.setOnClickListener(v -> viewModel.toggleSound());
         setUpBackHandling();
@@ -165,9 +169,9 @@ public class MainActivity extends AppCompatActivity {
                     return; // Modal: answer it.
                 }
                 GameViewModel.ChoicePanel panel = viewModel.getChoicePanel().getValue();
-                if (panel == GameViewModel.ChoicePanel.PICK_ORDER
-                        || panel == GameViewModel.ChoicePanel.DOCTRINES
-                        || panel == GameViewModel.ChoicePanel.POSTURES) {
+                // Only a sub-panel is worth backing out of now: tabs are switched with the control,
+                // not with the back gesture, so intercepting back for them would trap the player.
+                if (panel == GameViewModel.ChoicePanel.POSTURES) {
                     viewModel.backToMain();
                     return;
                 }
@@ -201,6 +205,7 @@ public class MainActivity extends AppCompatActivity {
         choicesView = findViewById(R.id.recycler_choices);
         regionCardsView = findViewById(R.id.recycler_region_cards);
         toggleRegionsButton = findViewById(R.id.btn_toggle_regions);
+        segmentGroup = findViewById(R.id.group_segments);
 
         stabilityGroup = findViewById(R.id.group_stability);
         authorityGroup = findViewById(R.id.group_authority);
@@ -226,6 +231,43 @@ public class MainActivity extends AppCompatActivity {
         choiceAdapter = new ChoiceAdapter(option -> viewModel.perform(option));
         choicesView.setLayoutManager(new LinearLayoutManager(this));
         choicesView.setAdapter(choiceAdapter);
+
+        segmentGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) {
+                return; // Single-selection fires twice: ignore the button being cleared.
+            }
+            viewModel.selectSegment(segmentOf(checkedId));
+        });
+    }
+
+    private static GameViewModel.ChoiceSegment segmentOf(int buttonId) {
+        if (buttonId == R.id.btn_segment_orders) {
+            return GameViewModel.ChoiceSegment.ORDERS;
+        }
+        if (buttonId == R.id.btn_segment_doctrine) {
+            return GameViewModel.ChoiceSegment.DOCTRINE;
+        }
+        return GameViewModel.ChoiceSegment.STATE;
+    }
+
+    private void renderSegment(GameViewModel.ChoiceSegment segment) {
+        int target = segment == GameViewModel.ChoiceSegment.ORDERS ? R.id.btn_segment_orders
+                : segment == GameViewModel.ChoiceSegment.DOCTRINE ? R.id.btn_segment_doctrine
+                : R.id.btn_segment_state;
+        // check() is a no-op when already checked, so this cannot loop back through the listener.
+        segmentGroup.check(target);
+    }
+
+    /**
+     * The control only makes sense during play.
+     *
+     * <p>During setup and at game over there are no categories to move between, and leaving three
+     * dead tabs on screen would suggest there were.</p>
+     */
+    private void renderSegmentVisibility(GameViewModel.ChoicePanel panel) {
+        boolean inPlay = panel == GameViewModel.ChoicePanel.IN_GAME
+                || panel == GameViewModel.ChoicePanel.POSTURES;
+        segmentGroup.setVisibility(inPlay ? View.VISIBLE : View.GONE);
     }
 
     private void setUpTakeover() {
