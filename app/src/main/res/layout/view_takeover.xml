@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The full-attention surface: story dilemmas, level-up rewards, endings.
+
+    A dilemma used to be two generic buttons appended to the same panel that holds "Next day" —
+    the most consequential moment in the game rendered exactly like its most routine one. Here the
+    world stops: regional art behind a scrim, the prose that sets up the decision, and options that
+    state their price and their consequence.
+
+    Clickable on the root so taps cannot fall through to the campaign screen underneath, and
+    focusable so it takes accessibility focus from the surface it covers.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/takeover"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface_scrim"
+    android:clickable="true"
+    android:focusable="true"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:clipToPadding="false"
+        android:paddingStart="@dimen/space_lg"
+        android:paddingEnd="@dimen/space_lg">
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.CD.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/surface_base"
+            app:cardCornerRadius="@dimen/radius_lg"
+            app:strokeWidth="@dimen/stroke_emphasis">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Regional art, cropped to a banner. The scene is the one already generated for
+                     that region, so the decision is visibly happening somewhere. -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="112dp">
+
+                    <ImageView
+                        android:id="@+id/img_takeover_art"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="centerCrop"
+                        tools:src="@drawable/region_azar_highlands" />
+
+                    <!-- Fades the art into the card so the kicker stays readable over any scene. -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/scrim_takeover_art"
+                        android:importantForAccessibility="no" />
+
+                    <ImageView
+                        android:id="@+id/img_takeover_icon"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="bottom|end"
+                        android:layout_margin="@dimen/space_md"
+                        android:importantForAccessibility="no"
+                        tools:src="@drawable/px_whiteflag" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/space_lg"
+                    android:paddingTop="@dimen/space_md"
+                    android:paddingEnd="@dimen/space_lg"
+                    android:paddingBottom="@dimen/space_lg">
+
+                    <TextView
+                        android:id="@+id/txt_takeover_kicker"
+                        style="@style/Widget.CD.MetricCaption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        tools:text="Decision required" />
+
+                    <TextView
+                        android:id="@+id/txt_takeover_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:textAppearance="@style/TextAppearance.CD.Headline"
+                        tools:text="Azar Highlands" />
+
+                    <TextView
+                        android:id="@+id/txt_takeover_body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:textAppearance="@style/TextAppearance.CD.Dispatch"
+                        tools:text="Elders arrive under a white flag: the field commanders offer a truce in exchange for amnesty." />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/recycler_takeover_options"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_lg"
+                        android:nestedScrollingEnabled="false"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                        tools:itemCount="2"
+                        tools:listitem="@layout/item_choice_option" />
+
+                    <TextView
+                        android:id="@+id/txt_takeover_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:textAppearance="@style/TextAppearance.CD.Body"
+                        android:visibility="gone"
+                        tools:text="Choose an option, then commit."
+                        tools:visibility="visible" />
+
+                    <!-- Present only when the choice can end or badly damage a campaign: a single
+                         tap on a surface that appeared unannounced is too easy to fire by
+                         accident, and these consequences land days later with no undo. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_takeover_confirm"
+                        style="@style/Widget.CD.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:enabled="false"
+                        android:visibility="gone"
+                        tools:text="Commit to this"
+                        tools:visibility="visible" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </androidx.core.widget.NestedScrollView>
+</FrameLayout>

@@ -20,6 +20,7 @@ import com.ccs.crisisdoctrine.model.Region;
 import com.ccs.crisisdoctrine.ui.model.ChoiceFactory;
 import com.ccs.crisisdoctrine.ui.model.ChoiceOption;
 import com.ccs.crisisdoctrine.ui.model.ChoicePanelState;
+import com.ccs.crisisdoctrine.ui.model.TakeoverState;
 
 import java.io.File;
 import java.io.IOException;
@@ -82,6 +83,9 @@ public class GameViewModel extends AndroidViewModel {
     /** The rendered choice panel, derived from the four sources wired up in the constructor. */
     private final MediatorLiveData<ChoicePanelState> choices = new MediatorLiveData<>();
 
+    /** The full-attention surface, or null when the campaign screen is free. */
+    private final MediatorLiveData<TakeoverState> takeover = new MediatorLiveData<>();
+
     private final List<LogEntry> journalEntries = new ArrayList<>();
 
     /** Newest encoded campaign awaiting a write; see {@link #persistWorld}. */
@@ -106,6 +110,36 @@ public class GameViewModel extends AndroidViewModel {
         choices.addSource(choicePanel, panel -> recomputeChoices());
         choices.addSource(saveAvailable, available -> recomputeChoices());
         choices.addSource(engineFaulted, faulted -> recomputeChoices());
+
+        takeover.addSource(gameState, state -> recomputeTakeover());
+        takeover.addSource(engineFaulted, faulted -> recomputeTakeover());
+    }
+
+    /**
+     * Decides whether a full-attention surface is showing.
+     *
+     * <p>A fault suppresses it: the state behind a takeover is no longer trustworthy, and the
+     * faulted panel is the only thing the player should be able to act on.</p>
+     */
+    private void recomputeTakeover() {
+        GameState state = gameState.getValue();
+        if (state == null || Boolean.TRUE.equals(engineFaulted.getValue())) {
+            takeover.setValue(null);
+            return;
+        }
+        if (state.getStatus().isGameOver()) {
+            takeover.setValue(ChoiceFactory.ending(state));
+            return;
+        }
+        if (state.getPendingDilemma() != null) {
+            takeover.setValue(ChoiceFactory.dilemma(state, state.getPendingDilemma()));
+            return;
+        }
+        if (state.getPendingPerkOffer() != null) {
+            takeover.setValue(ChoiceFactory.perkOffer(state.getPendingPerkOffer()));
+            return;
+        }
+        takeover.setValue(null);
     }
 
     /**
@@ -149,17 +183,9 @@ public class GameViewModel extends AndroidViewModel {
             return;
         }
 
-        if (!state.getStatus().isGameOver()) {
-            if (state.getPendingDilemma() != null) {
-                choices.setValue(ChoiceFactory.dilemma(state, state.getPendingDilemma()));
-                return;
-            }
-            if (state.getPendingPerkOffer() != null) {
-                choices.setValue(ChoiceFactory.perkOffer(state.getPendingPerkOffer()));
-                return;
-            }
-        }
-
+        // Dilemmas, level-up rewards and endings are takeovers now, not panel contents. The panel
+        // keeps rendering the ordinary loop underneath so it is intact the moment the takeover is
+        // answered — and so a modal moment never looks like "Next day" with different labels.
         switch (panel) {
             case GAME_OVER:
                 choices.setValue(ChoiceFactory.gameOver());
@@ -211,6 +237,11 @@ public class GameViewModel extends AndroidViewModel {
     /** What the choice panel should show right now, heading included. */
     public LiveData<ChoicePanelState> getChoices() {
         return choices;
+    }
+
+    /** The full-attention surface, or null when the campaign screen is free. */
+    public LiveData<TakeoverState> getTakeover() {
+        return takeover;
     }
 
     public Region getOrderRegion() {

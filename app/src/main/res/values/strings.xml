@@ -90,7 +90,11 @@
     <string name="log_resumed">— Campaign resumed (day %1$s) —</string>
 
     <!-- Advisor progression -->
+    <string name="perk_kicker">Experience earned</string>
     <string name="perk_title">Level %1$d — choose a specialization</string>
+    <string name="ending_kicker">Campaign ended on day %1$s</string>
+    <string name="ending_victory_title">The republic holds</string>
+    <string name="ending_defeat_title">The republic falls</string>
     <string name="perk_logistician">Logistician</string>
     <string name="perk_logistician_desc">+15% treasury income</string>
     <string name="perk_commander">Field Commander</string>
@@ -172,6 +176,21 @@
 
     <!-- Dilemmas -->
     <string name="dilemma_title">Decision required — %1$s</string>
+    <string name="dilemma_kicker">Decision required</string>
+    <string name="dilemma_confirm">Commit to this</string>
+    <string name="dilemma_confirm_hint">Choose an option, then commit.</string>
+
+    <!-- What each option costs and what it buys. Written from the engine's actual effects, so a
+         choice is a judgement rather than a guess. Delayed consequences are flagged, because
+         "this may come back" is the most important thing to know about half of these. -->
+    <string name="dilemma_truce_accept_effect">Insurgency falls sharply · trust +5 · authority −5. The truce may hold — or collapse under its own cover.</string>
+    <string name="dilemma_truce_refuse_effect">Authority +3 · resolve +2 · the region stays hostile.</string>
+    <string name="dilemma_hostage_storm_effect">Fighters killed · authority +3 · support −8 · trust −5.</string>
+    <string name="dilemma_hostage_pay_effect">Trust +4, but insurgent funding rises — and paying once may teach them to ask again.</string>
+    <string name="dilemma_aid_accept_effect">Treasury +250 · corruption rises. The partners will call in the favour within the week.</string>
+    <string name="dilemma_aid_decline_effect">Authority +2 · trust +2 · no money.</string>
+    <string name="dilemma_refugee_shelter_effect">Support and trust rise, and the sheltered families remember it later.</string>
+    <string name="dilemma_refugee_close_effect">Authority +1 · support falls · insurgency rises. The images may travel.</string>
     <string name="log_dilemma_truce_prompt">Elders from %1$s arrive under a white flag: the field commanders offer a truce in exchange for amnesty.</string>
     <string name="dilemma_truce_opt_accept">Accept the truce</string>
     <string name="dilemma_truce_opt_refuse">Refuse — no deals</string>

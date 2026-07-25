@@ -90,7 +90,11 @@
     <string name="log_resumed">— Кампанію відновлено (день %1$s) —</string>
 
     <!-- Прокачка радника -->
+    <string name="perk_kicker">Здобуто досвід</string>
     <string name="perk_title">Рівень %1$d — оберіть спеціалізацію</string>
+    <string name="ending_kicker">Кампанія завершилася на день %1$s</string>
+    <string name="ending_victory_title">Республіка тримається</string>
+    <string name="ending_defeat_title">Республіка падає</string>
     <string name="perk_logistician">Логіст</string>
     <string name="perk_logistician_desc">+15% надходжень до скарбниці</string>
     <string name="perk_commander">Польовий командир</string>
@@ -172,6 +176,21 @@
 
     <!-- Дилеми -->
     <string name="dilemma_title">Потрібне рішення — %1$s</string>
+    <string name="dilemma_kicker">Потрібне рішення</string>
+    <string name="dilemma_confirm">Затвердити</string>
+    <string name="dilemma_confirm_hint">Оберіть варіант, тоді затвердьте.</string>
+
+    <!-- Чого коштує кожен варіант і що він дає. Написано з реальних ефектів у двигуні, щоб
+         вибір був судженням, а не вгадуванням. Відкладені наслідки позначені окремо: для
+         половини цих рішень «це може повернутися» — найважливіше, що варто знати. -->
+    <string name="dilemma_truce_accept_effect">Повстанська присутність різко падає · довіра +5 · влада −5. Перемир\'я може втриматись — або розвалитись під власним прикриттям.</string>
+    <string name="dilemma_truce_refuse_effect">Влада +3 · воля +2 · регіон залишається ворожим.</string>
+    <string name="dilemma_hostage_storm_effect">Бійців знищено · влада +3 · підтримка −8 · довіра −5.</string>
+    <string name="dilemma_hostage_pay_effect">Довіра +4, але фінансування повстанців зростає — і одна виплата може навчити їх просити знову.</string>
+    <string name="dilemma_aid_accept_effect">Скарбниця +250 · корупція зростає. Партнери нагадають про послугу протягом тижня.</string>
+    <string name="dilemma_aid_decline_effect">Влада +2 · довіра +2 · грошей немає.</string>
+    <string name="dilemma_refugee_shelter_effect">Підтримка й довіра зростають, і прихищені родини це згодом пам\'ятають.</string>
+    <string name="dilemma_refugee_close_effect">Влада +1 · підтримка падає · повстанська присутність зростає. Кадри можуть розійтися.</string>
     <string name="log_dilemma_truce_prompt">Старійшини з регіону %1$s приходять під білим прапором: польові командири пропонують перемир\'я в обмін на амністію.</string>
     <string name="dilemma_truce_opt_accept">Погодитися на перемир\'я</string>
     <string name="dilemma_truce_opt_refuse">Відмовити — жодних угод</string>

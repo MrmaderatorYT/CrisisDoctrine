@@ -2,10 +2,14 @@ package com.ccs.crisisdoctrine;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.ColorRes;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -20,7 +24,9 @@ import com.ccs.crisisdoctrine.ui.ChoiceAdapter;
 import com.ccs.crisisdoctrine.ui.LogAdapter;
 import com.ccs.crisisdoctrine.ui.RegionCardAdapter;
 import com.ccs.crisisdoctrine.ui.SoundManager;
+import com.ccs.crisisdoctrine.ui.model.ChoiceOption;
 import com.ccs.crisisdoctrine.ui.model.ChoicePanelState;
+import com.ccs.crisisdoctrine.ui.model.TakeoverState;
 import com.ccs.crisisdoctrine.ui.model.TextRef;
 import com.ccs.crisisdoctrine.viewmodel.GameViewModel;
 import com.google.android.material.button.MaterialButton;
@@ -93,6 +99,18 @@ public class MainActivity extends AppCompatActivity {
     private LinearProgressIndicator trustBar;
     private LinearProgressIndicator resolveBar;
 
+    private ChoiceAdapter takeoverAdapter;
+    private View takeoverView;
+    private ImageView takeoverArtView;
+    private ImageView takeoverIconView;
+    private TextView takeoverKickerView;
+    private TextView takeoverTitleView;
+    private TextView takeoverBodyView;
+    private TextView takeoverHintView;
+    private RecyclerView takeoverOptionsView;
+    private MaterialButton takeoverConfirmView;
+    private boolean takeoverRequiresConfirmation;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -109,6 +127,7 @@ public class MainActivity extends AppCompatActivity {
         setUpJournal();
         setUpRegionCards();
         setUpChoices();
+        setUpTakeover();
 
         viewModel = new ViewModelProvider(this).get(GameViewModel.class);
         viewModel.getGameState().observe(this, this::renderState);
@@ -118,8 +137,40 @@ public class MainActivity extends AppCompatActivity {
         // discard their value and call renderChoices(), which then pulled the state it needed
         // back out of the ViewModel — the panel is derived there now.
         viewModel.getChoices().observe(this, this::renderChoices);
+        viewModel.getTakeover().observe(this, this::renderTakeover);
 
         soundButton.setOnClickListener(v -> viewModel.toggleSound());
+        setUpBackHandling();
+    }
+
+    /**
+     * Back means "step out of where I am", and there are two places worth stepping out of.
+     *
+     * <p>While a decision or a reward is open, back is swallowed. The engine already refuses orders
+     * and day advancement until one is answered, so letting back dismiss the surface would leave
+     * the player looking at a screen where nothing works, with no way to get the decision back. An
+     * ending is different: the campaign is over, so leaving the app is a reasonable thing to want.
+     * From a region's order list, back returns to the main panel instead of quitting.</p>
+     */
+    private void setUpBackHandling() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                TakeoverState current = viewModel.getTakeover().getValue();
+                if (current != null && current.getMood() != TakeoverState.Mood.TRIUMPH
+                        && current.getMood() != TakeoverState.Mood.DISASTER) {
+                    return; // Modal: answer it.
+                }
+                if (viewModel.getChoicePanel().getValue()
+                        == GameViewModel.ChoicePanel.PICK_ORDER) {
+                    viewModel.backToMain();
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
     }
 
     @Override
@@ -150,12 +201,113 @@ public class MainActivity extends AppCompatActivity {
         authorityBar = findViewById(R.id.bar_authority);
         trustBar = findViewById(R.id.bar_trust);
         resolveBar = findViewById(R.id.bar_resolve);
+
+        takeoverView = findViewById(R.id.takeover);
+        takeoverArtView = findViewById(R.id.img_takeover_art);
+        takeoverIconView = findViewById(R.id.img_takeover_icon);
+        takeoverKickerView = findViewById(R.id.txt_takeover_kicker);
+        takeoverTitleView = findViewById(R.id.txt_takeover_title);
+        takeoverBodyView = findViewById(R.id.txt_takeover_body);
+        takeoverHintView = findViewById(R.id.txt_takeover_hint);
+        takeoverOptionsView = findViewById(R.id.recycler_takeover_options);
+        takeoverConfirmView = findViewById(R.id.btn_takeover_confirm);
     }
 
     private void setUpChoices() {
         choiceAdapter = new ChoiceAdapter(option -> viewModel.perform(option));
         choicesView.setLayoutManager(new LinearLayoutManager(this));
         choicesView.setAdapter(choiceAdapter);
+    }
+
+    private void setUpTakeover() {
+        takeoverAdapter = new ChoiceAdapter(this::onTakeoverOptionTapped);
+        takeoverOptionsView.setLayoutManager(new LinearLayoutManager(this));
+        takeoverOptionsView.setAdapter(takeoverAdapter);
+        takeoverConfirmView.setOnClickListener(v -> {
+            ChoiceOption chosen = takeoverAdapter.getSelected();
+            if (chosen != null) {
+                viewModel.perform(chosen);
+            }
+        });
+    }
+
+    /**
+     * In confirm mode the tap only marks the option; committing is the button's job. Otherwise the
+     * tap is the commitment, as on the ordinary panel.
+     */
+    private void onTakeoverOptionTapped(ChoiceOption option) {
+        if (takeoverRequiresConfirmation) {
+            takeoverConfirmView.setEnabled(true);
+        } else {
+            viewModel.perform(option);
+        }
+    }
+
+    private void renderTakeover(TakeoverState state) {
+        if (state == null) {
+            takeoverView.setVisibility(View.GONE);
+            takeoverRequiresConfirmation = false;
+            takeoverAdapter.clearSelection();
+            return;
+        }
+
+        takeoverRequiresConfirmation = state.requiresConfirmation();
+
+        Integer art = state.getArtRes();
+        if (art == null) {
+            takeoverArtView.setVisibility(View.GONE);
+        } else {
+            takeoverArtView.setVisibility(View.VISIBLE);
+            takeoverArtView.setImageResource(art);
+        }
+
+        Integer icon = state.getIconRes();
+        if (icon == null) {
+            takeoverIconView.setVisibility(View.GONE);
+        } else {
+            takeoverIconView.setVisibility(View.VISIBLE);
+            takeoverIconView.setImageResource(icon);
+        }
+
+        setOptionalText(takeoverKickerView, TextRef.resolveOrNull(this, state.getKicker()));
+        takeoverTitleView.setText(state.getTitle().resolve(this));
+        takeoverTitleView.setTextColor(ContextCompat.getColor(this, moodColor(state.getMood())));
+        setOptionalText(takeoverBodyView, TextRef.resolveOrNull(this, state.getBody()));
+
+        takeoverAdapter.setSelectionMode(takeoverRequiresConfirmation);
+        takeoverAdapter.submitList(state.getOptions());
+
+        takeoverConfirmView.setVisibility(
+                takeoverRequiresConfirmation ? View.VISIBLE : View.GONE);
+        takeoverConfirmView.setText(getString(R.string.dilemma_confirm));
+        takeoverConfirmView.setEnabled(takeoverAdapter.getSelected() != null);
+        setOptionalText(takeoverHintView, takeoverRequiresConfirmation
+                ? getString(R.string.dilemma_confirm_hint) : null);
+
+        takeoverView.setVisibility(View.VISIBLE);
+    }
+
+    private static void setOptionalText(TextView view, String text) {
+        if (text == null || text.isEmpty()) {
+            view.setVisibility(View.GONE);
+        } else {
+            view.setVisibility(View.VISIBLE);
+            view.setText(text);
+        }
+    }
+
+    @ColorRes
+    private static int moodColor(TakeoverState.Mood mood) {
+        switch (mood) {
+            case REWARD:
+            case TRIUMPH:
+                return R.color.metric_stability;
+            case DISASTER:
+                return R.color.log_negative;
+            case DILEMMA:
+            default:
+                return R.color.pal_gold;
+        }
     }
 
     private void renderChoices(ChoicePanelState panel) {

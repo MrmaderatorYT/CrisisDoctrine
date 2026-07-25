@@ -8,11 +8,13 @@ import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.DilemmaType;
 import com.ccs.crisisdoctrine.model.GameState;
+import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.PendingDilemma;
 import com.ccs.crisisdoctrine.model.PendingPerkOffer;
 import com.ccs.crisisdoctrine.model.Perk;
 import com.ccs.crisisdoctrine.model.PolicyDecision;
 import com.ccs.crisisdoctrine.model.Region;
+import com.ccs.crisisdoctrine.ui.RegionArt;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -139,10 +141,14 @@ public final class ChoiceFactory {
     }
 
     /**
-     * The modal story choice. Unaffordable options stay listed and state their price, because
-     * knowing what you cannot afford is part of the decision.
+     * The story decision, as a full-attention surface.
+     *
+     * <p>Unaffordable options stay listed and state their price: knowing what you cannot afford is
+     * part of the decision. Each option carries the consequence it actually produces, taken from
+     * the engine's effects, including whether it schedules something days away — for half of these
+     * "this may come back" is the most important thing to know.</p>
      */
-    public static ChoicePanelState dilemma(GameState state, PendingDilemma dilemma) {
+    public static TakeoverState dilemma(GameState state, PendingDilemma dilemma) {
         List<ChoiceOption> options = new ArrayList<>();
         DilemmaType type = dilemma.getType();
         for (int index = 0; index < DilemmaType.OPTION_COUNT; index++) {
@@ -151,8 +157,8 @@ public final class ChoiceFactory {
                             ChoiceOption.Action.RESOLVE_DILEMMA,
                             TextRef.res(dilemmaOptionLabel(type, index)))
                     .index(index)
-                    .accent(index == 0
-                            ? ChoiceOption.Accent.WARNING : ChoiceOption.Accent.NEUTRAL);
+                    .subtitle(TextRef.res(dilemmaOptionEffect(type, index)))
+                    .accent(dilemmaOptionAccent(type, index));
             if (cost > 0) {
                 builder.cost(cost);
                 if (state.getTreasury() < cost) {
@@ -161,11 +167,17 @@ public final class ChoiceFactory {
             }
             options.add(builder.build());
         }
-        return new ChoicePanelState(
-                TextRef.res(R.string.dilemma_title, dilemma.getRegionNameKey()), options);
+        return TakeoverState.of(TakeoverState.Mood.DILEMMA,
+                        TextRef.nameKey(dilemma.getRegionNameKey()), options)
+                .kicker(TextRef.res(R.string.dilemma_kicker))
+                .body(TextRef.res(dilemmaPrompt(type), dilemma.getRegionNameKey()))
+                .art(RegionArt.resolve(dilemma.getRegionId()))
+                .icon(dilemmaIcon(type))
+                .requireConfirmation()
+                .build();
     }
 
-    public static ChoicePanelState perkOffer(PendingPerkOffer offer) {
+    public static TakeoverState perkOffer(PendingPerkOffer offer) {
         List<ChoiceOption> options = new ArrayList<>();
         for (int index = 0; index < 2; index++) {
             Perk perk = offer.getOption(index);
@@ -178,8 +190,34 @@ public final class ChoiceFactory {
                     .accent(ChoiceOption.Accent.POSITIVE)
                     .build());
         }
-        return new ChoicePanelState(
-                TextRef.res(R.string.perk_title, String.valueOf(offer.getLevel())), options);
+        // No confirmation step: a perk is a reward, every option is an improvement, and there is
+        // nothing here to fire by accident and regret.
+        return TakeoverState.of(TakeoverState.Mood.REWARD,
+                        TextRef.res(R.string.perk_title, String.valueOf(offer.getLevel())), options)
+                .kicker(TextRef.res(R.string.perk_kicker))
+                .icon(R.drawable.px_star)
+                .build();
+    }
+
+    /** The campaign is over: what happened, and the way to start again. */
+    public static TakeoverState ending(GameState state) {
+        boolean won = state.getStatus() == GameStatus.VICTORY;
+        List<ChoiceOption> options = new ArrayList<>();
+        options.add(ChoiceOption.of(
+                        ChoiceOption.Action.BEGIN_NEW_CAMPAIGN,
+                        TextRef.res(R.string.choice_new_game))
+                .accent(ChoiceOption.Accent.PRIMARY)
+                .icon(R.drawable.px_sunrise)
+                .build());
+        return TakeoverState.of(
+                        won ? TakeoverState.Mood.TRIUMPH : TakeoverState.Mood.DISASTER,
+                        TextRef.res(won ? R.string.ending_victory_title
+                                : R.string.ending_defeat_title),
+                        options)
+                .kicker(TextRef.res(R.string.ending_kicker, String.valueOf(state.getDay())))
+                .body(TextRef.res(endingBody(state.getStatus())))
+                .icon(won ? R.drawable.px_trophy : R.drawable.px_ruins)
+                .build();
     }
 
     public static ChoicePanelState gameOver() {
@@ -320,6 +358,89 @@ public final class ChoiceFactory {
             case POPULIST:
             default:
                 return R.drawable.px_press;
+        }
+    }
+
+    private static int dilemmaPrompt(DilemmaType type) {
+        switch (type) {
+            case TRUCE_OFFER:
+                return R.string.log_dilemma_truce_prompt;
+            case HOSTAGE_CRISIS:
+                return R.string.log_dilemma_hostage_prompt;
+            case FOREIGN_AID:
+                return R.string.log_dilemma_aid_prompt;
+            case REFUGEE_WAVE:
+            default:
+                return R.string.log_dilemma_refugee_prompt;
+        }
+    }
+
+    private static int dilemmaIcon(DilemmaType type) {
+        switch (type) {
+            case TRUCE_OFFER:
+                return R.drawable.px_whiteflag;
+            case HOSTAGE_CRISIS:
+                return R.drawable.px_cuffs;
+            case FOREIGN_AID:
+                return R.drawable.px_briefcase;
+            case REFUGEE_WAVE:
+            default:
+                return R.drawable.px_retreat;
+        }
+    }
+
+    /** Consequence text, written from the effects {@code applyDilemmaChoice} actually applies. */
+    private static int dilemmaOptionEffect(DilemmaType type, int index) {
+        switch (type) {
+            case TRUCE_OFFER:
+                return index == 0
+                        ? R.string.dilemma_truce_accept_effect
+                        : R.string.dilemma_truce_refuse_effect;
+            case HOSTAGE_CRISIS:
+                return index == 0
+                        ? R.string.dilemma_hostage_storm_effect
+                        : R.string.dilemma_hostage_pay_effect;
+            case FOREIGN_AID:
+                return index == 0
+                        ? R.string.dilemma_aid_accept_effect
+                        : R.string.dilemma_aid_decline_effect;
+            case REFUGEE_WAVE:
+            default:
+                return index == 0
+                        ? R.string.dilemma_refugee_shelter_effect
+                        : R.string.dilemma_refugee_close_effect;
+        }
+    }
+
+    /**
+     * Accent by what the option costs the population, not by which is "correct". Both options of a
+     * dilemma are meant to hurt somewhere; the colour says where.
+     */
+    private static ChoiceOption.Accent dilemmaOptionAccent(DilemmaType type, int index) {
+        switch (type) {
+            case TRUCE_OFFER:
+                return index == 0 ? ChoiceOption.Accent.WARNING : ChoiceOption.Accent.NEGATIVE;
+            case HOSTAGE_CRISIS:
+                return index == 0 ? ChoiceOption.Accent.NEGATIVE : ChoiceOption.Accent.WARNING;
+            case FOREIGN_AID:
+                return index == 0 ? ChoiceOption.Accent.WARNING : ChoiceOption.Accent.NEUTRAL;
+            case REFUGEE_WAVE:
+            default:
+                return index == 0 ? ChoiceOption.Accent.POSITIVE : ChoiceOption.Accent.NEGATIVE;
+        }
+    }
+
+    private static int endingBody(GameStatus status) {
+        switch (status) {
+            case VICTORY:
+                return R.string.log_victory;
+            case DEFEAT_AUTHORITY:
+                return R.string.log_defeat_authority;
+            case DEFEAT_INSURGENCY:
+                return R.string.log_defeat_insurgency;
+            case DEFEAT_STABILITY:
+            default:
+                return R.string.log_defeat_stability;
         }
     }
 

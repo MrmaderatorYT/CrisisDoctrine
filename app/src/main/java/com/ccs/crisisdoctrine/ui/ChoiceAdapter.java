@@ -41,9 +41,52 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
 
     private final OnChoiceListener listener;
 
+    /**
+     * When true, tapping an option marks it instead of performing it, and the host commits it
+     * separately. Used by the takeover surface for choices that can end a campaign.
+     */
+    private boolean selectionMode;
+    private ChoiceOption selected;
+
     public ChoiceAdapter(OnChoiceListener listener) {
         super(DIFF_CALLBACK);
         this.listener = listener;
+    }
+
+    /** Switches to select-then-commit. Clears any previous selection. */
+    public void setSelectionMode(boolean enabled) {
+        if (selectionMode != enabled) {
+            selectionMode = enabled;
+            selected = null;
+            notifyDataSetChanged();
+        }
+    }
+
+    @androidx.annotation.Nullable
+    public ChoiceOption getSelected() {
+        return selected;
+    }
+
+    public void clearSelection() {
+        if (selected != null) {
+            selected = null;
+            notifyDataSetChanged();
+        }
+    }
+
+    private void select(ChoiceOption option) {
+        selected = option;
+        // The whole list re-binds because selection is mutually exclusive: the row losing its
+        // highlight has to be redrawn as well as the one gaining it. These lists are 2-8 rows.
+        notifyDataSetChanged();
+        listener.onChoice(option);
+    }
+
+    private boolean isSelected(ChoiceOption option) {
+        return selected != null
+                && selected.getAction() == option.getAction()
+                && selected.getIndex() == option.getIndex()
+                && Objects.equals(selected.getOperand(), option.getOperand());
     }
 
     /**
@@ -78,12 +121,21 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
     public ChoiceViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_choice_option, parent, false);
-        return new ChoiceViewHolder(view, listener);
+        return new ChoiceViewHolder(view, this);
     }
 
     @Override
     public void onBindViewHolder(@NonNull ChoiceViewHolder holder, int position) {
-        holder.bind(getItem(position));
+        ChoiceOption option = getItem(position);
+        holder.bind(option, selectionMode && isSelected(option));
+    }
+
+    private void onRowTapped(ChoiceOption option) {
+        if (selectionMode) {
+            select(option);
+        } else {
+            listener.onChoice(option);
+        }
     }
 
     static class ChoiceViewHolder extends RecyclerView.ViewHolder {
@@ -96,7 +148,7 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
         private final TextView reasonView;
         private ChoiceOption bound;
 
-        ChoiceViewHolder(@NonNull View itemView, OnChoiceListener listener) {
+        ChoiceViewHolder(@NonNull View itemView, ChoiceAdapter adapter) {
             super(itemView);
             card = (MaterialCardView) itemView;
             iconView = itemView.findViewById(R.id.img_choice_icon);
@@ -110,12 +162,12 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
                 if (option != null
                         && option.isEnabled()
                         && option.getAction() != ChoiceOption.Action.NONE) {
-                    listener.onChoice(option);
+                    adapter.onRowTapped(option);
                 }
             });
         }
 
-        void bind(ChoiceOption option) {
+        void bind(ChoiceOption option, boolean isSelected) {
             bound = option;
             Context context = card.getContext();
 
@@ -149,13 +201,22 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, ChoiceAdapter.Choic
             // explaining why the others are not available.
             card.setEnabled(interactive);
 
-            card.setStrokeColor(ContextCompat.getColor(context, strokeFor(option)));
+            // A selected row is gold and filled a step brighter, so what is about to be committed
+            // is unmistakable before the confirm button is pressed.
+            boolean emphasise = isSelected
+                    || (option.getAccent() == ChoiceOption.Accent.PRIMARY && option.isEnabled());
+            card.setStrokeColor(ContextCompat.getColor(context,
+                    isSelected ? R.color.pal_gold : strokeFor(option)));
             card.setStrokeWidth(context.getResources().getDimensionPixelSize(
-                    option.getAccent() == ChoiceOption.Accent.PRIMARY && option.isEnabled()
-                            ? R.dimen.stroke_emphasis
-                            : R.dimen.stroke_hairline));
+                    emphasise ? R.dimen.stroke_emphasis : R.dimen.stroke_hairline));
+            card.setCardBackgroundColor(ContextCompat.getColor(context,
+                    isSelected ? R.color.surface_raised : R.color.surface_high));
             titleView.setTextColor(ContextCompat.getColor(context,
                     option.isEnabled() ? R.color.text_primary : R.color.text_disabled));
+            // setSelected rather than MaterialCardView.setChecked: the checked state would draw a
+            // check icon overlay, while selected is the standard view state and is what TalkBack
+            // announces as "selected".
+            card.setSelected(isSelected);
 
             // One description for the whole option, assembled in reading order, so TalkBack says
             // "Counter-insurgency sweep, cost 200, requires authority 45" as a single utterance

@@ -13,15 +13,20 @@
     The journal is the only weighted child, so the panel growing never starves it below its own
     minimum: layout_weight resolves after the panel's measured height is capped.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface_base"
-    android:orientation="vertical"
     tools:context=".MainActivity">
+
+<LinearLayout
+    android:id="@+id/campaign_surface"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
     <include layout="@layout/view_hud" />
 
@@ -98,3 +103,8 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>
+
+    <!-- Covers the campaign surface for dilemmas, level-up rewards and endings. Last child so it
+         draws on top; hidden until the ViewModel publishes a takeover. -->
+    <include layout="@layout/view_takeover" />
+</FrameLayout>
