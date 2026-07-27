@@ -454,4 +454,47 @@
     <string name="faction_prefix_brotherhood_of">Brotherhood of</string>
     <string name="faction_prefix_guard_of">Guard of</string>
     <string name="faction_prefix_movement_of">Movement of</string>
+    <!-- New Region Descriptors -->
+    <string name="region_desc_capital">Capital District</string>
+    <string name="region_desc_province">Province of</string>
+    <string name="region_desc_territory">Territory of</string>
+
+    <!-- New Ideology -->
+    <string name="ideology_warlord">Warlord</string>
+
+    <!-- New Agreements -->
+    <string name="agreement_tra_mercenary_contract">Mercenary Contract</string>
+    <string name="agreement_tra_mercenary_contract_desc" formatted="false">Suppression +40% · upkeep +20% — trust gains −20%, recruitment +10%. Effective, brutal, and expensive.</string>
+    <string name="agreement_blo_debt_restructuring">Debt Restructuring</string>
+    <string name="agreement_blo_debt_restructuring_desc" formatted="false">Income +25% · order costs −10% — political capital −25%, authority gains −15%. Relief at the cost of sovereignty.</string>
+    
+    <!-- New Dilemmas -->
+    <!-- Dilemma 1: Journalist -->
+    <string name="dilemma_journalist_prompt" formatted="false">A foreign journalist is publishing devastating reports about corruption in %1$s.</string>
+    <string name="dilemma_journalist_opt_expel">Expel the journalist</string>
+    <string name="dilemma_journalist_expel_effect">Stability +4 · trust −10. The stories stop, but the international community notices.</string>
+    <string name="dilemma_journalist_opt_allow">Let them publish</string>
+    <string name="dilemma_journalist_allow_effect">Stability −8 · trust +5. A PR disaster, but it shows transparency.</string>
+    <!-- Dilemma 2: Militia -->
+    <string name="dilemma_militia_prompt" formatted="false">Local citizens in %1$s have armed themselves to fight insurgents, and are demanding state recognition.</string>
+    <string name="dilemma_militia_opt_arm">Arm and recognize</string>
+    <string name="dilemma_militia_arm_effect">Suppression +15 · corruption +5 · authority −5. Free soldiers, but the state loses its monopoly on violence.</string>
+    <string name="dilemma_militia_opt_disarm">Disarm them</string>
+    <string name="dilemma_militia_disarm_effect">Support −10 · trust −5. The locals feel betrayed, but order is maintained.</string>
+    <string name="dilemma_militia_opt_integrate">Integrate into army</string>
+    <string name="dilemma_militia_integrate_effect">Stability +5 · treasury −150. Expensive, but folds them safely into the state.</string>
+    
+    <!-- Dilemma 3: Oligarch -->
+    <string name="dilemma_oligarch_prompt" formatted="false">A local oligarch in %1$s offers a massive donation to the state treasury, but asks for immunity from prosecution.</string>
+    <string name="dilemma_oligarch_opt_accept">Accept the donation</string>
+    <string name="dilemma_oligarch_accept_effect">Treasury +300 · corruption +10 · trust −5. The state is funded, but the law is bent.</string>
+    <string name="dilemma_oligarch_opt_refuse">Refuse the deal</string>
+    <string name="dilemma_oligarch_refuse_effect">Authority +5 · corruption −5. You hold the line, but the treasury remains empty.</string>
+    
+    <!-- Dilemma 4: Curfew -->
+    <string name="dilemma_curfew_prompt" formatted="false">Locals in %1$s are protesting the strict military curfews, demanding they be lifted to allow trade.</string>
+    <string name="dilemma_curfew_opt_lift">Lift the curfew</string>
+    <string name="dilemma_curfew_lift_effect">Support +10 · insurgent presence +8. People are happy, but so are the insurgents who move freely at night.</string>
+    <string name="dilemma_curfew_opt_enforce">Enforce strictly</string>
+    <string name="dilemma_curfew_enforce_effect">Stability +5 · support −10. Order is maintained at the cost of goodwill.</string>
 </resources>

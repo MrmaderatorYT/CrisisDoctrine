@@ -83,22 +83,25 @@ final class FactionForge {
         return factions;
     }
 
-    /** Terrain and position suggest what a group is fighting for. */
     private static Ideology ideologyFor(Region home, Rng rng) {
         Terrain terrain = home.getTerrain();
         if (terrain == Terrain.MOUNTAINS || terrain == Terrain.MARSH) {
-            return rng.nextInt(100) < 70 ? Ideology.SEPARATIST : Ideology.ZEALOT;
+            int r = rng.nextInt(100);
+            return r < 50 ? Ideology.SEPARATIST : r < 80 ? Ideology.ZEALOT : Ideology.WARLORD;
         }
         if (terrain == Terrain.URBAN) {
-            return rng.nextInt(100) < 65 ? Ideology.REVOLUTIONARY : Ideology.CARTEL;
+            int r = rng.nextInt(100);
+            return r < 50 ? Ideology.REVOLUTIONARY : r < 80 ? Ideology.CARTEL : Ideology.WARLORD;
         }
         if (terrain == Terrain.COAST || terrain == Terrain.DESERT) {
-            return rng.nextInt(100) < 60 ? Ideology.CARTEL : Ideology.SEPARATIST;
+            int r = rng.nextInt(100);
+            return r < 40 ? Ideology.CARTEL : r < 70 ? Ideology.SEPARATIST : Ideology.WARLORD;
         }
         int roll = rng.nextInt(100);
-        return roll < 35 ? Ideology.REVOLUTIONARY
-                : roll < 65 ? Ideology.SEPARATIST
-                : roll < 85 ? Ideology.CARTEL : Ideology.ZEALOT;
+        return roll < 25 ? Ideology.REVOLUTIONARY
+                : roll < 50 ? Ideology.SEPARATIST
+                : roll < 70 ? Ideology.CARTEL
+                : roll < 85 ? Ideology.ZEALOT : Ideology.WARLORD;
     }
 
     private static Faction nearestFaction(List<Faction> factions, List<Region> regions,

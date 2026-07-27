@@ -61,7 +61,8 @@ final class SupplyNetwork {
             byId.put(region.getId(), region);
         }
 
-        int range = Math.max(1, BASE_RANGE + (int) Math.round(extraRange));
+        int baseRange = 3 + Math.max(0, (regions.size() - 6) / 3);
+        int range = Math.max(1, baseRange + (int) Math.round(extraRange));
         Map<String, Integer> distance = new HashMap<>();
         Deque<String> queue = new ArrayDeque<>();
 

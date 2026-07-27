@@ -87,7 +87,16 @@ public final class WorldGenerator {
             double distance = distanceTo(points, i, capital) / (double) MAP_SPAN;
             double population = population(rng, terrain, i == capital);
 
-            Region region = new Region(idByIndex.get(i), names[i], adjacent, terrain,
+            String nameKey = names[i];
+            if (i == capital) {
+                nameKey = "region_desc_capital:" + names[i];
+            } else if (population > 300.0) {
+                nameKey = "region_desc_province:" + names[i];
+            } else {
+                nameKey = "region_desc_territory:" + names[i];
+            }
+
+            Region region = new Region(idByIndex.get(i), nameKey, adjacent, terrain,
                     points[i][0], points[i][1], population);
             // Supply originates at the capital. Without a hub the whole country would read as
             // unsupplied and every garrison would sit at a quarter strength from day one.
@@ -392,7 +401,8 @@ public final class WorldGenerator {
             }
         }
         if (seeded) {
-            double presence = 25.0 + rng.nextInt(35);
+            double basePresence = totalRegions > 9 ? 15.0 : 25.0;
+            double presence = basePresence + rng.nextInt(35);
             region.setInsurgentPresence(presence);
             region.setInsurgentCell(new com.ccs.crisisdoctrine.model.InsurgentCell(
                     20 + rng.nextInt(100), 20.0 + rng.nextInt(50)));

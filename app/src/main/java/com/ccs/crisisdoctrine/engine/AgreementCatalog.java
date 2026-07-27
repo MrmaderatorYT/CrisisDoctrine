@@ -64,6 +64,10 @@ public final class AgreementCatalog {
                 clauses(ModifierKey.INCOME_MULT, 0.35,
                         ModifierKey.ORDER_COST_MULT, -0.15,
                         ModifierKey.INSURGENT_RECRUITMENT_MULT, 0.15)));
+        add(new Agreement("tra_mercenary_contract", ForeignPower.TRADER, 100, 120, -10,
+                clauses(ModifierKey.SUPPRESSION_MULT, 0.40,
+                        ModifierKey.UPKEEP_MULT, 0.30,
+                        ModifierKey.AUTHORITY_GAIN_MULT, -0.20)));
 
         // --- BLOC: legitimacy and oversight, bought with freedom of action. ---
         add(new Agreement("blo_observers", ForeignPower.BLOC, 30, 60, 0,
@@ -76,6 +80,10 @@ public final class AgreementCatalog {
                         ModifierKey.TRUST_GAIN_MULT, 0.25,
                         ModifierKey.SUPPRESSION_MULT, -0.25,
                         ModifierKey.SWEEP_EFFECT_MULT, -0.40)));
+        add(new Agreement("blo_debt_restructuring", ForeignPower.BLOC, 150, 180, -20,
+                clauses(ModifierKey.EXPENSES_MULT, -0.25,
+                        ModifierKey.POLITICAL_CAPITAL_MULT, -0.30,
+                        ModifierKey.AUTHORITY_GAIN_MULT, -0.15)));
 
         validate();
     }

@@ -453,4 +453,47 @@
     <string name="faction_prefix_brotherhood_of">Братство</string>
     <string name="faction_prefix_guard_of">Гвардія</string>
     <string name="faction_prefix_movement_of">Рух</string>
+    <!-- Нові дескриптори регіонів -->
+    <string name="region_desc_capital">Столичний округ</string>
+    <string name="region_desc_province">Провінція</string>
+    <string name="region_desc_territory">Територія</string>
+
+    <!-- Нова ідеологія -->
+    <string name="ideology_warlord">Воєначальник</string>
+
+    <!-- Нові угоди -->
+    <string name="agreement_tra_mercenary_contract">Контракт з найманцями</string>
+    <string name="agreement_tra_mercenary_contract_desc" formatted="false">Придушення +40% · утримання +20% — приріст довіри −20%, рекрутинг +10%. Ефективно, жорстоко і дорого.</string>
+    <string name="agreement_blo_debt_restructuring">Реструктуризація боргу</string>
+    <string name="agreement_blo_debt_restructuring_desc" formatted="false">Дохід +25% · ціна наказів −10% — політичний капітал −25%, приріст влади −15%. Полегшення ціною суверенітету.</string>
+    
+    <!-- Нові дилеми -->
+    <!-- Дилема 1: Журналіст -->
+    <string name="dilemma_journalist_prompt" formatted="false">Іноземний журналіст публікує нищівні звіти про корупцію в регіоні %1$s.</string>
+    <string name="dilemma_journalist_opt_expel">Вислати журналіста</string>
+    <string name="dilemma_journalist_expel_effect">Стабільність +4 · довіра −10. Публікації припиняються, але світ це помічає.</string>
+    <string name="dilemma_journalist_opt_allow">Дозволити публікації</string>
+    <string name="dilemma_journalist_allow_effect">Стабільність −8 · довіра +5. Піар-катастрофа, але це демонструє прозорість.</string>
+    <!-- Дилема 2: Ополчення -->
+    <string name="dilemma_militia_prompt" formatted="false">Місцеві жителі в регіоні %1$s озброїлись проти повстанців і вимагають визнання від держави.</string>
+    <string name="dilemma_militia_opt_arm">Озброїти й визнати</string>
+    <string name="dilemma_militia_arm_effect">Придушення +15 · корупція +5 · влада −5. Безплатні солдати, але держава втрачає монополію на насильство.</string>
+    <string name="dilemma_militia_opt_disarm">Роззброїти їх</string>
+    <string name="dilemma_militia_disarm_effect">Підтримка −10 · довіра −5. Місцеві почуваються зрадженими, але порядок збережено.</string>
+    <string name="dilemma_militia_opt_integrate">Інтегрувати в армію</string>
+    <string name="dilemma_militia_integrate_effect">Стабільність +5 · скарбниця −150. Дорого, але безпечно вбудовує їх у державу.</string>
+    
+    <!-- Дилема 3: Олігарх -->
+    <string name="dilemma_oligarch_prompt" formatted="false">Місцевий олігарх у регіоні %1$s пропонує щедру пожертву в скарбницю, але просить імунітет від переслідувань.</string>
+    <string name="dilemma_oligarch_opt_accept">Прийняти пожертву</string>
+    <string name="dilemma_oligarch_accept_effect">Скарбниця +300 · корупція +10 · довіра −5. Держава профінансована, але закон прогнуто.</string>
+    <string name="dilemma_oligarch_opt_refuse">Відмовитися від угоди</string>
+    <string name="dilemma_oligarch_refuse_effect">Влада +5 · корупція −5. Ви тримаєте позицію, але скарбниця залишається порожньою.</string>
+    
+    <!-- Дилема 4: Комендантська година -->
+    <string name="dilemma_curfew_prompt" formatted="false">Місцеві жителі в регіоні %1$s протестують проти суворої комендантської години, вимагаючи її скасування для відновлення торгівлі.</string>
+    <string name="dilemma_curfew_opt_lift">Скасувати обмеження</string>
+    <string name="dilemma_curfew_lift_effect">Підтримка +10 · повстанці +8. Люди задоволені, але повстанці знову вільно рухаються вночі.</string>
+    <string name="dilemma_curfew_opt_enforce">Жорстко контролювати</string>
+    <string name="dilemma_curfew_enforce_effect">Стабільність +5 · підтримка −10. Порядок збережено ціною доброзичливості.</string>
 </resources>

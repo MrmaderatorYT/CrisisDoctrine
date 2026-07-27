@@ -246,6 +246,68 @@ public final class DilemmaCatalog {
                                         Effect.region(Effect.Metric.POPULATION_SUPPORT, -5.0)),
                                 followUps()))));
 
+        add(new DilemmaTemplate("journalist", DilemmaTemplate.Subject.HOTTEST,
+                "dilemma_journalist_prompt", "briefcase", 0.0,
+                options(
+                        option("dilemma_journalist_opt_expel", "dilemma_journalist_expel_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.STABILITY, 4.0),
+                                        Effect.advisor(Effect.Metric.TRUST, -10.0)),
+                                followUps()),
+                        option("dilemma_journalist_opt_allow", "dilemma_journalist_allow_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.STABILITY, -8.0),
+                                        Effect.advisor(Effect.Metric.TRUST, 5.0)),
+                                followUps()))));
+
+        add(new DilemmaTemplate("militia", DilemmaTemplate.Subject.HOTTEST,
+                "dilemma_militia_prompt", "crosshair", 0.0,
+                options(
+                        option("dilemma_militia_opt_arm", "dilemma_militia_arm_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.INSURGENT_PRESENCE, -15.0),
+                                        Effect.region(Effect.Metric.CORRUPTION, 5.0),
+                                        Effect.advisor(Effect.Metric.AUTHORITY, -5.0)),
+                                followUps()),
+                        option("dilemma_militia_opt_disarm", "dilemma_militia_disarm_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.POPULATION_SUPPORT, -10.0),
+                                        Effect.advisor(Effect.Metric.TRUST, -5.0)),
+                                followUps()),
+                        option("dilemma_militia_opt_integrate", "dilemma_militia_integrate_effect", 150.0,
+                                effects(
+                                        Effect.region(Effect.Metric.STABILITY, 5.0)),
+                                followUps()))));
+
+        add(new DilemmaTemplate("oligarch", DilemmaTemplate.Subject.ANY,
+                "dilemma_oligarch_prompt", "moneybag", 0.0,
+                options(
+                        option("dilemma_oligarch_opt_accept", "dilemma_oligarch_accept_effect", 0.0,
+                                effects(
+                                        Effect.nation(Effect.Metric.TREASURY, 300.0),
+                                        Effect.region(Effect.Metric.CORRUPTION, 10.0),
+                                        Effect.advisor(Effect.Metric.TRUST, -5.0)),
+                                followUps()),
+                        option("dilemma_oligarch_opt_refuse", "dilemma_oligarch_refuse_effect", 0.0,
+                                effects(
+                                        Effect.advisor(Effect.Metric.AUTHORITY, 5.0),
+                                        Effect.region(Effect.Metric.CORRUPTION, -5.0)),
+                                followUps()))));
+
+        add(new DilemmaTemplate("curfew", DilemmaTemplate.Subject.GARRISONED,
+                "dilemma_curfew_prompt", "warning", 0.0,
+                options(
+                        option("dilemma_curfew_opt_lift", "dilemma_curfew_lift_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.POPULATION_SUPPORT, 10.0),
+                                        Effect.region(Effect.Metric.INSURGENT_PRESENCE, 8.0)),
+                                followUps()),
+                        option("dilemma_curfew_opt_enforce", "dilemma_curfew_enforce_effect", 0.0,
+                                effects(
+                                        Effect.region(Effect.Metric.STABILITY, 5.0),
+                                        Effect.region(Effect.Metric.POPULATION_SUPPORT, -10.0)),
+                                followUps()))));
+
         validate();
     }
 

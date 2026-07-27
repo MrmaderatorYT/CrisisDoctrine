@@ -23,7 +23,10 @@ public enum Ideology {
     CARTEL("ideology_cartel", 0.7, 0.6, 1.6, 1.6),
 
     /** Wants the state gone. Terror over territory, and will not be bought. */
-    ZEALOT("ideology_zealot", 0.8, 1.5, 0.5, 0.0);
+    ZEALOT("ideology_zealot", 0.8, 1.5, 0.5, 0.0),
+
+    /** Wants personal power and territory. Consolidates heavily, extorts, highly negotiable. */
+    WARLORD("ideology_warlord", 1.5, 0.8, 1.2, 1.3);
 
     private final String nameKey;
     private final double entrenchBias;
