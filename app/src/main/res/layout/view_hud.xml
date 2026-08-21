@@ -257,4 +257,23 @@
                 app:indicatorColor="@color/stat_resolve" />
         </LinearLayout>
     </LinearLayout>
+
+    <!--
+        What the campaign is losing to, and roughly when.
+
+        Below the bars rather than among them: the four axes are readings, this is a conclusion drawn
+        from them. Gone entirely when nothing is closing in, so its presence is itself the signal.
+    -->
+    <TextView
+        android:id="@+id/txt_pressure"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_md"
+        android:layout_marginTop="@dimen/space_sm"
+        android:layout_marginEnd="@dimen/space_md"
+        android:textAppearance="@style/TextAppearance.CD.Body"
+        android:visibility="gone"
+        tools:text="Authority: about 6 days at this rate"
+        tools:visibility="visible" />
+
 </LinearLayout>

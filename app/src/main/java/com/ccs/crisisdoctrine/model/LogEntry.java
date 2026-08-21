@@ -61,7 +61,9 @@ public final class LogEntry {
         AGREEMENT_SIGNED,
         // Endings
         VICTORY_MILITARY, VICTORY_POLITICAL, VICTORY_ECONOMIC, VICTORY_DIPLOMATIC,
-        DEFEAT_STABILITY, DEFEAT_AUTHORITY, DEFEAT_INSURGENCY
+        DEFEAT_STABILITY, DEFEAT_AUTHORITY, DEFEAT_INSURGENCY,
+        /** Two-step pressure warnings, and the line that explains a loss after it happens. */
+        PRESSURE_WARNING, PRESSURE_CRITICAL, PRESSURE_BREACHED, DEFEAT_POST_MORTEM
     }
 
     private final Kind kind;

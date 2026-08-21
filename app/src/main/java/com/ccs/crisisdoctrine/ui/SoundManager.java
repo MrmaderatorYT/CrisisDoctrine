@@ -4,6 +4,9 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 import com.ccs.crisisdoctrine.R;
 
 /**
@@ -18,33 +21,25 @@ public class SoundManager {
 
     private static final float VOLUME = 0.5f;
 
-    private final SoundPool soundPool;
-    private final int blipId;
-    private final int dayId;
-    private final int alertId;
-    private final int goodId;
-    private final int badId;
-    private final int victoryId;
-    private final int defeatId;
+    private final Context context;
+
+    /**
+     * Built on the first sound, not in the constructor.
+     *
+     * <p>Constructing this used to open a SoundPool and call {@code load()} seven times from
+     * {@code Activity.onCreate}, on the main thread, before the first frame — for seven clips the
+     * start screen never plays. The start screen has no sound at all, and a player with sound
+     * switched off never needs any of it.</p>
+     */
+    private SoundPool soundPool;
+    private final Map<Sfx, Integer> loaded = new EnumMap<>(Sfx.class);
 
     private boolean enabled = true;
 
     public SoundManager(Context context) {
-        AudioAttributes attributes = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build();
-        soundPool = new SoundPool.Builder()
-                .setMaxStreams(2)
-                .setAudioAttributes(attributes)
-                .build();
-        blipId = soundPool.load(context, R.raw.sfx_blip, 1);
-        dayId = soundPool.load(context, R.raw.sfx_day, 1);
-        alertId = soundPool.load(context, R.raw.sfx_alert, 1);
-        goodId = soundPool.load(context, R.raw.sfx_good, 1);
-        badId = soundPool.load(context, R.raw.sfx_bad, 1);
-        victoryId = soundPool.load(context, R.raw.sfx_victory, 1);
-        defeatId = soundPool.load(context, R.raw.sfx_defeat, 1);
+        // Application context: this outlives no Activity, but holding one would leak it, and the
+        // only use is resource loading.
+        this.context = context.getApplicationContext();
     }
 
     public void setEnabled(boolean enabled) {
@@ -55,30 +50,56 @@ public class SoundManager {
         if (!enabled) {
             return;
         }
-        soundPool.play(soundIdFor(sfx), VOLUME, VOLUME, 1, 0, 1f);
+        SoundPool pool = pool();
+        Integer id = loaded.get(sfx);
+        if (id == null) {
+            // Per clip rather than all seven: most campaigns never reach a victory or a defeat
+            // cue, and loading them costs the same whether they are played or not.
+            id = pool.load(context, resourceFor(sfx), 1);
+            loaded.put(sfx, id);
+        }
+        pool.play(id, VOLUME, VOLUME, 1, 0, 1f);
     }
 
-    private int soundIdFor(Sfx sfx) {
+    private SoundPool pool() {
+        if (soundPool == null) {
+            AudioAttributes attributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            soundPool = new SoundPool.Builder()
+                    .setMaxStreams(2)
+                    .setAudioAttributes(attributes)
+                    .build();
+        }
+        return soundPool;
+    }
+
+    private static int resourceFor(Sfx sfx) {
         switch (sfx) {
             case DAY:
-                return dayId;
+                return R.raw.sfx_day;
             case ALERT:
-                return alertId;
+                return R.raw.sfx_alert;
             case GOOD:
-                return goodId;
+                return R.raw.sfx_good;
             case BAD:
-                return badId;
+                return R.raw.sfx_bad;
             case VICTORY:
-                return victoryId;
+                return R.raw.sfx_victory;
             case DEFEAT:
-                return defeatId;
+                return R.raw.sfx_defeat;
             case BLIP:
             default:
-                return blipId;
+                return R.raw.sfx_blip;
         }
     }
 
     public void release() {
-        soundPool.release();
+        if (soundPool != null) {
+            soundPool.release();
+            soundPool = null;
+            loaded.clear();
+        }
     }
 }

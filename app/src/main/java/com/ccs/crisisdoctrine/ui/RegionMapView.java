@@ -6,6 +6,8 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
+import android.view.ViewConfiguration;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -56,6 +58,22 @@ public class RegionMapView extends View {
     /** Coordinate space the generator works in; see WorldGenerator.MAP_SPAN. */
     private static final float WORLD_SPAN = 1000f;
 
+    private static final float MIN_ZOOM = 1f;
+    private static final float MAX_ZOOM = 4f;
+
+    /** Two taps inside this window are a double tap, not two region selections. */
+    private static final long DOUBLE_TAP_MS = 280L;
+
+    /**
+     * Node radius at the smallest and largest population on the map, in dp.
+     *
+     * <p>Every node used to be one size, so a capital of two million and a hamlet drew identically
+     * and the map had no hierarchy — the eye had nothing to anchor on and every world looked like
+     * the same scatter of dots.</p>
+     */
+    private static final float NODE_RADIUS_MIN_DP = 13f;
+    private static final float NODE_RADIUS_MAX_DP = 24f;
+
     public interface OnRegionTapped {
         void onRegionTapped(String regionId);
     }
@@ -100,13 +118,39 @@ public class RegionMapView extends View {
      */
     private String[] labels = new String[0];
 
+    /** Population range on this map, so node size is relative to the world being shown. */
+    private double minPopulation;
+    private double maxPopulation;
+
     private String selectedRegionId;
     private OnRegionTapped listener;
 
     private float nodeRadius;
+
+    /** Scale that fits the whole world into the view. The floor for user zoom. */
+    private float fitScale = 1f;
     private float scale = 1f;
     private float offsetX;
     private float offsetY;
+
+    /**
+     * User zoom on top of {@link #fitScale}.
+     *
+     * <p>Kept separate from the fit so a rotation or a resize recomputes the fit without throwing
+     * away how far the player had zoomed in.</p>
+     */
+    private float userZoom = 1f;
+
+    /** Pan in view pixels, applied after the fit transform and clamped to the content. */
+    private float panX;
+    private float panY;
+
+    private ScaleGestureDetector scaleDetector;
+    private float touchSlop;
+    private float lastTouchX;
+    private float lastTouchY;
+    private boolean dragging;
+    private long lastTapTime;
 
     public RegionMapView(@NonNull Context context) {
         this(context, null);
@@ -163,7 +207,52 @@ public class RegionMapView extends View {
         supplyHubColour = ContextCompat.getColor(context, R.color.pal_gold);
         portClosedColour = ContextCompat.getColor(context, R.color.log_negative);
 
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        scaleDetector = new ScaleGestureDetector(context,
+                new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override
+                    public boolean onScale(ScaleGestureDetector detector) {
+                        // Zoom about the pinch centre rather than the view centre, so the region
+                        // under the fingers stays under the fingers.
+                        applyZoom(detector.getScaleFactor(),
+                                detector.getFocusX(), detector.getFocusY());
+                        return true;
+                    }
+                });
         setClickable(true);
+    }
+
+    /**
+     * Multiplies the zoom about a focus point, then re-clamps the pan.
+     *
+     * <p>Anchoring on the focus is what makes a pinch feel attached to the map: keeping the world
+     * coordinate under the focus fixed means the two fingers hold the same ground throughout.</p>
+     */
+    private void applyZoom(float factor, float focusX, float focusY) {
+        float previous = userZoom;
+        userZoom = clamp(userZoom * factor, MIN_ZOOM, MAX_ZOOM);
+        if (userZoom == previous) {
+            return;
+        }
+        float ratio = userZoom / previous;
+        // Keep the focus point stationary: pan has to absorb the growth around it.
+        panX = focusX - (focusX - panX) * ratio;
+        panY = focusY - (focusY - panY) * ratio;
+        recomputeTransform(getWidth(), getHeight());
+        invalidate();
+    }
+
+    /** Resets to the fitted view. Bound to a double tap, the conventional escape from a zoom. */
+    public void resetView() {
+        userZoom = 1f;
+        panX = 0f;
+        panY = 0f;
+        recomputeTransform(getWidth(), getHeight());
+        invalidate();
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return value < min ? min : value > max ? max : value;
     }
 
     public void setOnRegionTapped(OnRegionTapped listener) {
@@ -174,19 +263,62 @@ public class RegionMapView extends View {
         this.regions = regions == null ? Collections.<Region>emptyList() : regions;
         byId.clear();
         labels = new String[this.regions.size()];
+        minPopulation = Double.MAX_VALUE;
+        maxPopulation = 0.0;
         for (int i = 0; i < this.regions.size(); i++) {
             Region region = this.regions.get(i);
             byId.put(region.getId(), region);
             labels[i] = ellipsize(RegionNames.resolve(getContext(), region.getNameKey()));
+            minPopulation = Math.min(minPopulation, region.getPopulation());
+            maxPopulation = Math.max(maxPopulation, region.getPopulation());
         }
+        if (this.regions.isEmpty()) {
+            minPopulation = 0.0;
+        }
+        recomputeTransform(getWidth(), getHeight());
         invalidate();
     }
 
     public void setSelectedRegionId(String regionId) {
         if (regionId == null ? selectedRegionId != null : !regionId.equals(selectedRegionId)) {
             selectedRegionId = regionId;
+            bringSelectionIntoView();
             invalidate();
         }
+    }
+
+    /**
+     * Pans so the selected region is on screen.
+     *
+     * <p>Selection can come from the card strip as well as from the map, and a zoomed-in map would
+     * otherwise highlight a node the player cannot see — the map silently disagreeing with the rest
+     * of the screen about what is selected.</p>
+     *
+     * <p>Only moves when the node is actually outside the view. Re-centring on every selection would
+     * throw away a pan the player set deliberately.</p>
+     */
+    private void bringSelectionIntoView() {
+        if (selectedRegionId == null || userZoom <= 1f || getWidth() == 0) {
+            return;
+        }
+        Region region = byId.get(selectedRegionId);
+        if (region == null) {
+            return;
+        }
+        float margin = maxNodeRadius() * 1.5f;
+        float x = screenX(region);
+        float y = screenY(region);
+        if (x < margin) {
+            panX += margin - x;
+        } else if (x > getWidth() - margin) {
+            panX -= x - (getWidth() - margin);
+        }
+        if (y < margin) {
+            panY += margin - y;
+        } else if (y > getHeight() - margin) {
+            panY -= y - (getHeight() - margin);
+        }
+        recomputeTransform(getWidth(), getHeight());
     }
 
     @Override
@@ -202,10 +334,49 @@ public class RegionMapView extends View {
      * the thing supply range is measured in.</p>
      */
     private void recomputeTransform(int width, int height) {
-        float usable = Math.min(width, height) - 2 * nodeRadius - 8f;
-        scale = Math.max(0.01f, usable / WORLD_SPAN);
-        offsetX = (width - WORLD_SPAN * scale) / 2f;
-        offsetY = (height - WORLD_SPAN * scale) / 2f;
+        float usable = Math.min(width, height) - 2 * maxNodeRadius() - 8f;
+        fitScale = Math.max(0.01f, usable / WORLD_SPAN);
+        scale = fitScale * userZoom;
+        float centredX = (width - WORLD_SPAN * scale) / 2f;
+        float centredY = (height - WORLD_SPAN * scale) / 2f;
+        clampPan(width, height);
+        offsetX = centredX + panX;
+        offsetY = centredY + panY;
+    }
+
+    /**
+     * Stops the map being dragged off its own screen.
+     *
+     * <p>The slack is how much bigger the zoomed content is than the view. At the fitted scale there
+     * is none, so panning is simply disallowed rather than being a gesture that visibly does
+     * nothing.</p>
+     */
+    private void clampPan(int width, int height) {
+        float slackX = Math.max(0f, (WORLD_SPAN * scale - width) / 2f + maxNodeRadius());
+        float slackY = Math.max(0f, (WORLD_SPAN * scale - height) / 2f + maxNodeRadius());
+        panX = clamp(panX, -slackX, slackX);
+        panY = clamp(panY, -slackY, slackY);
+    }
+
+    private float maxNodeRadius() {
+        return NODE_RADIUS_MAX_DP * getResources().getDisplayMetrics().density;
+    }
+
+    /**
+     * Node radius from population, relative to the largest region on this map.
+     *
+     * <p>Relative rather than absolute: a generated twelve-region republic and the authored
+     * six-region one have different population scales, and an absolute mapping would make one of
+     * them all-small or all-large.</p>
+     */
+    private float radiusFor(Region region) {
+        float density = getResources().getDisplayMetrics().density;
+        if (maxPopulation <= minPopulation) {
+            return (NODE_RADIUS_MIN_DP + NODE_RADIUS_MAX_DP) / 2f * density;
+        }
+        double t = (region.getPopulation() - minPopulation) / (maxPopulation - minPopulation);
+        float dp = (float) (NODE_RADIUS_MIN_DP + (NODE_RADIUS_MAX_DP - NODE_RADIUS_MIN_DP) * t);
+        return dp * density;
     }
 
     private float screenX(Region region) {
@@ -252,6 +423,9 @@ public class RegionMapView extends View {
     private void drawNode(Canvas canvas, Region region, int index) {
         float x = screenX(region);
         float y = screenY(region);
+        // Population decides the size, zoom scales it: a zoomed map should read as closer, not as
+        // the same dots further apart.
+        float nodeRadius = radiusFor(region) * userZoom;
 
         fillPaint.setColor(terrainColours[region.getTerrain().ordinal()]);
         canvas.drawCircle(x, y, nodeRadius, fillPaint);
@@ -276,7 +450,7 @@ public class RegionMapView extends View {
             canvas.drawCircle(x, y, nodeRadius + 9f, selectionPaint);
         }
 
-        drawBadges(canvas, region, x, y);
+        drawBadges(canvas, region, x, y, nodeRadius);
 
         if (index < labels.length && labels[index] != null) {
             canvas.drawText(labels[index], x, y + nodeRadius + labelPaint.getTextSize() + 6f,
@@ -284,7 +458,7 @@ public class RegionMapView extends View {
         }
     }
 
-    private void drawBadges(Canvas canvas, Region region, float x, float y) {
+    private void drawBadges(Canvas canvas, Region region, float x, float y, float nodeRadius) {
         float badge = 4f * getResources().getDisplayMetrics().density;
 
         if (region.hasGarrison()) {
@@ -330,18 +504,66 @@ public class RegionMapView extends View {
         }
     }
 
+    /**
+     * Pinch to zoom, drag to pan, tap to select, double tap to fit.
+     *
+     * <p>The drag only begins after the touch slop, so a slightly imprecise tap still selects a
+     * region instead of nudging the map — the failure that makes a pannable view feel like it has
+     * no tap target at all. A gesture that became a drag never fires a selection on release.</p>
+     */
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() != MotionEvent.ACTION_UP || listener == null) {
-            return super.onTouchEvent(event);
+        scaleDetector.onTouchEvent(event);
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                lastTouchX = event.getX();
+                lastTouchY = event.getY();
+                dragging = false;
+                return true;
+            case MotionEvent.ACTION_MOVE: {
+                if (event.getPointerCount() > 1 || scaleDetector.isInProgress()) {
+                    return true; // The pinch owns the gesture; panning as well would fight it.
+                }
+                float dx = event.getX() - lastTouchX;
+                float dy = event.getY() - lastTouchY;
+                if (!dragging && Math.hypot(dx, dy) > touchSlop) {
+                    dragging = true;
+                }
+                if (dragging) {
+                    panX += dx;
+                    panY += dy;
+                    lastTouchX = event.getX();
+                    lastTouchY = event.getY();
+                    recomputeTransform(getWidth(), getHeight());
+                    invalidate();
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_UP: {
+                if (dragging || scaleDetector.isInProgress()) {
+                    dragging = false;
+                    return true;
+                }
+                long now = event.getEventTime();
+                long sinceLastTap = now - lastTapTime;
+                // Lower bound as well as upper: a negative delta is not a fast second tap, and
+                // treating it as one turns the next selection into an unwanted zoom reset.
+                if (sinceLastTap >= 0 && sinceLastTap < DOUBLE_TAP_MS) {
+                    lastTapTime = 0L;
+                    resetView();
+                    return true;
+                }
+                lastTapTime = now;
+                Region hit = regionAt(event.getX(), event.getY());
+                if (hit != null && listener != null) {
+                    performClick();
+                    listener.onRegionTapped(hit.getId());
+                }
+                return true;
+            }
+            default:
+                return super.onTouchEvent(event);
         }
-        Region hit = regionAt(event.getX(), event.getY());
-        if (hit == null) {
-            return super.onTouchEvent(event);
-        }
-        performClick();
-        listener.onRegionTapped(hit.getId());
-        return true;
     }
 
     @Override
@@ -355,11 +577,17 @@ public class RegionMapView extends View {
      * <p>Generous because a 17dp circle is below the comfortable touch target, and because a miss
      * on a map reads as the map being broken rather than as the finger being imprecise.</p>
      */
+    /**
+     * Nearest node under a touch, using that node's own radius.
+     *
+     * <p>Had to change with variable sizes: a single tolerance meant the smallest nodes were either
+     * hard to hit or the largest ones swallowed taps meant for a neighbour.</p>
+     */
     private Region regionAt(float x, float y) {
-        float tolerance = nodeRadius * 1.8f;
         Region best = null;
         float bestDistance = Float.MAX_VALUE;
         for (Region region : regions) {
+            float tolerance = radiusFor(region) * userZoom * 1.6f;
             float dx = screenX(region) - x;
             float dy = screenY(region) - y;
             float distance = dx * dx + dy * dy;

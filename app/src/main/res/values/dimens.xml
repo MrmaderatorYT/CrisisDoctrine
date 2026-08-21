@@ -36,7 +36,7 @@
 
     <!-- Region cards. Wider than the old 112dp because a card now carries a name, two bars and
          badges; at 112dp the names ellipsized almost immediately. -->
-    <dimen name="region_card_width">136dp</dimen>
+    <dimen name="region_card_width">152dp</dimen>
     <dimen name="region_card_art_height">72dp</dimen>
     <dimen name="region_badge_size">20dp</dimen>
 

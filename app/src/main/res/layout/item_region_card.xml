@@ -84,9 +84,18 @@
             android:layout_marginTop="@dimen/space_sm"
             android:ellipsize="end"
             android:importantForAccessibility="no"
-            android:maxLines="1"
+            android:minLines="2"
+            android:maxLines="2"
             android:textAppearance="@style/TextAppearance.CD.Label"
             tools:text="Азарське нагір'я" />
+        <!--
+            Two lines, and a minimum of two.
+
+            At one line "Столичний округ Вергава" rendered as "Столичний округ В…" — the authored
+            names are three words and the strip is deliberately narrow, so a single line could never
+            hold them. minLines matches maxLines so a one-word name leaves the same gap as a
+            three-word one and the metric bars below stay on a single baseline across the strip.
+        -->
 
         <TextView
             android:id="@+id/txt_card_supply"

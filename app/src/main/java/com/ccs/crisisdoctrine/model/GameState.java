@@ -58,6 +58,7 @@ public final class GameState {
     private final double orderCostMultiplier;
     private final CheatState cheats;
     private final boolean cheatsUsed;
+    private final Pressure pressure;
 
     public GameState(long day,
                      double treasury,
@@ -78,6 +79,7 @@ public final class GameState {
                      double orderCostMultiplier,
                      CheatState cheats,
                      boolean cheatsUsed,
+                     Pressure pressure,
                      List<LogEntry> events) {
         this.day = day;
         this.treasury = treasury;
@@ -102,6 +104,7 @@ public final class GameState {
         this.orderCostMultiplier = Math.max(0.0, orderCostMultiplier);
         this.cheats = cheats == null ? CheatState.OFF : cheats;
         this.cheatsUsed = cheatsUsed;
+        this.pressure = pressure == null ? Pressure.NONE : pressure;
         this.events = Collections.unmodifiableList(new ArrayList<>(events));
 
         double stabilitySum = 0.0;
@@ -173,6 +176,11 @@ public final class GameState {
 
     public int getActionPointsLeft() {
         return actionPointsLeft;
+    }
+
+    /** What this campaign is closest to losing to, and roughly when. */
+    public Pressure getPressure() {
+        return pressure;
     }
 
     /** The active debug switches, so the settings screen shows the engine's truth. */

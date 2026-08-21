@@ -198,7 +198,19 @@
          the two is ever shown, so the HUD never measures behind an opaque page. -->
     <include layout="@layout/view_title" />
 
-    <!-- Covers the campaign surface for dilemmas, level-up rewards and endings. Last child so it
-         draws on top; hidden until the ViewModel publishes a takeover. -->
-    <include layout="@layout/view_takeover" />
+    <!--
+        Covers the campaign surface for dilemmas, level-up rewards and endings. Last child so it
+        draws on top.
+
+        A ViewStub rather than an include: this is a card, a banner image, a RecyclerView and a
+        button, and it was being inflated on every cold start for a surface most sessions do not see
+        for several minutes. It inflates the first time the ViewModel publishes a takeover, and a
+        campaign that never hits a dilemma never pays for it at all.
+    -->
+    <ViewStub
+        android:id="@+id/stub_takeover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:inflatedId="@+id/takeover"
+        android:layout="@layout/view_takeover" />
 </FrameLayout>

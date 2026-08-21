@@ -26,6 +26,7 @@ import com.ccs.crisisdoctrine.model.NarrativeRecipe;
 import com.ccs.crisisdoctrine.model.PendingDilemma;
 import com.ccs.crisisdoctrine.model.PendingPerkOffer;
 import com.ccs.crisisdoctrine.model.Perk;
+import com.ccs.crisisdoctrine.model.Pressure;
 import com.ccs.crisisdoctrine.model.PolicyDecision;
 import com.ccs.crisisdoctrine.model.Region;
 import com.ccs.crisisdoctrine.model.Tone;
@@ -251,7 +252,15 @@ public final class GameEngine {
     private static final double VICTORY_MAX_INSURGENCY = 5.0;
     private static final double VICTORY_MIN_AVG_STABILITY = 60.0;
     private static final long VICTORY_MIN_DAY = 5;
-    private static final double DEFEAT_AVG_STABILITY = 15.0;
+    /**
+     * How much of yesterday's trend carries into today's estimate.
+     *
+     * <p>A raw day-over-day delta is useless as a projection here: a single order swings stability
+     * by ten and would read as "collapse in two days" or "saved forever" depending on which day the
+     * player looked. Smoothing makes the number describe the campaign rather than the last tap.</p>
+     */
+    private static final double TREND_SMOOTHING = 0.7;
+
     private static final int DEFEAT_OVERRUN_REGIONS = 3;
     private static final double DEFEAT_OVERRUN_PRESENCE = 90.0;
 
@@ -328,6 +337,31 @@ public final class GameEngine {
 
     private boolean emergencyActive;
     private boolean partitionWarned;
+
+    /** Smoothed per-day change in each axis, and the previous reading it was measured against. */
+    private double authorityTrend;
+    private double stabilityTrend;
+    private double debtTrend;
+    private double partitionTrend;
+    private double lastAuthority = Double.NaN;
+    private double lastAvgStability = Double.NaN;
+    private double lastDebt = Double.NaN;
+    private double lastOverrun = Double.NaN;
+
+    /** What the campaign is currently losing to, republished every day. */
+    private Pressure pressure = Pressure.NONE;
+
+    /**
+     * Which axes have already had their far and near warnings.
+     *
+     * <p>Latched per axis and per step, so an axis hovering either side of a threshold cannot
+     * narrate the same warning every day — the failure the emergency's hysteresis exists to
+     * prevent, in a different place.</p>
+     */
+    private final java.util.Set<Pressure.Axis> farWarned =
+            java.util.EnumSet.noneOf(Pressure.Axis.class);
+    private final java.util.Set<Pressure.Axis> nearWarned =
+            java.util.EnumSet.noneOf(Pressure.Axis.class);
     private boolean securedThisChapter;
 
     /** Accumulated score across an endless campaign; the thing to be proud of at day 300. */
@@ -1015,6 +1049,8 @@ public final class GameEngine {
         runStabilityPhase();
         narrateCrossingsAndDriftAdvisor(morning, events);
         awardExperience(XP_PER_DAY);
+        updatePressure(events);
+        relaxWarnings();
         evaluateEnding(events);
         maybeSpawnDilemma(events);
         maybeOfferPerk(events);
@@ -1967,6 +2003,163 @@ public final class GameEngine {
      * chapter turns over, and the campaign continues. A game that ends when you win cannot be
      * endless.</p>
      */
+    /**
+     * Works out what this campaign is losing to, and warns twice before it happens.
+     *
+     * <p>Run once a day, after every phase has moved the world. The order matters: the trend has to
+     * be measured against yesterday's published numbers, so this sits after the phases and before
+     * the snapshot that carries its result.</p>
+     *
+     * <h2>Why two warnings</h2>
+     *
+     * <p>A single warning at the threshold is decoration — by the time average stability is at the
+     * emergency line there is nothing a one-action day can do about it. The far warning fires with a
+     * fortnight of projected room, which is enough time to change a posture, adopt a doctrine or
+     * garrison a region; the near warning fires when the remaining choice is which loss to take.</p>
+     */
+    private void updatePressure(List<LogEntry> events) {
+        double avgStability = averageStability();
+        double authority = advisor.getAuthority();
+
+        authorityTrend = smoothTrend(authorityTrend, lastAuthority, authority);
+        stabilityTrend = smoothTrend(stabilityTrend, lastAvgStability, avgStability);
+        debtTrend = smoothTrend(debtTrend, lastDebt, debt);
+        lastAuthority = authority;
+        lastAvgStability = avgStability;
+        lastDebt = debt;
+
+        Pressure worst = Pressure.NONE;
+        // Authority is the only terminal condition, so it is measured against zero itself.
+        worst = closer(worst, project(Pressure.Axis.AUTHORITY, authority, 0.0, authorityTrend));
+        // Stability is measured against the emergency line rather than against zero: that is the
+        // point where the state stops being able to govern, and it is a real wired consequence.
+        worst = closer(worst, project(Pressure.Axis.STABILITY, avgStability,
+                EMERGENCY_ENTER_STABILITY, stabilityTrend));
+        // Debt climbs, so the sign is inverted: the distance shrinks as the figure grows.
+        worst = closer(worst, project(Pressure.Axis.DEBT, DEFAULT_THRESHOLD - debt, 0.0,
+                -debtTrend));
+
+        // Partition is projected on a trend like the others rather than reported as "two regions
+        // left". Mixing units broke this: a raw region count landed in the same field as a day
+        // count, so one lost region read as "two days" in the journal and outranked every genuine
+        // trend, latching the critical warning on day 13 of every campaign.
+        double overrun = overrunRegions();
+        partitionTrend = smoothTrend(partitionTrend, lastOverrun, overrun);
+        lastOverrun = overrun;
+        worst = closer(worst, project(Pressure.Axis.PARTITION,
+                DEFEAT_OVERRUN_REGIONS - overrun, 0.0, -partitionTrend));
+
+        pressure = worst;
+        narrateWarnings(worst, events);
+    }
+
+    private double smoothTrend(double current, double previous, double now) {
+        if (Double.isNaN(previous)) {
+            return 0.0; // First day: no trend exists yet, and inventing one warns about nothing.
+        }
+        return current * TREND_SMOOTHING + (now - previous) * (1.0 - TREND_SMOOTHING);
+    }
+
+    /**
+     * Days until {@code value} reaches {@code floor}, or a non-pressing result.
+     *
+     * <p>Returns {@link Pressure#NONE} when the trend is flat or improving. An axis that is not
+     * getting worse is not pressure, however bad its absolute reading — a republic sitting at
+     * stability 20 and climbing does not need to be told it is dying.</p>
+     */
+    private static Pressure project(Pressure.Axis axis, double value, double floor, double trend) {
+        double distance = value - floor;
+        if (distance <= 0.0) {
+            return new Pressure(axis, 0, value);
+        }
+        if (trend >= -0.01) {
+            return Pressure.NONE;
+        }
+        int days = (int) Math.ceil(distance / -trend);
+        if (days > Pressure.HORIZON_DAYS) {
+            return Pressure.NONE;
+        }
+        return new Pressure(axis, days, value);
+    }
+
+    private static Pressure closer(Pressure a, Pressure b) {
+        if (!b.isPressing()) {
+            return a;
+        }
+        if (!a.isPressing()) {
+            return b;
+        }
+        return b.getDaysLeft() < a.getDaysLeft() ? b : a;
+    }
+
+    private void narrateWarnings(Pressure now, List<LogEntry> events) {
+        if (!now.isPressing()) {
+            return;
+        }
+        Pressure.Axis axis = now.getAxis();
+        if (now.getDaysLeft() <= 0) {
+            // Already at or past the line. "About 0 days from ending this" is both awkward and
+            // untrue; what is true is that the threshold has been crossed.
+            if (nearWarned.add(axis)) {
+                events.add(entry(LogEntry.Kind.PRESSURE_BREACHED, axis.getNameKey(),
+                        String.valueOf(Math.round(now.getValue()))));
+            }
+            return;
+        }
+        if (now.getDaysLeft() <= Pressure.WARN_NEAR_DAYS) {
+            if (nearWarned.add(axis)) {
+                events.add(entry(LogEntry.Kind.PRESSURE_CRITICAL, axis.getNameKey(),
+                        String.valueOf(now.getDaysLeft()),
+                        String.valueOf(Math.round(now.getValue()))));
+            }
+            return;
+        }
+        if (now.getDaysLeft() <= Pressure.WARN_FAR_DAYS && farWarned.add(axis)) {
+            events.add(entry(LogEntry.Kind.PRESSURE_WARNING, axis.getNameKey(),
+                    String.valueOf(now.getDaysLeft()),
+                    String.valueOf(Math.round(now.getValue()))));
+        }
+    }
+
+    /**
+     * Clears a warning latch once an axis has genuinely recovered.
+     *
+     * <p>Without this the warnings fire once per campaign: a player who pulls stability back from
+     * the brink and later slides again would get no second warning, which is the run where one is
+     * most useful.</p>
+     */
+    private void relaxWarnings() {
+        if (!pressure.isPressing()) {
+            farWarned.clear();
+            nearWarned.clear();
+            return;
+        }
+        if (pressure.getDaysLeft() > Pressure.WARN_NEAR_DAYS) {
+            nearWarned.remove(pressure.getAxis());
+        }
+        if (pressure.getDaysLeft() > Pressure.WARN_FAR_DAYS) {
+            farWarned.remove(pressure.getAxis());
+        }
+    }
+
+    private double averageStability() {
+        double sum = 0.0;
+        for (Region region : regions.values()) {
+            sum += region.getStability();
+        }
+        return sum / Math.max(1, regions.size());
+    }
+
+    private int overrunRegions() {
+        int overrun = 0;
+        for (Region region : regions.values()) {
+            if (region.getInsurgentPresence() >= DEFEAT_OVERRUN_PRESENCE) {
+                overrun++;
+            }
+        }
+        return overrun;
+    }
+
     private void evaluateEnding(List<LogEntry> events) {
         double stabilitySum = 0.0;
         int overrun = 0;
@@ -1986,6 +2179,13 @@ public final class GameEngine {
         if (advisor.getAuthority() <= 0.0) {
             status = GameStatus.DEFEAT_AUTHORITY;
             events.add(entry(LogEntry.Kind.DEFEAT_AUTHORITY));
+            // The defeat line said the campaign was over and nothing about why. A losing run should
+            // be able to answer that from its own journal, with the figures that decided it.
+            events.add(entry(LogEntry.Kind.DEFEAT_POST_MORTEM,
+                    String.valueOf(day),
+                    String.valueOf(Math.round(averageStability())),
+                    String.valueOf(overrunRegions()),
+                    String.valueOf(Math.round(debt))));
             return;
         }
 
@@ -2092,7 +2292,7 @@ public final class GameEngine {
                 new ArrayList<>(factions.values()),
                 advisor.copy(), actionPointsLeft, status, pendingDilemma, pendingPerkOffer,
                 politicalCapital, doctrines, debt, posture, canChangePosture(), diplomacy,
-                modifiers.get(ModifierKey.ORDER_COST_MULT), cheats, cheatsUsed, events);
+                modifiers.get(ModifierKey.ORDER_COST_MULT), cheats, cheatsUsed, pressure, events);
         Listener currentListener = listener;
         if (currentListener != null) {
             currentListener.onGameStateUpdated(snapshot);

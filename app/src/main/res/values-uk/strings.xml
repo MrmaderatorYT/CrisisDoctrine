@@ -561,4 +561,17 @@
     <string name="cheat_scale_desc">Наскільки сильно діють ваші накази й політики. Тапайте, щоб перебрати 100, 200, 500, 1000. Не впливає на доходи й на повстанців.</string>
     <string name="cheat_clear">Вимкнути все</string>
     <string name="cheat_clear_desc">Повернутися до справжньої гри, разом із регулятором. Позначка кампанії залишається.</string>
+
+    <string name="metric_day_prologue">Брифінг</string>
+    <string name="pressure_axis_authority">Влада</string>
+    <string name="pressure_axis_stability">Стабільність</string>
+    <string name="pressure_axis_partition">Контроль території</string>
+    <string name="pressure_axis_debt">Борг</string>
+    <string name="pressure_axis_none">Нічого критичного</string>
+    <string name="pressure_days" formatted="false">%1$s: приблизно %2$d днів такими темпами</string>
+    <string name="pressure_breached" formatted="false">%1$s: за межею</string>
+    <string name="log_pressure_warning" formatted="false">У міністерстві порахували: %1$s виходить на межу приблизно за %2$s днів, зараз %3$s. Курс ще можна змінити.</string>
+    <string name="log_pressure_critical" formatted="false">%1$s приблизно за %2$s днів завершить усе, зараз %3$s. Робити з цим щось треба вже.</string>
+    <string name="log_defeat_post_mortem" formatted="false">День %1$s. Середня стабільність %2$s, втрачено регіонів: %3$s, борг %4$s. У радника закінчилася влада, яку можна витрачати, і кабінет перестав питати.</string>
+    <string name="log_pressure_breached" formatted="false">%1$s перейшла межу, зараз %2$s. Далі йде тільки обмеження збитків.</string>
 </resources>

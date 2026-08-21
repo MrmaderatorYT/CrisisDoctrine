@@ -27,6 +27,7 @@ import com.ccs.crisisdoctrine.ui.LogAdapter;
 import com.ccs.crisisdoctrine.ui.RegionCardAdapter;
 import com.ccs.crisisdoctrine.ui.RegionMapView;
 import com.ccs.crisisdoctrine.ui.RegionNames;
+import com.ccs.crisisdoctrine.model.Pressure;
 import com.ccs.crisisdoctrine.ui.SoundManager;
 import com.ccs.crisisdoctrine.ui.model.ChoiceOption;
 import com.ccs.crisisdoctrine.ui.model.ChoicePanelState;
@@ -105,6 +106,7 @@ public class MainActivity extends AppCompatActivity {
     private ChoiceAdapter titleChoiceAdapter;
     private boolean onTitleScreen = true;
     private View mapLegendView;
+    private TextView pressureView;
     private MaterialButtonToggleGroup segmentGroup;
 
     private View stabilityGroup;
@@ -117,6 +119,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearProgressIndicator resolveBar;
 
     private ChoiceAdapter takeoverAdapter;
+    private android.view.ViewStub takeoverStub;
     private View takeoverView;
     private ImageView takeoverArtView;
     private ImageView takeoverIconView;
@@ -155,7 +158,6 @@ public class MainActivity extends AppCompatActivity {
         setUpJournal();
         setUpRegionCards();
         setUpChoices();
-        setUpTakeover();
 
         viewModel = new ViewModelProvider(this).get(GameViewModel.class);
         viewModel.getGameState().observe(this, this::renderState);
@@ -235,6 +237,7 @@ public class MainActivity extends AppCompatActivity {
     private void bindViews() {
         journalView = findViewById(R.id.recycler_journal);
         dayView = findViewById(R.id.txt_day);
+        pressureView = findViewById(R.id.txt_pressure);
         treasuryView = findViewById(R.id.txt_treasury);
         nationalStabilityView = findViewById(R.id.txt_national_stability);
         authorityView = findViewById(R.id.txt_authority);
@@ -266,17 +269,8 @@ public class MainActivity extends AppCompatActivity {
         trustBar = findViewById(R.id.bar_trust);
         resolveBar = findViewById(R.id.bar_resolve);
 
-        takeoverView = findViewById(R.id.takeover);
-        takeoverArtView = findViewById(R.id.img_takeover_art);
-        takeoverIconView = findViewById(R.id.img_takeover_icon);
-        takeoverKickerView = findViewById(R.id.txt_takeover_kicker);
-        takeoverTitleView = findViewById(R.id.txt_takeover_title);
-        takeoverBodyView = findViewById(R.id.txt_takeover_body);
-        takeoverHintView = findViewById(R.id.txt_takeover_hint);
-        takeoverOptionsView = findViewById(R.id.recycler_takeover_options);
-        takeoverConfirmView = findViewById(R.id.btn_takeover_confirm);
+        takeoverStub = findViewById(R.id.stub_takeover);
         levelView.setOnClickListener(v -> showSpecializations());
-        findViewById(R.id.takeover_content).setOnClickListener(v -> dismissEndingTakeover());
     }
 
     private void setUpChoices() {
@@ -329,7 +323,31 @@ public class MainActivity extends AppCompatActivity {
         segmentGroup.setVisibility(inPlay ? View.VISIBLE : View.GONE);
     }
 
-    private void setUpTakeover() {
+    /**
+     * Inflates and binds the takeover surface, once, the first time one is shown.
+     *
+     * <p>It used to be part of the activity's layout, so a card, a banner image, a RecyclerView and
+     * a button were inflated on every cold start for a surface a session may not reach for minutes
+     * — and a campaign that never hits a dilemma never reached at all.</p>
+     *
+     * <p>Everything that touches these views goes through here first, which is why
+     * {@link #renderTakeover} checks for a null state before calling it: a hidden takeover has
+     * nothing to inflate for.</p>
+     */
+    private void ensureTakeoverInflated() {
+        if (takeoverView != null) {
+            return;
+        }
+        takeoverView = takeoverStub.inflate();
+        takeoverArtView = takeoverView.findViewById(R.id.img_takeover_art);
+        takeoverIconView = takeoverView.findViewById(R.id.img_takeover_icon);
+        takeoverKickerView = takeoverView.findViewById(R.id.txt_takeover_kicker);
+        takeoverTitleView = takeoverView.findViewById(R.id.txt_takeover_title);
+        takeoverBodyView = takeoverView.findViewById(R.id.txt_takeover_body);
+        takeoverHintView = takeoverView.findViewById(R.id.txt_takeover_hint);
+        takeoverOptionsView = takeoverView.findViewById(R.id.recycler_takeover_options);
+        takeoverConfirmView = takeoverView.findViewById(R.id.btn_takeover_confirm);
+
         takeoverAdapter = new ChoiceAdapter(this::onTakeoverOptionTapped);
         takeoverOptionsView.setLayoutManager(new LinearLayoutManager(this));
         takeoverOptionsView.setAdapter(takeoverAdapter);
@@ -339,10 +357,10 @@ public class MainActivity extends AppCompatActivity {
                 viewModel.perform(chosen);
             }
         });
+        takeoverView.findViewById(R.id.takeover_content)
+                .setOnClickListener(v -> dismissEndingTakeover());
         // Only an ending may be dismissed. Story choices and perk offers must still be answered.
-        takeoverView.setOnClickListener(v -> {
-            dismissEndingTakeover();
-        });
+        takeoverView.setOnClickListener(v -> dismissEndingTakeover());
     }
 
     /**
@@ -372,12 +390,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderTakeover(TakeoverState state) {
         if (state == null) {
-            takeoverView.setVisibility(View.GONE);
             takeoverRequiresConfirmation = false;
             takeoverDismissible = false;
-            takeoverAdapter.clearSelection();
+            if (takeoverView != null) {
+                takeoverView.setVisibility(View.GONE);
+                takeoverAdapter.clearSelection();
+            }
             return;
         }
+        ensureTakeoverInflated();
 
         takeoverRequiresConfirmation = state.requiresConfirmation();
         takeoverDismissible = state.getMood() == TakeoverState.Mood.TRIUMPH
@@ -642,6 +663,27 @@ public class MainActivity extends AppCompatActivity {
      * <p>The observer stays after the HUD button was removed: it is what actually mutes the
      * SoundManager, and the preference is restored on launch through the same path.</p>
      */
+    /**
+     * The pressure line: which axis is closing, and in how long.
+     *
+     * <p>Hidden rather than emptied when nothing is closing in, so the HUD does not carry a blank
+     * row — and so a player learns that seeing this line at all means something is wrong.</p>
+     */
+    private void renderPressure(Pressure pressure) {
+        if (pressure == null || !pressure.isPressing()) {
+            pressureView.setVisibility(View.GONE);
+            return;
+        }
+        String axis = RegionNames.resolve(this, pressure.getAxis().getNameKey());
+        pressureView.setVisibility(View.VISIBLE);
+        // Every axis reports days now, partition included, so one template covers them all.
+        pressureView.setText(pressure.getDaysLeft() <= 0
+                ? getString(R.string.pressure_breached, axis)
+                : getString(R.string.pressure_days, axis, pressure.getDaysLeft()));
+        pressureView.setTextColor(ContextCompat.getColor(this,
+                pressure.isCritical() ? R.color.log_negative : R.color.pal_ember));
+    }
+
     private void renderSoundToggle(Boolean enabled) {
         soundManager.setEnabled(enabled == null || enabled);
     }
@@ -656,7 +698,12 @@ public class MainActivity extends AppCompatActivity {
         int treasury = (int) Math.round(state.getTreasury());
         int stability = state.getNationalStabilityPercent();
 
-        dayView.setText(getString(R.string.metric_day, state.getDay()));
+        // Day 0 is the briefing, before any day has been advanced. Labelling it "Day 0" read as
+        // "nothing has started" on a screen where orders had already been issued.
+        dayView.setText(state.getDay() <= 0
+                ? getString(R.string.metric_day_prologue)
+                : getString(R.string.metric_day, state.getDay()));
+        renderPressure(state.getPressure());
         dayView.setContentDescription(getString(R.string.cd_day, state.getDay()));
 
         treasuryView.setText(String.valueOf(treasury));

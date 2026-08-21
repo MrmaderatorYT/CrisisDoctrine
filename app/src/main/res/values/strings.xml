@@ -562,4 +562,17 @@
     <string name="cheat_scale_desc">How hard your orders and policies land. Tap to step through 100, 200, 500, 1000. Does not touch income or the insurgency.</string>
     <string name="cheat_clear">Turn everything off</string>
     <string name="cheat_clear_desc">Back to the real game, dial included. The campaign stays marked.</string>
+
+    <string name="metric_day_prologue">Briefing</string>
+    <string name="pressure_axis_authority">Authority</string>
+    <string name="pressure_axis_stability">Stability</string>
+    <string name="pressure_axis_partition">Territorial control</string>
+    <string name="pressure_axis_debt">Debt</string>
+    <string name="pressure_axis_none">Nothing pressing</string>
+    <string name="pressure_days" formatted="false">%1$s: about %2$d days at this rate</string>
+    <string name="pressure_breached" formatted="false">%1$s: past the line</string>
+    <string name="log_pressure_warning" formatted="false">The ministry runs the numbers: %1$s is heading for the line in roughly %2$s days, at %3$s now. There is still room to change course.</string>
+    <string name="log_pressure_critical" formatted="false">%1$s is about %2$s days from ending this, at %3$s. Whatever is done about it has to be done now.</string>
+    <string name="log_defeat_post_mortem" formatted="false">Day %1$s. Average stability %2$s, %3$s region(s) lost to the insurgency, debt %4$s. The advisor had run out of authority to spend, and the cabinet stopped asking.</string>
+    <string name="log_pressure_breached" formatted="false">%1$s has crossed the line, at %2$s. Everything from here is damage control.</string>
 </resources>

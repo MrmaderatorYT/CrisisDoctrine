@@ -64,7 +64,10 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
             LogEntry.Kind.DEFEAT_AUTHORITY, LogEntry.Kind.DEFEAT_INSURGENCY,
             LogEntry.Kind.NARRATIVE_GRIM,
             LogEntry.Kind.EMERGENCY_DECLARED, LogEntry.Kind.REGIONS_OVERRUN,
-            LogEntry.Kind.TREASURY_DEFAULT);
+            LogEntry.Kind.TREASURY_DEFAULT,
+            LogEntry.Kind.PRESSURE_WARNING, LogEntry.Kind.PRESSURE_CRITICAL,
+            LogEntry.Kind.PRESSURE_BREACHED,
+            LogEntry.Kind.DEFEAT_POST_MORTEM);
     private static final Set<LogEntry.Kind> POSITIVE = EnumSet.of(
             LogEntry.Kind.INSURGENCY_FALL, LogEntry.Kind.REGION_STABILIZED,
             LogEntry.Kind.EVENT_AID, LogEntry.Kind.EVENT_DEFECTION,
@@ -116,6 +119,10 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         TEMPLATES.put(LogEntry.Kind.VICTORY_DIPLOMATIC, R.string.log_victory_diplomatic);
         TEMPLATES.put(LogEntry.Kind.DEFEAT_STABILITY, R.string.log_defeat_stability);
         TEMPLATES.put(LogEntry.Kind.DEFEAT_AUTHORITY, R.string.log_defeat_authority);
+        TEMPLATES.put(LogEntry.Kind.PRESSURE_WARNING, R.string.log_pressure_warning);
+        TEMPLATES.put(LogEntry.Kind.PRESSURE_CRITICAL, R.string.log_pressure_critical);
+        TEMPLATES.put(LogEntry.Kind.PRESSURE_BREACHED, R.string.log_pressure_breached);
+        TEMPLATES.put(LogEntry.Kind.DEFEAT_POST_MORTEM, R.string.log_defeat_post_mortem);
         TEMPLATES.put(LogEntry.Kind.DEFEAT_INSURGENCY, R.string.log_defeat_insurgency);
         TEMPLATES.put(LogEntry.Kind.DILEMMA_TRUCE_PROMPT, R.string.log_dilemma_truce_prompt);
         TEMPLATES.put(LogEntry.Kind.DILEMMA_TRUCE_ACCEPTED, R.string.log_dilemma_truce_accepted);
@@ -164,6 +171,10 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.VICTORY_DIPLOMATIC, R.drawable.px_trophy);
         ICONS.put(LogEntry.Kind.DEFEAT_STABILITY, R.drawable.px_ruins);
         ICONS.put(LogEntry.Kind.DEFEAT_AUTHORITY, R.drawable.px_advisor);
+        ICONS.put(LogEntry.Kind.PRESSURE_WARNING, R.drawable.px_alert);
+        ICONS.put(LogEntry.Kind.PRESSURE_CRITICAL, R.drawable.px_alert);
+        ICONS.put(LogEntry.Kind.PRESSURE_BREACHED, R.drawable.px_alert);
+        ICONS.put(LogEntry.Kind.DEFEAT_POST_MORTEM, R.drawable.px_scroll);
         ICONS.put(LogEntry.Kind.DEFEAT_INSURGENCY, R.drawable.px_skull);
         ICONS.put(LogEntry.Kind.DILEMMA_TRUCE_PROMPT, R.drawable.px_alert);
         ICONS.put(LogEntry.Kind.DILEMMA_TRUCE_ACCEPTED, R.drawable.px_whiteflag);
