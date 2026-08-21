@@ -70,7 +70,9 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
             LogEntry.Kind.EVENT_AID, LogEntry.Kind.EVENT_DEFECTION,
             LogEntry.Kind.SCRIPT_ELECTIONS_WON, LogEntry.Kind.PERK_GAINED,
             LogEntry.Kind.TRUCE_HELD, LogEntry.Kind.REFUGEE_GRATITUDE,
-            LogEntry.Kind.DOCTRINE_ADOPTED, LogEntry.Kind.VICTORY,
+            LogEntry.Kind.DOCTRINE_ADOPTED, LogEntry.Kind.VICTORY_MILITARY,
+            LogEntry.Kind.VICTORY_POLITICAL, LogEntry.Kind.VICTORY_ECONOMIC,
+            LogEntry.Kind.VICTORY_DIPLOMATIC,
             LogEntry.Kind.NARRATIVE_HOPEFUL,
             LogEntry.Kind.EMERGENCY_LIFTED, LogEntry.Kind.REPUBLIC_SECURED,
             LogEntry.Kind.TREASURY_RECOVERED);
@@ -108,7 +110,10 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         TEMPLATES.put(LogEntry.Kind.ORDER_DEPOT, R.string.log_order_depot);
         TEMPLATES.put(LogEntry.Kind.REPORT_REGION, R.string.log_report_region);
         TEMPLATES.put(LogEntry.Kind.REPORT_GARRISON, R.string.log_report_garrison);
-        TEMPLATES.put(LogEntry.Kind.VICTORY, R.string.log_victory);
+        TEMPLATES.put(LogEntry.Kind.VICTORY_MILITARY, R.string.log_victory_military);
+        TEMPLATES.put(LogEntry.Kind.VICTORY_POLITICAL, R.string.log_victory_political);
+        TEMPLATES.put(LogEntry.Kind.VICTORY_ECONOMIC, R.string.log_victory_economic);
+        TEMPLATES.put(LogEntry.Kind.VICTORY_DIPLOMATIC, R.string.log_victory_diplomatic);
         TEMPLATES.put(LogEntry.Kind.DEFEAT_STABILITY, R.string.log_defeat_stability);
         TEMPLATES.put(LogEntry.Kind.DEFEAT_AUTHORITY, R.string.log_defeat_authority);
         TEMPLATES.put(LogEntry.Kind.DEFEAT_INSURGENCY, R.string.log_defeat_insurgency);
@@ -153,7 +158,10 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.ORDER_HEARTS, R.drawable.px_heart);
         ICONS.put(LogEntry.Kind.REPORT_REGION, R.drawable.px_scroll);
         ICONS.put(LogEntry.Kind.REPORT_GARRISON, R.drawable.px_tank);
-        ICONS.put(LogEntry.Kind.VICTORY, R.drawable.px_trophy);
+        ICONS.put(LogEntry.Kind.VICTORY_MILITARY, R.drawable.px_trophy);
+        ICONS.put(LogEntry.Kind.VICTORY_POLITICAL, R.drawable.px_trophy);
+        ICONS.put(LogEntry.Kind.VICTORY_ECONOMIC, R.drawable.px_trophy);
+        ICONS.put(LogEntry.Kind.VICTORY_DIPLOMATIC, R.drawable.px_trophy);
         ICONS.put(LogEntry.Kind.DEFEAT_STABILITY, R.drawable.px_ruins);
         ICONS.put(LogEntry.Kind.DEFEAT_AUTHORITY, R.drawable.px_advisor);
         ICONS.put(LogEntry.Kind.DEFEAT_INSURGENCY, R.drawable.px_skull);

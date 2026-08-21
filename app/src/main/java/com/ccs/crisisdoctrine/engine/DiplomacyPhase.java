@@ -80,6 +80,7 @@ final class DiplomacyPhase {
 
         expireAgreements(world, diplomacy, events);
         driftAttitudes(world, diplomacy);
+        applyInternationalConsequences(world, diplomacy, events);
         updateSponsorship(world, diplomacy, events);
         applySponsorship(world, diplomacy);
     }
@@ -116,6 +117,36 @@ final class DiplomacyPhase {
             double target = targetAttitude(power, world);
             double current = diplomacy.getAttitude(power);
             diplomacy.changeAttitude(power, (target - current) * ATTITUDE_DRIFT);
+        }
+    }
+
+    /** Relations now create concrete strategic conditions, not only a number beside a flag. */
+    private static void applyInternationalConsequences(World world, DiplomacyState diplomacy,
+                                                       List<LogEntry> events) {
+        if (diplomacy.getAttitude(ForeignPower.TRADER) < -55
+                && diplomacy.getMarketBlockedDays() == 0) {
+            diplomacy.blockMarkets(8);
+            events.add(narrate("diplo_market_blocked", Tone.GRIM, world,
+                    ForeignPower.TRADER.getNameKey()));
+        }
+        if (diplomacy.getAttitude(ForeignPower.BLOC) < -45
+                && diplomacy.getAidSuspendedDays() == 0) {
+            diplomacy.suspendAid(7);
+            diplomacy.changeInternationalPressure(12);
+            events.add(narrate("diplo_aid_suspended", Tone.TENSE, world,
+                    ForeignPower.BLOC.getNameKey()));
+        }
+        if (diplomacy.getAttitude(ForeignPower.HEGEMON) > 55
+                && diplomacy.getSecurityGuaranteeDays() == 0) {
+            diplomacy.grantSecurityGuarantee(10);
+            events.add(narrate("diplo_security_guarantee", Tone.HOPEFUL, world,
+                    ForeignPower.HEGEMON.getNameKey()));
+        }
+        if (diplomacy.getAttitude(ForeignPower.RIVAL) < -45
+                && diplomacy.getEspionageNetworkDays() == 0) {
+            diplomacy.establishEspionageNetwork(9);
+            events.add(narrate("diplo_espionage_network", Tone.TENSE, world,
+                    ForeignPower.RIVAL.getNameKey()));
         }
     }
 
@@ -201,6 +232,12 @@ final class DiplomacyPhase {
                 continue;
             }
             double amount = SPONSOR_FUNDING * entry.getKey().getSubversion();
+            if (diplomacy.getSecurityGuaranteeDays() > 0) {
+                amount *= 0.55;
+            }
+            if (diplomacy.getEspionageNetworkDays() > 0) {
+                amount *= 1.35;
+            }
             faction.setTreasury(faction.getTreasury() + amount);
             faction.setHostility(faction.getHostility() + 0.3);
         }

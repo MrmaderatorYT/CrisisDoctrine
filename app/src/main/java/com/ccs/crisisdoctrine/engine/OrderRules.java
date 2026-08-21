@@ -74,7 +74,7 @@ public final class OrderRules {
         if (state.getActionPointsLeft() <= 0) {
             return Refusal.NO_ACTION_POINTS;
         }
-        if (state.getTreasury() < decision.getTreasuryCost()) {
+        if (state.getTreasury() < effectiveOrderCost(state, decision)) {
             return Refusal.TOO_EXPENSIVE;
         }
 
@@ -113,6 +113,14 @@ public final class OrderRules {
 
     public static boolean isAllowed(GameState state, Region region, PolicyDecision decision) {
         return evaluate(state, region, decision) == Refusal.NONE;
+    }
+
+    /** Mirrors the engine's order-cost formula for UI affordability and display. */
+    public static int effectiveOrderCost(GameState state, PolicyDecision decision) {
+        if (state == null || decision == null) {
+            return 0;
+        }
+        return (int) Math.round(decision.getTreasuryCost() * state.getOrderCostMultiplier());
     }
 
     /**

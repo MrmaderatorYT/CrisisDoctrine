@@ -40,6 +40,7 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
                     return oldItem.getStabilityPercent() == newItem.getStabilityPercent()
                             && oldItem.getInsurgentPresencePercent() == newItem.getInsurgentPresencePercent()
                             && oldItem.hasGarrison() == newItem.hasGarrison()
+                            && oldItem.isSupplyHub() == newItem.isSupplyHub()
                             && oldItem.getSupplyPercent() == newItem.getSupplyPercent();
                 }
             };
@@ -68,6 +69,7 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
 
         private final ImageView artView;
         private final ImageView garrisonBadge;
+        private final ImageView supplyHubBadge;
         private final ImageView dangerBadge;
         private final TextView nameView;
         private final ProgressBar stabilityBar;
@@ -78,6 +80,7 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
             super(itemView);
             artView = itemView.findViewById(R.id.img_card_art);
             garrisonBadge = itemView.findViewById(R.id.img_card_garrison);
+            supplyHubBadge = itemView.findViewById(R.id.img_card_supply_hub);
             dangerBadge = itemView.findViewById(R.id.img_card_danger);
             nameView = itemView.findViewById(R.id.txt_card_name);
             stabilityBar = itemView.findViewById(R.id.progress_card_stability);
@@ -111,6 +114,7 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
             }
             insurgencyBar.setProgress(insurgency);
             garrisonBadge.setVisibility(region.hasGarrison() ? View.VISIBLE : View.GONE);
+            supplyHubBadge.setVisibility(region.isSupplyHub() ? View.VISIBLE : View.GONE);
             dangerBadge.setVisibility(
                     insurgency >= DANGER_BADGE_THRESHOLD ? View.VISIBLE : View.GONE);
 

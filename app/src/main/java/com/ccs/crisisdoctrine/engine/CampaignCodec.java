@@ -2,6 +2,7 @@ package com.ccs.crisisdoctrine.engine;
 
 import com.ccs.crisisdoctrine.model.Advisor;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
+import com.ccs.crisisdoctrine.model.CampaignMode;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.Faction;
@@ -10,6 +11,7 @@ import com.ccs.crisisdoctrine.model.Ideology;
 import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.InsurgentCell;
 import com.ccs.crisisdoctrine.model.LogEntry;
+import com.ccs.crisisdoctrine.model.LeaderTrait;
 import com.ccs.crisisdoctrine.model.PendingDilemma;
 import com.ccs.crisisdoctrine.model.PendingPerkOffer;
 import com.ccs.crisisdoctrine.model.Perk;
@@ -60,7 +62,7 @@ import java.util.Set;
 final class CampaignCodec {
 
     /** Bump when the schema changes; older saves are migrated, never rejected. */
-    private static final int FORMAT_VERSION = 2;
+    private static final int FORMAT_VERSION = 3;
 
     private static final String NONE = "-";
 
@@ -86,6 +88,7 @@ final class CampaignCodec {
         boolean treasuryQuoteTold;
         AdvisorArchetype archetype;
         Difficulty difficulty = Difficulty.ADVISOR;
+        CampaignMode campaignMode = CampaignMode.STANDARD;
         Advisor advisor;
 
         /** Absent in format 1, so a restored campaign must tolerate not having one. */
@@ -105,6 +108,11 @@ final class CampaignCodec {
         final Map<String, String> sponsorships = new LinkedHashMap<>();
         final Set<String> exposedSponsors = new LinkedHashSet<>();
         long postureChangedDay = Long.MIN_VALUE;
+        int internationalPressure;
+        int marketBlockedDays;
+        int aidSuspendedDays;
+        int securityGuaranteeDays;
+        int espionageNetworkDays;
         final Set<String> ownedDoctrineIds = new LinkedHashSet<>();
         final Set<String> lockedOutDoctrineIds = new LinkedHashSet<>();
 
@@ -142,6 +150,7 @@ final class CampaignCodec {
         out.append("archetype=")
                 .append(save.archetype == null ? NONE : save.archetype.name()).append('\n');
         out.append("difficulty=").append(save.difficulty.name()).append('\n');
+        out.append("campaignMode=").append(save.campaignMode.name()).append('\n');
         out.append("seed=").append(save.randomSeed).append('\n');
         out.append("rngDraws=").append(save.rngDraws).append('\n');
         out.append("politicalCapital=").append(save.politicalCapital).append('\n');
@@ -152,6 +161,12 @@ final class CampaignCodec {
         out.append("inDefault=").append(save.inDefault).append('\n');
         out.append("posture=").append(save.posture == null ? NONE : save.posture).append('\n');
         out.append("postureDay=").append(save.postureChangedDay).append('\n');
+        out.append("diploConsequences=")
+                .append("pressure=").append(save.internationalPressure).append('|')
+                .append("market=").append(save.marketBlockedDays).append('|')
+                .append("aid=").append(save.aidSuspendedDays).append('|')
+                .append("security=").append(save.securityGuaranteeDays).append('|')
+                .append("espionage=").append(save.espionageNetworkDays).append('\n');
 
         // Diplomacy. Written as named subfields like everything else, so adding a fifth power or a
         // new agreement does not disturb a save written before it existed.
@@ -241,6 +256,8 @@ final class CampaignCodec {
                     .append("hostility=").append(faction.getHostility()).append('|')
                     .append("intel=").append(faction.getKnownLevel()).append('|')
                     .append("intelProgress=").append(faction.getIntelProgress()).append('|')
+                    .append("leaderTrait=").append(faction.getLeaderTrait().name()).append('|')
+                    .append("leaderAlive=").append(faction.isLeaderAlive()).append('|')
                     .append("defunct=").append(faction.isDefunct())
                     .append('\n');
         }
@@ -274,6 +291,7 @@ final class CampaignCodec {
                     .append("pop=").append(region.getPopulation()).append('|')
                     .append("adj=").append(joinList(region.getAdjacentRegionIds())).append('|')
                     .append("hub=").append(region.isSupplyHub()).append('|')
+                    .append("portClosed=").append(region.getPortClosedDays()).append('|')
                     .append("cut=").append(joinCuts(region))
                     .append('\n');
         }
@@ -343,6 +361,9 @@ final class CampaignCodec {
                 case "difficulty":
                     save.difficulty = Difficulty.valueOf(value);
                     break;
+                case "campaignMode":
+                    try { save.campaignMode = CampaignMode.valueOf(value); } catch (RuntimeException ignored) { }
+                    break;
                 case "seed":
                     save.randomSeed = Long.parseLong(value);
                     save.hasSeed = true;
@@ -374,6 +395,15 @@ final class CampaignCodec {
                 case "postureDay":
                     save.postureChangedDay = Long.parseLong(value);
                     break;
+                case "diploConsequences": {
+                    Map<String, String> f = parseRecord(value);
+                    save.internationalPressure = (int) readDouble(f, "pressure", 0.0);
+                    save.marketBlockedDays = (int) readDouble(f, "market", 0.0);
+                    save.aidSuspendedDays = (int) readDouble(f, "aid", 0.0);
+                    save.securityGuaranteeDays = (int) readDouble(f, "security", 0.0);
+                    save.espionageNetworkDays = (int) readDouble(f, "espionage", 0.0);
+                    break;
+                }
                 case "doctrines":
                     readIds(value, save.ownedDoctrineIds);
                     break;
@@ -742,6 +772,14 @@ final class CampaignCodec {
             faction.setHostility(readDouble(f, "hostility", 70.0));
             faction.setKnownLevel((int) readDouble(f, "intel", 0.0));
             faction.setIntelProgress(readDouble(f, "intelProgress", 0.0));
+            try {
+                faction.setLeaderTrait(LeaderTrait.valueOf(f.get("leaderTrait")));
+            } catch (RuntimeException ignored) {
+                // Older saves did not know about leadership styles.
+            }
+            if (!Boolean.parseBoolean(f.get("leaderAlive"))) {
+                faction.replaceLeader(faction.getLeaderTrait());
+            }
             faction.setDefunct(Boolean.parseBoolean(f.get("defunct")));
             factions.put(faction.getId(), faction);
         }
@@ -764,6 +802,7 @@ final class CampaignCodec {
             region.setPopulationSupport(readDouble(f, "supp", region.getPopulationSupport()));
             region.setResourceOutput(readDouble(f, "res", region.getResourceOutput()));
             region.setBudgetPerTick(readDouble(f, "budget", region.getBudgetPerTick()));
+            region.closePort((int) readDouble(f, "portClosed", 0.0));
             region.setInsurgentCell(new InsurgentCell(
                     (int) readDouble(f, "fighters", 0.0), readDouble(f, "funding", 0.0)));
 

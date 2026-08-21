@@ -252,7 +252,12 @@ public class RegionMapView extends View {
         }
         if (region.isSupplyHub()) {
             badgePaint.setColor(ContextCompat.getColor(getContext(), R.color.pal_gold));
-            canvas.drawCircle(x - nodeRadius * 0.7f, y - nodeRadius * 0.7f, badge, badgePaint);
+            canvas.drawRect(x - nodeRadius * 0.7f - badge, y - nodeRadius * 0.7f - badge,
+                    x - nodeRadius * 0.7f + badge, y - nodeRadius * 0.7f + badge, badgePaint);
+        }
+        if (region.isPortClosed()) {
+            badgePaint.setColor(ContextCompat.getColor(getContext(), R.color.log_negative));
+            canvas.drawCircle(x - nodeRadius * 0.7f, y + nodeRadius * 0.7f, badge, badgePaint);
         }
     }
 

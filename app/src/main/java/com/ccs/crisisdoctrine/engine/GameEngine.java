@@ -6,6 +6,7 @@ import com.ccs.crisisdoctrine.model.DiplomacyState;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.BudgetPosture;
+import com.ccs.crisisdoctrine.model.CampaignMode;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.Faction;
 import com.ccs.crisisdoctrine.model.ForeignPower;
@@ -17,6 +18,7 @@ import com.ccs.crisisdoctrine.model.GameState;
 import com.ccs.crisisdoctrine.model.GameStatus;
 import com.ccs.crisisdoctrine.model.InsurgentCell;
 import com.ccs.crisisdoctrine.model.LogEntry;
+import com.ccs.crisisdoctrine.model.LeaderTrait;
 import com.ccs.crisisdoctrine.model.ModifierBag;
 import com.ccs.crisisdoctrine.model.ModifierKey;
 import com.ccs.crisisdoctrine.model.NarrativeRecipe;
@@ -244,6 +246,7 @@ public final class GameEngine {
     private final Advisor advisor;
     private final AdvisorArchetype archetype;
     private final Difficulty difficulty;
+    private final CampaignMode campaignMode;
     private final Rng random;
     private final List<DelayedEvent> delayedEvents = new ArrayList<>();
 
@@ -323,19 +326,31 @@ public final class GameEngine {
      */
     public GameEngine(List<Region> initialRegions, long randomSeed,
                       AdvisorArchetype archetype, Difficulty difficulty) {
-        this(initialRegions, randomSeed,
+        this(initialRegions, randomSeed, archetype, difficulty, CampaignMode.STANDARD);
+    }
+
+    public GameEngine(List<Region> initialRegions, long randomSeed,
+                      AdvisorArchetype archetype, Difficulty difficulty, CampaignMode campaignMode) {
+        this(initialRegions, new Rng(randomSeed),
                 new Advisor(archetype.getAuthority(), archetype.getTrust(), archetype.getResolve()),
                 archetype, difficulty,
-                difficulty.getStartingTreasury() + archetype.getTreasuryBonus());
+                difficulty.getStartingTreasury() + archetype.getTreasuryBonus(), campaignMode);
     }
 
     private GameEngine(List<Region> initialRegions, long randomSeed, Advisor advisor,
                        AdvisorArchetype archetype, Difficulty difficulty, double treasury) {
-        this(initialRegions, new Rng(randomSeed), advisor, archetype, difficulty, treasury);
+        this(initialRegions, new Rng(randomSeed), advisor, archetype, difficulty, treasury,
+                CampaignMode.STANDARD);
     }
 
     private GameEngine(List<Region> initialRegions, Rng rng, Advisor advisor,
                        AdvisorArchetype archetype, Difficulty difficulty, double treasury) {
+        this(initialRegions, rng, advisor, archetype, difficulty, treasury, CampaignMode.STANDARD);
+    }
+
+    private GameEngine(List<Region> initialRegions, Rng rng, Advisor advisor,
+                       AdvisorArchetype archetype, Difficulty difficulty, double treasury,
+                       CampaignMode campaignMode) {
         for (Region region : initialRegions) {
             regions.put(region.getId(), region);
         }
@@ -343,6 +358,7 @@ public final class GameEngine {
         this.advisor = advisor;
         this.archetype = archetype;
         this.difficulty = difficulty;
+        this.campaignMode = campaignMode == null ? CampaignMode.STANDARD : campaignMode;
         this.treasury = treasury;
         this.politicalCapital = STARTING_POLITICAL_CAPITAL;
         // Before action points are read: a modifier can grant extra orders per day, and a restored
@@ -414,7 +430,8 @@ public final class GameEngine {
      * truncation on a 2 XP award.
      */
     private void awardExperience(int amount) {
-        double scaled = modifiers.scale(ModifierKey.EXPERIENCE_MULT, amount);
+        double scaled = modifiers.scale(ModifierKey.EXPERIENCE_MULT,
+                amount * campaignMode.getPaceMultiplier());
         advisor.addExperience((int) Math.round(scaled));
     }
 
@@ -441,7 +458,7 @@ public final class GameEngine {
             world = WorldFactory.createInitialWorld();
         }
         GameEngine engine = new GameEngine(world, rng,
-                saved.advisor, saved.archetype, saved.difficulty, saved.treasury);
+                saved.advisor, saved.archetype, saved.difficulty, saved.treasury, saved.campaignMode);
         engine.day = saved.day;
         engine.armiesInReserve = saved.armiesInReserve;
         engine.nextArmyOrdinal = saved.nextArmyOrdinal;
@@ -471,6 +488,9 @@ public final class GameEngine {
                 saved.agreements,
                 CampaignCodec.powerStrings(saved.sponsorships),
                 CampaignCodec.powerFlags(saved.exposedSponsors));
+        engine.diplomacy.restoreConsequences(saved.internationalPressure,
+                saved.marketBlockedDays, saved.aidSuspendedDays, saved.securityGuaranteeDays,
+                saved.espionageNetworkDays);
         engine.doctrines.restore(saved.ownedDoctrineIds, saved.lockedOutDoctrineIds);
         Map<String, Faction> restoredFactions = CampaignCodec.rebuildFactions(saved);
         if (!restoredFactions.isEmpty()) {
@@ -696,6 +716,7 @@ public final class GameEngine {
                 int killed = (int) Math.round(cell.getFighters() * killRatio);
                 cell.setFighters(cell.getFighters() - killed);
                 events.add(entry(LogEntry.Kind.ORDER_SWEEP, region.getNameKey(), String.valueOf(killed)));
+                maybeDecapitateFaction(region, killed, events);
                 break;
             case FUND_INFRASTRUCTURE:
                 region.setBudgetPerTick(region.getBudgetPerTick() + INFRASTRUCTURE_BUDGET_BONUS);
@@ -714,7 +735,7 @@ public final class GameEngine {
                 break;
         }
 
-        treasury -= modifiers.scale(ModifierKey.ORDER_COST_MULT, decision.getTreasuryCost());
+        treasury -= effectiveOrderCost(decision);
         actionPointsLeft--;
         applyImmediateEffects(decision, region);
         changeAdvisorAuthority(decision.getAuthorityDelta());
@@ -791,15 +812,19 @@ public final class GameEngine {
         // have to be negotiated with instead.
         // Supply is the third factor, and the one with teeth: an unsupplied garrison projects a
         // quarter of its strength, so where force is applied now matters as much as how much.
-        return modifiers.scale(ModifierKey.SUPPRESSION_MULT,
+        double suppression = modifiers.scale(ModifierKey.SUPPRESSION_MULT,
                 region.getGarrison().getSuppressionPower()
                         * region.getTerrain().getSuppressionFactor()
                         * SupplyNetwork.suppressionFactor(region));
+        return region.getRegionalFigure() != null
+                && region.getRegionalFigure().getRole()
+                == com.ccs.crisisdoctrine.model.RegionalFigure.Role.COMMANDER
+                ? suppression * 1.15 : suppression;
     }
 
     /** Mirrors the checks the UI uses to enable buttons; the engine stays authoritative. */
     private boolean isOrderValid(PolicyDecision decision, Region region) {
-        if (treasury < decision.getTreasuryCost() || !decision.isUnlockedFor(advisor)) {
+        if (treasury < effectiveOrderCost(decision) || !decision.isUnlockedFor(advisor)) {
             return false;
         }
         if (decision == PolicyDecision.DEPLOY_ARMY) {
@@ -811,10 +836,20 @@ public final class GameEngine {
         return true;
     }
 
+    /** One source of truth for affordability, display and the eventual treasury deduction. */
+    private double effectiveOrderCost(PolicyDecision decision) {
+        return modifiers.scale(ModifierKey.ORDER_COST_MULT, decision.getTreasuryCost());
+    }
+
     private void applyImmediateEffects(PolicyDecision decision, Region region) {
         double scale = decision == PolicyDecision.COUNTER_INSURGENCY_SWEEP
                 ? sweepScaleFor(region)
                 : policyEffectScale(decision);
+        if (decision == PolicyDecision.FUND_INFRASTRUCTURE && region.getRegionalFigure() != null
+                && region.getRegionalFigure().getRole()
+                == com.ccs.crisisdoctrine.model.RegionalFigure.Role.GOVERNOR) {
+            scale *= 1.25;
+        }
         region.setStability(region.getStability() + decision.getStabilityDelta() * scale);
         region.setInsurgentPresence(
                 region.getInsurgentPresence() + decision.getInsurgencyDelta() * scale);
@@ -848,6 +883,7 @@ public final class GameEngine {
         runEconomyPhase(events);
         runTimelinePhase(events);
         maybeRunRandomEvent(events);
+        runMapEventPhase(events);
         runSupplyPhase();
         runDiplomacyPhase(events);
         runFactionPhase(events);
@@ -1094,7 +1130,7 @@ public final class GameEngine {
     private void maybeSpawnDilemma(List<LogEntry> events) {
         if (status.isGameOver() || pendingDilemma != null || pendingPerkOffer != null
                 || day - lastDilemmaDay < DILEMMA_COOLDOWN_DAYS
-                || random.nextDouble() >= DAILY_DILEMMA_CHANCE) {
+                || random.nextDouble() >= DAILY_DILEMMA_CHANCE * campaignMode.getPaceMultiplier()) {
             return;
         }
         List<Region> all = new ArrayList<>(regions.values());
@@ -1263,6 +1299,56 @@ public final class GameEngine {
         }
     }
 
+    /** Events that alter roads, ports and infrastructure make geography a live constraint. */
+    private void runMapEventPhase(List<LogEntry> events) {
+        if (random.nextDouble() >= 0.18 * campaignMode.getPaceMultiplier()) {
+            return;
+        }
+        List<Region> all = new ArrayList<>(regions.values());
+        Region target = all.get(random.nextInt(all.size()));
+        int event = random.nextInt(4);
+        if (event == 0 && !target.getAdjacentRegionIds().isEmpty()) {
+            String neighbourId = target.getAdjacentRegionIds().get(
+                    random.nextInt(target.getAdjacentRegionIds().size()));
+            Region neighbour = regions.get(neighbourId);
+            int days = 4 + random.nextInt(4);
+            target.cutRoute(neighbourId, days);
+            if (neighbour != null) neighbour.cutRoute(target.getId(), days);
+            events.add(new NarrativeRecipe("map_bridge_destroyed", Tone.GRIM,
+                    random.nextInt(1_000_000), target.getNameKey()).toLogEntry(day));
+        } else if (event == 1) {
+            target.setInfrastructure(target.getInfrastructure() + 8.0);
+            events.add(new NarrativeRecipe("map_road_restored", Tone.HOPEFUL,
+                    random.nextInt(1_000_000), target.getNameKey()).toLogEntry(day));
+        } else if (event == 2 && target.getTerrain()
+                == com.ccs.crisisdoctrine.model.Terrain.COAST) {
+            target.closePort(5 + random.nextInt(5));
+            events.add(new NarrativeRecipe("map_port_closed", Tone.TENSE,
+                    random.nextInt(1_000_000), target.getNameKey()).toLogEntry(day));
+        } else {
+            target.setInfrastructure(target.getInfrastructure() - 6.0);
+            events.add(new NarrativeRecipe("map_infrastructure_hit", Tone.GRIM,
+                    random.nextInt(1_000_000), target.getNameKey()).toLogEntry(day));
+        }
+    }
+
+    private void maybeDecapitateFaction(Region region, int killed, List<LogEntry> events) {
+        String factionId = region.getInsurgentCell().getFactionId();
+        Faction faction = factionId == null ? null : factions.get(factionId);
+        if (faction == null || !faction.isLeaderAlive()
+                || faction.getKnownLevel() < Faction.INTEL_IDENTIFIED || killed < 8
+                || random.nextDouble() >= 0.22) {
+            return;
+        }
+        LeaderTrait successor = LeaderTrait.values()[random.nextInt(LeaderTrait.values().length)];
+        faction.replaceLeader(successor);
+        faction.setHostility(faction.getHostility()
+                + (successor == LeaderTrait.AGGRESSIVE ? 18.0 : 6.0));
+        faction.setOrganization(faction.getOrganization() - 12.0);
+        events.add(new NarrativeRecipe("leader_removed", Tone.TENSE, random.nextInt(1_000_000),
+                faction.getNameKey(), faction.getLeaderName(), successor.name()).toLogEntry(day));
+    }
+
     /**
      * The outside world's turn.
      *
@@ -1270,6 +1356,7 @@ public final class GameEngine {
      * day it is sent, rather than a day late.</p>
      */
     private void runDiplomacyPhase(List<LogEntry> events) {
+        diplomacy.ageConsequences();
         DiplomacyPhase.run(new DiplomacyPhase.World() {
             @Override
             public List<Region> regions() {
@@ -1439,12 +1526,19 @@ public final class GameEngine {
             // military geography.
             income += SimulationRules.regionIncome(
                     region.getResourceOutput(), region.getInfrastructure(), region.getCorruption())
-                    * region.getTerrain().getIncomeFactor();
+                    * region.getTerrain().getIncomeFactor()
+                    * (region.isPortClosed() ? 0.45 : 1.0);
             expenses += region.getBudgetPerTick();
             if (region.hasGarrison()) {
                 expenses += modifiers.scale(ModifierKey.UPKEEP_MULT,
                         region.getGarrison().getUpkeepPerTick());
             }
+        }
+        if (diplomacy.getMarketBlockedDays() > 0) {
+            income *= 0.65;
+        }
+        if (diplomacy.getAidSuspendedDays() > 0) {
+            expenses += 18.0;
         }
         income = modifiers.scale(ModifierKey.INCOME_MULT,
                 modifiers.offset(ModifierKey.INCOME_FLAT, income));
@@ -1482,7 +1576,7 @@ public final class GameEngine {
 
         double capitalGain = modifiers.scale(ModifierKey.POLITICAL_CAPITAL_MULT,
                 modifiers.offset(ModifierKey.POLITICAL_CAPITAL_FLAT,
-                        POLITICAL_CAPITAL_PER_DAY
+                        POLITICAL_CAPITAL_PER_DAY * campaignMode.getPaceMultiplier()
                                 + advisor.getAuthority() * POLITICAL_CAPITAL_PER_AUTHORITY));
         politicalCapital = Math.max(0.0, politicalCapital + capitalGain);
         events.add(entry(LogEntry.Kind.ECONOMY,
@@ -1512,7 +1606,7 @@ public final class GameEngine {
      * back to an outcome that always applies.</p>
      */
     private void maybeRunRandomEvent(List<LogEntry> events) {
-        if (random.nextDouble() >= DAILY_EVENT_CHANCE) {
+        if (random.nextDouble() >= DAILY_EVENT_CHANCE * campaignMode.getPaceMultiplier()) {
             return;
         }
         List<Region> all = new ArrayList<>(regions.values());
@@ -1677,6 +1771,10 @@ public final class GameEngine {
                     region.getPopulationSupport(), region.getStability(), region.getCorruption()));
             region.setCorruption(SimulationRules.nextCorruption(
                     region.getCorruption(), region.getBudgetPerTick()));
+            if (region.getRegionalFigure() != null && region.getRegionalFigure().getRole()
+                    == com.ccs.crisisdoctrine.model.RegionalFigure.Role.BROKER) {
+                region.setCorruption(region.getCorruption() + 0.35);
+            }
         }
     }
 
@@ -1788,9 +1886,65 @@ public final class GameEngine {
             securedThisChapter = true;
             legacyScore += LEGACY_PER_SECURED_CHAPTER;
             politicalCapital += SECURED_CAPITAL_REWARD;
-            events.add(entry(LogEntry.Kind.REPUBLIC_SECURED, String.valueOf(legacyScore)));
+            status = chooseVictoryStatus(avgStability);
+            events.add(entry(victoryKind(status), String.valueOf(legacyScore)));
         } else if (anyInsurgency) {
             securedThisChapter = false;
+        }
+
+        // A quick session always resolves at its announced deadline. It uses a lower bar than a
+        // full pacification because the point is testing a strategy under pressure, not playing a
+        // shortened campaign that demands the same total cleanup.
+        if (campaignMode == CampaignMode.QUICK && day >= campaignMode.getTargetDays()
+                && !status.isGameOver()) {
+            if (avgStability >= 45.0 && overrun < DEFEAT_OVERRUN_REGIONS) {
+                status = chooseVictoryStatus(avgStability);
+                events.add(entry(victoryKind(status), String.valueOf(legacyScore)));
+            } else {
+                status = GameStatus.DEFEAT_STABILITY;
+                events.add(entry(LogEntry.Kind.DEFEAT_STABILITY));
+            }
+        }
+    }
+
+    private GameStatus chooseVictoryStatus(double avgStability) {
+        double armyPressure = 0.0;
+        for (Region region : regions.values()) {
+            armyPressure += region.hasGarrison() ? 1.0 : 0.0;
+        }
+        double averageArmyCoverage = armyPressure / Math.max(1, regions.size());
+
+        double diplomacyAverage = 0.0;
+        for (ForeignPower power : ForeignPower.values()) {
+            diplomacyAverage += diplomacy.getAttitude(power);
+        }
+        diplomacyAverage /= Math.max(1, ForeignPower.values().length);
+
+        double treasuryHealth = treasury - debt;
+
+        if (averageArmyCoverage >= 0.75 && avgStability >= 80.0) {
+            return GameStatus.VICTORY_MILITARY;
+        }
+        if (diplomacyAverage >= 35.0) {
+            return GameStatus.VICTORY_DIPLOMATIC;
+        }
+        if (treasuryHealth >= 2500.0 && debt <= 0.0) {
+            return GameStatus.VICTORY_ECONOMIC;
+        }
+        return GameStatus.VICTORY_POLITICAL;
+    }
+
+    private LogEntry.Kind victoryKind(GameStatus status) {
+        switch (status) {
+            case VICTORY_MILITARY:
+                return LogEntry.Kind.VICTORY_MILITARY;
+            case VICTORY_ECONOMIC:
+                return LogEntry.Kind.VICTORY_ECONOMIC;
+            case VICTORY_DIPLOMATIC:
+                return LogEntry.Kind.VICTORY_DIPLOMATIC;
+            case VICTORY_POLITICAL:
+            default:
+                return LogEntry.Kind.VICTORY_POLITICAL;
         }
     }
 
@@ -1808,8 +1962,10 @@ public final class GameEngine {
             copies.add(region.copy());
         }
         GameState snapshot = new GameState(day, treasury, armiesInReserve, copies,
+                new ArrayList<>(factions.values()),
                 advisor.copy(), actionPointsLeft, status, pendingDilemma, pendingPerkOffer,
-                politicalCapital, doctrines, debt, posture, canChangePosture(), diplomacy, events);
+                politicalCapital, doctrines, debt, posture, canChangePosture(), diplomacy,
+                modifiers.get(ModifierKey.ORDER_COST_MULT), events);
         Listener currentListener = listener;
         if (currentListener != null) {
             currentListener.onGameStateUpdated(snapshot);
@@ -1835,6 +1991,7 @@ public final class GameEngine {
         save.treasuryQuoteTold = treasuryQuoteTold;
         save.archetype = archetype;
         save.difficulty = difficulty;
+        save.campaignMode = campaignMode;
         save.advisor = advisor;
         save.hasSeed = true;
         save.randomSeed = random.getSeed();
@@ -1857,6 +2014,11 @@ public final class GameEngine {
             }
         }
         save.agreements.putAll(diplomacy.getActiveAgreements());
+        save.internationalPressure = diplomacy.getInternationalPressure();
+        save.marketBlockedDays = diplomacy.getMarketBlockedDays();
+        save.aidSuspendedDays = diplomacy.getAidSuspendedDays();
+        save.securityGuaranteeDays = diplomacy.getSecurityGuaranteeDays();
+        save.espionageNetworkDays = diplomacy.getEspionageNetworkDays();
         save.postureChangedDay = postureChangedDay;
         save.ownedDoctrineIds.addAll(doctrines.getOwnedIds());
         save.lockedOutDoctrineIds.addAll(doctrines.getLockedOutIds());

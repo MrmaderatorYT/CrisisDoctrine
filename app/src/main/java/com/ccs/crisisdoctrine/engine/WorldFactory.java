@@ -2,6 +2,7 @@ package com.ccs.crisisdoctrine.engine;
 
 import com.ccs.crisisdoctrine.model.InsurgentCell;
 import com.ccs.crisisdoctrine.model.Region;
+import com.ccs.crisisdoctrine.model.RegionalFigure;
 import com.ccs.crisisdoctrine.model.Terrain;
 
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ public final class WorldFactory {
                 Arrays.asList("kestrel_coast", "north_reaches", "azar_highlands", "dust_basin", "port_meridian"),
                 Terrain.URBAN, 500, 500, 1400.0);
         capital.setSupplyHub(true);
+        capital.setRegionalFigure(new RegionalFigure("Governor Ilyan Voss", RegionalFigure.Role.GOVERNOR));
         setMetrics(capital, 78, 5, 70, 45, 60, 330, 95);
         world.add(capital);
 
@@ -36,6 +38,7 @@ public final class WorldFactory {
                 Terrain.MOUNTAINS, 760, 330, 260.0);
         setMetrics(azar, 50, 55, 25, 60, 35, 130, 120);
         azar.setInsurgentCell(new InsurgentCell(120, 60.0));
+        azar.setRegionalFigure(new RegionalFigure("Colonel Mara Dain", RegionalFigure.Role.COMMANDER));
         world.add(azar);
 
         Region kestrel = new Region("kestrel_coast", "region_kestrel_coast",
@@ -62,6 +65,7 @@ public final class WorldFactory {
                 Terrain.DESERT, 700, 780, 190.0);
         setMetrics(dust, 50, 25, 30, 55, 40, 310, 100);
         dust.setInsurgentCell(new InsurgentCell(40, 25.0));
+        dust.setRegionalFigure(new RegionalFigure("Nadir Sef", RegionalFigure.Role.BROKER));
         world.add(dust);
 
         return world;

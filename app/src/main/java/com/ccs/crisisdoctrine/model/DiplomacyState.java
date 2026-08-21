@@ -37,6 +37,12 @@ public final class DiplomacyState {
     /** Powers whose sponsorship the player has actually proven. */
     private final Map<ForeignPower, Boolean> sponsorshipExposed = new EnumMap<>(ForeignPower.class);
 
+    private int internationalPressure;
+    private int marketBlockedDays;
+    private int aidSuspendedDays;
+    private int securityGuaranteeDays;
+    private int espionageNetworkDays;
+
     public DiplomacyState() {
         for (ForeignPower power : ForeignPower.values()) {
             attitude.put(power, 0.0);
@@ -48,6 +54,11 @@ public final class DiplomacyState {
         activeAgreements.putAll(other.activeAgreements);
         sponsorship.putAll(other.sponsorship);
         sponsorshipExposed.putAll(other.sponsorshipExposed);
+        internationalPressure = other.internationalPressure;
+        marketBlockedDays = other.marketBlockedDays;
+        aidSuspendedDays = other.aidSuspendedDays;
+        securityGuaranteeDays = other.securityGuaranteeDays;
+        espionageNetworkDays = other.espionageNetworkDays;
     }
 
     public double getAttitude(ForeignPower power) {
@@ -120,6 +131,26 @@ public final class DiplomacyState {
         return Collections.unmodifiableMap(sponsorship);
     }
 
+    public int getInternationalPressure() { return internationalPressure; }
+    public void changeInternationalPressure(int delta) {
+        internationalPressure = Math.max(0, Math.min(100, internationalPressure + delta));
+    }
+    public int getMarketBlockedDays() { return marketBlockedDays; }
+    public int getAidSuspendedDays() { return aidSuspendedDays; }
+    public int getSecurityGuaranteeDays() { return securityGuaranteeDays; }
+    public int getEspionageNetworkDays() { return espionageNetworkDays; }
+    public void blockMarkets(int days) { marketBlockedDays = Math.max(marketBlockedDays, days); }
+    public void suspendAid(int days) { aidSuspendedDays = Math.max(aidSuspendedDays, days); }
+    public void grantSecurityGuarantee(int days) { securityGuaranteeDays = Math.max(securityGuaranteeDays, days); }
+    public void establishEspionageNetwork(int days) { espionageNetworkDays = Math.max(espionageNetworkDays, days); }
+    public void ageConsequences() {
+        if (marketBlockedDays > 0) marketBlockedDays--;
+        if (aidSuspendedDays > 0) aidSuspendedDays--;
+        if (securityGuaranteeDays > 0) securityGuaranteeDays--;
+        if (espionageNetworkDays > 0) espionageNetworkDays--;
+        if (internationalPressure > 0) internationalPressure--;
+    }
+
     /** Used by the save codec, which restores every map verbatim. */
     public void restore(Map<ForeignPower, Double> attitudes, Map<String, Long> agreements,
                         Map<ForeignPower, String> sponsors, Map<ForeignPower, Boolean> exposed) {
@@ -134,5 +165,14 @@ public final class DiplomacyState {
         sponsorship.putAll(sponsors);
         sponsorshipExposed.clear();
         sponsorshipExposed.putAll(exposed);
+    }
+
+    public void restoreConsequences(int pressure, int marketDays, int aidDays, int securityDays,
+                                    int espionageDays) {
+        internationalPressure = Math.max(0, Math.min(100, pressure));
+        marketBlockedDays = Math.max(0, marketDays);
+        aidSuspendedDays = Math.max(0, aidDays);
+        securityGuaranteeDays = Math.max(0, securityDays);
+        espionageNetworkDays = Math.max(0, espionageDays);
     }
 }

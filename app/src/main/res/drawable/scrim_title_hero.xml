@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Sinks the start screen's hero image into the page.
+
+    Heavier at the bottom than the takeover's scrim: the title and tagline sit over the lower third
+    of the art, and a gradient tuned for a one-line kicker leaves a 34sp serif title fighting the
+    skyline behind it.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:centerColor="#AA14181C"
+        android:endColor="@color/surface_base"
+        android:startColor="#4414181C"
+        android:type="linear" />
+</shape>

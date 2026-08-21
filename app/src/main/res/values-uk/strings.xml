@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Crisis Doctrine</string>
+    <string name="title_kicker">Республіка, що розпадається</string>
+    <string name="title_tagline">Ви радите державі. Кожен наказ має ціну, а наслідки приходять через кілька днів.</string>
 
     <!-- Назви регіонів (розв'язуються з Region.nameKey / аргументів LogEntry через ui/RegionNames) -->
     <string name="region_verhava">Столичний округ Вергава</string>
@@ -27,6 +29,25 @@
     <string name="hud_resolve">Воля</string>
     <string name="cd_orders_badge" formatted="false">Наказів на сьогодні: %1$d</string>
     <string name="cd_level_badge" formatted="false">Рівень радника %1$d</string>
+    <string name="specializations_title" formatted="false">Спеціалізації рівня %1$d</string>
+    <string name="specializations_empty">Спеціалізацій ще не обрано.</string>
+    <string name="regional_figure_title" formatted="false">%1$s: %2$s</string>
+    <string name="regional_role_governor">Губернатор</string>
+    <string name="regional_role_governor_desc">Накази розвитку тут на 25% ефективніші.</string>
+    <string name="regional_role_commander">Командир гарнізону</string>
+    <string name="regional_role_commander_desc">Розгорнутий гарнізон тут придушує на 15% сильніше.</string>
+    <string name="regional_role_broker">Місцевий посередник</string>
+    <string name="regional_role_broker_desc">Неформально тримає порядок, але корупція щодня зростає.</string>
+    <string name="intel_title">Розвідка фракцій</string>
+    <string name="intel_subtitle">Відомі осередки, лідерство та ресурси ворога.</string>
+    <string name="intel_unknown_faction">Невстановлена фракція</string>
+    <string name="intel_faction_unidentified" formatted="false">Відомі осередки: %1$d. Розвивайте розвідку, щоб встановити керівництво.</string>
+    <string name="intel_faction_detail" formatted="false">Лідер: %1$s (%2$s) | Осередки: %3$d | Бійці: %4$d | Фонди: %5$d</string>
+    <string name="leader_trait_aggressive">агресивний</string>
+    <string name="leader_trait_cunning">хитрий</string>
+    <string name="leader_trait_populist">популіст</string>
+    <string name="leader_trait_organizer">організатор</string>
+    <string name="campaign_summary" formatted="false">Звіт кампанії\nДні: %1$d | Стабільність: %2$d%% | Скарбниця: %3$d\nДоктрини: %4$d | Розгромлені фракції: %5$d/%6$d</string>
 
     <!-- Дашборд регіонів -->
     <string name="cd_region_row" formatted="false">Регіон %1$s. Стабільність %2$d відсотків, присутність повстанців %3$d відсотків. Торкніться двічі, щоб відкрити накази.</string>
@@ -92,6 +113,18 @@
     <string name="ending_kicker" formatted="false">Кампанія завершилася на день %1$s</string>
     <string name="ending_victory_title">Республіка тримається</string>
     <string name="ending_defeat_title">Республіка падає</string>
+    <string name="ending_victory_military_title">Республіку захищено</string>
+    <string name="ending_victory_political_title">Мандат вистояв</string>
+    <string name="ending_victory_economic_title">Скарбниця витримала</string>
+    <string name="ending_victory_diplomatic_title">Республіку визнано</string>
+    <string name="ending_victory_military_body">Повстання зламано, і армія нарешті може стати на місце. Це перемога силою, але все одно перемога.</string>
+    <string name="ending_victory_political_body">Легітимність, інституції та терпіння пережили кризу. Республіка тримається, бо люди досі вважають її своєю.</string>
+    <string name="ending_victory_economic_body">Баланс зведено, борг стримано, і міністерства можуть працювати, не випрошуючи. Держава вижила, бо змогла за це заплатити.</string>
+    <string name="ending_victory_diplomatic_body">Іноземні держави відступають від краю, і фінансування пересихає. Республіка вижила, бо велика гра більше не хоче її падіння.</string>
+    <string name="log_victory_military">Військова перемога: повстання розгромлено. Республіка вижила за власними лініями.</string>
+    <string name="log_victory_political">Політична перемога: республіка пережила кризу і зберегла легітимність.</string>
+    <string name="log_victory_economic">Економічна перемога: республіка може платити за рахунками, обслуговувати борг і далі керувати.</string>
+    <string name="log_victory_diplomatic">Дипломатична перемога: іноземні покровителі відступили, і республіка стоїть незламною.</string>
     <string name="perk_logistician">Логіст</string>
     <string name="perk_logistician_desc" formatted="false">+15% надходжень до скарбниці</string>
     <string name="perk_commander">Польовий командир</string>
@@ -293,6 +326,10 @@
     <string name="log_regions_overrun" formatted="false">Регіонів фактично поза контролем уряду: %1$s. Карти в брифінг-залі в цих районах більше не оновлюють.</string>
     <string name="log_republic_secured" formatted="false">Організованого повстанського спротиву не залишилося. Республіку забезпечено — поки що. Спадок: %1$s.</string>
     <string name="setup_world_title">Яка республіка?</string>
+    <string name="world_quick">Швидка сесія</string>
+    <string name="world_quick_desc">Кампанія на 40 днів із прискореними доходами, тиском і подіями.</string>
+    <string name="diplo_consequences_title">Міжнародні наслідки</string>
+    <string name="diplo_consequences_body">Ринки заблоковано: %1$d дн. | Допомогу заморожено: %2$d | Гарантія безпеки: %3$d | Іноземна агентура: %4$d</string>
     <string name="world_veridia">Верідія</string>
     <string name="world_veridia_desc">Авторський сценарій: шість регіонів, збалансований початок, Азарське нагір\'я вже сповзає.</string>
     <string name="world_generated" formatted="false">Згенерована республіка — регіонів: %1$d</string>
@@ -382,6 +419,12 @@
     <string name="settings_language">Мова</string>
     <string name="language_system">Як у системі</string>
     <string name="language_active">Використовується</string>
+    <string name="settings_theme">Тема</string>
+    <string name="theme_system">Як у системі</string>
+    <string name="theme_light">Світла</string>
+    <string name="theme_dark">Темна</string>
+    <string name="theme_oled">OLED чорна</string>
+    <string name="theme_active">Використовується</string>
     <string name="settings_sound">Звук</string>
     <string name="settings_sound_on">Звукові ефекти увімкнено</string>
     <string name="settings_sound_off">Звукові ефекти вимкнено</string>
@@ -417,7 +460,7 @@
     <string name="map_legend_stability">Зовнішнє кільце: стабільність</string>
     <string name="map_legend_terrain">Колір кола: місцевість</string>
     <string name="map_legend_garrison">Сіра крапка: гарнізон</string>
-    <string name="map_legend_supply_hub">Золота крапка: вузол постачання</string>
+    <string name="map_legend_supply_hub">Золотий квадрат: склад постачання</string>
     <string name="map_legend_cut_road">Червоний пунктир: дорогу перерізано</string>
     <string name="agreement_heg_military_aid">Військова допомога</string>
     <string name="agreement_heg_military_aid_desc" formatted="false">Придушення +20% · утримання −20% — приріст довіри −15%. Їхні радники приїздять разом із ящиками.</string>

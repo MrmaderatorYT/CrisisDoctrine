@@ -34,6 +34,8 @@ public final class Faction {
     private final String rootName;
     private final String leaderName;
     private final Ideology ideology;
+    private LeaderTrait leaderTrait = LeaderTrait.ORGANIZER;
+    private boolean leaderAlive = true;
 
     /** Where it started. Used for narration and for its objective preferences. */
     private final String homeRegionId;
@@ -77,6 +79,8 @@ public final class Faction {
         copy.organization = organization;
         copy.legitimacy = legitimacy;
         copy.hostility = hostility;
+        copy.leaderTrait = leaderTrait;
+        copy.leaderAlive = leaderAlive;
         copy.knownLevel = knownLevel;
         copy.intelProgress = intelProgress;
         copy.defunct = defunct;
@@ -105,6 +109,20 @@ public final class Faction {
 
     public Ideology getIdeology() {
         return ideology;
+    }
+
+    public LeaderTrait getLeaderTrait() { return leaderTrait; }
+
+    public void setLeaderTrait(LeaderTrait leaderTrait) {
+        this.leaderTrait = Objects.requireNonNull(leaderTrait, "leaderTrait");
+    }
+
+    public boolean isLeaderAlive() { return leaderAlive; }
+
+    /** Replaces a removed leader with a successor whose style changes the faction's behaviour. */
+    public void replaceLeader(LeaderTrait successorTrait) {
+        leaderAlive = false;
+        leaderTrait = Objects.requireNonNull(successorTrait, "successorTrait");
     }
 
     public String getHomeRegionId() {

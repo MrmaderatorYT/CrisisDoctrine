@@ -22,6 +22,7 @@
         <item>The provincial accounts for %1$s do not reconcile. Nobody in the building will say whose signature is missing.</item>
         <item>A contractor in %1$s bills the state twice for the same road. The road exists in neither invoice.</item>
         <item>Journalists publish payroll records from %1$s. Half the names on it have never reported for work.</item>
+        <item>A committee in %1$s discovers that three offices shared one budget line and all of them spent it.</item>
     </string-array>
 
     <!-- Humanitarian or foreign aid arriving. Slot 1: region. -->
@@ -31,6 +32,7 @@
         <item>Grain arrives in %1$s ahead of schedule. Small things like this are what people remember.</item>
         <item>Wells are repaired across %1$s. The work is unglamorous and immediately noticed.</item>
         <item>Schools in %1$s reopen with foreign textbooks and state teachers. Both sides call it a win.</item>
+        <item>A road crew in %1$s clears the routes faster than expected. Commerce follows the noise of the machines.</item>
     </string-array>
 
     <!-- Ambush on government forces. Slot 1: region. -->
@@ -72,6 +74,7 @@
         <item>%1$s ambushes a patrol in %2$s and is gone before the reserve arrives.</item>
         <item>Fighters of %1$s shell the administration building in %2$s. Two floors are unusable.</item>
         <item>%1$s raids a checkpoint in %2$s. The flag is back up by morning; the crew is not.</item>
+        <item>%1$s strikes the road to %2$s just as supplies arrive. The convoy burns where the bridge should have been.</item>
     </string-array>
 
     <string-array name="nar_unattributed_attack">
@@ -172,5 +175,33 @@
     <string-array name="nar_sponsorship_ended">
         <item>The money from %1$s stops. Relations have improved enough that funding your enemies costs more than it buys.</item>
         <item>%1$s quietly closes the channel. Nobody acknowledges it had been open.</item>
+    </string-array>
+
+    <string-array name="nar_leader_removed">
+        <item>A targeted operation removes %2$s of %1$s. The successor is already promising a harsher war.</item>
+    </string-array>
+    <string-array name="nar_map_bridge_destroyed">
+        <item>The bridge approaches in %1$s are destroyed. The route is off the map until engineers can return.</item>
+    </string-array>
+    <string-array name="nar_map_road_restored">
+        <item>Road crews reopen a vital route through %1$s. Supplies and rumours start moving again.</item>
+    </string-array>
+    <string-array name="nar_map_port_closed">
+        <item>The port at %1$s is closed under emergency restrictions. Trade waits offshore.</item>
+    </string-array>
+    <string-array name="nar_map_infrastructure_hit">
+        <item>Sabotage damages power and transport works in %1$s. The province will feel it for weeks.</item>
+    </string-array>
+    <string-array name="nar_diplo_market_blocked">
+        <item>%1$s blocks access to key markets. Revenue falls before the diplomats finish arguing.</item>
+    </string-array>
+    <string-array name="nar_diplo_aid_suspended">
+        <item>%1$s suspends assistance and raises international pressure on the republic.</item>
+    </string-array>
+    <string-array name="nar_diplo_security_guarantee">
+        <item>%1$s extends a security guarantee. Sponsors now face a cost for feeding the war.</item>
+    </string-array>
+    <string-array name="nar_diplo_espionage_network">
+        <item>%1$s expands its intelligence network inside the republic. Insurgent money starts moving faster.</item>
     </string-array>
 </resources>

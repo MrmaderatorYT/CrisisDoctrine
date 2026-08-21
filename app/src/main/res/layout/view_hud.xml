@@ -51,6 +51,8 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/space_md"
             android:background="@drawable/bg_badge"
+            android:clickable="true"
+            android:focusable="true"
             android:paddingStart="@dimen/space_sm"
             android:paddingTop="2dp"
             android:paddingEnd="@dimen/space_sm"

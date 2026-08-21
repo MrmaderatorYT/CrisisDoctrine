@@ -3,8 +3,14 @@ package com.ccs.crisisdoctrine.model;
 /** Campaign outcome. Anything but {@link #RUNNING} freezes the game into an epilogue. */
 public enum GameStatus {
     RUNNING,
-    /** Every insurgency eradicated and the nation stable. */
-    VICTORY,
+    /** The republic holds because the insurgency was crushed. */
+    VICTORY_MILITARY,
+    /** The republic holds because legitimacy and stability carried it. */
+    VICTORY_POLITICAL,
+    /** The republic holds because the economy and debt were brought under control. */
+    VICTORY_ECONOMIC,
+    /** The republic holds because the foreign powers stood down. */
+    VICTORY_DIPLOMATIC,
     /** Average stability collapsed. */
     DEFEAT_STABILITY,
     /** The advisor lost all political authority and was dismissed. */

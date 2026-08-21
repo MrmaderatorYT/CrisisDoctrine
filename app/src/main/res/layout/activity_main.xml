@@ -25,6 +25,7 @@
 
 <LinearLayout
     android:id="@+id/campaign_surface"
+    android:visibility="gone"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -192,6 +193,10 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>
+
+    <!-- The start screen. A sibling of the campaign surface, not a layer over it: exactly one of
+         the two is ever shown, so the HUD never measures behind an opaque page. -->
+    <include layout="@layout/view_title" />
 
     <!-- Covers the campaign surface for dilemmas, level-up rewards and endings. Last child so it
          draws on top; hidden until the ViewModel publishes a takeover. -->

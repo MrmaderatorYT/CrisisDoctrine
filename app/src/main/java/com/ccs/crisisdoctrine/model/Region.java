@@ -73,6 +73,10 @@ public class Region {
      */
     private double supplyRatio = 1.0;
 
+    /** A closed port loses commercial output until the closure expires. */
+    private int portClosedDays;
+    private RegionalFigure regionalFigure;
+
     /**
      * Neighbour id → days the route to it stays cut.
      *
@@ -120,6 +124,8 @@ public class Region {
         copy.insurgentCell = insurgentCell.copy();
         copy.supplyHub = supplyHub;
         copy.supplyRatio = supplyRatio;
+        copy.portClosedDays = portClosedDays;
+        copy.regionalFigure = regionalFigure;
         // A new map, not the same reference: see the field comment.
         copy.routeStatus.putAll(routeStatus);
         return copy;
@@ -145,6 +151,15 @@ public class Region {
         return (int) Math.round(supplyRatio * 100.0);
     }
 
+    public boolean isPortClosed() { return portClosedDays > 0; }
+
+    public int getPortClosedDays() { return portClosedDays; }
+
+    public void closePort(int days) { portClosedDays = Math.max(portClosedDays, Math.max(0, days)); }
+
+    public RegionalFigure getRegionalFigure() { return regionalFigure; }
+    public void setRegionalFigure(RegionalFigure regionalFigure) { this.regionalFigure = regionalFigure; }
+
     /** Whether the road to a neighbour is currently passable for supply. */
     public boolean isRouteOpen(String neighbourId) {
         Integer daysCut = routeStatus.get(neighbourId);
@@ -161,6 +176,9 @@ public class Region {
             if (entry.getValue() > 0) {
                 entry.setValue(entry.getValue() - 1);
             }
+        }
+        if (portClosedDays > 0) {
+            portClosedDays--;
         }
     }
 

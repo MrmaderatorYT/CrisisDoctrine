@@ -1,6 +1,7 @@
 package com.ccs.crisisdoctrine;
 
 import android.os.Bundle;
+import android.content.SharedPreferences;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -20,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.ccs.crisisdoctrine.model.Advisor;
 import com.ccs.crisisdoctrine.model.GameState;
 import com.ccs.crisisdoctrine.model.LogEntry;
+import com.ccs.crisisdoctrine.model.Perk;
 import com.ccs.crisisdoctrine.ui.ChoiceAdapter;
 import com.ccs.crisisdoctrine.ui.LogAdapter;
 import com.ccs.crisisdoctrine.ui.RegionCardAdapter;
@@ -33,6 +35,7 @@ import com.ccs.crisisdoctrine.ui.model.TextRef;
 import com.ccs.crisisdoctrine.viewmodel.GameViewModel;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.util.EnumSet;
@@ -95,6 +98,12 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton toggleRegionsButton;
     private MaterialButton regionModeButton;
     private RegionMapView regionMapView;
+    private View campaignSurface;
+    private View titleSurface;
+    private TextView titleStepView;
+    private RecyclerView titleChoicesView;
+    private ChoiceAdapter titleChoiceAdapter;
+    private boolean onTitleScreen = true;
     private View mapLegendView;
     private MaterialButtonToggleGroup segmentGroup;
 
@@ -118,9 +127,15 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView takeoverOptionsView;
     private MaterialButton takeoverConfirmView;
     private boolean takeoverRequiresConfirmation;
+    private boolean takeoverDismissible;
+
+    private static final String PREFS_FILE = "crisis_settings";
+    private static final String PREF_THEME_MODE = "theme_mode";
+    private static final int OLED_THEME_MODE = 3;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        applyThemeFromPrefs();
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
@@ -149,6 +164,8 @@ public class MainActivity extends AppCompatActivity {
         // One observer for the whole panel. Previously three LiveData were observed only to
         // discard their value and call renderChoices(), which then pulled the state it needed
         // back out of the ViewModel — the panel is derived there now.
+        // Before getChoices, so a panel is never bound to a surface that is about to be hidden.
+        viewModel.getOnTitleScreen().observe(this, this::renderTitleScreen);
         viewModel.getChoices().observe(this, this::renderChoices);
         viewModel.getTakeover().observe(this, this::renderTakeover);
         viewModel.getRegionsExpanded().observe(this, this::renderRegionsExpanded);
@@ -157,6 +174,20 @@ public class MainActivity extends AppCompatActivity {
         viewModel.getChoicePanel().observe(this, this::renderSegmentVisibility);
 
         setUpBackHandling();
+    }
+
+    private void applyThemeFromPrefs() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_FILE, MODE_PRIVATE);
+        int mode = prefs.getInt(PREF_THEME_MODE,
+                androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        if (mode == OLED_THEME_MODE) {
+            setTheme(R.style.Theme_CrisisDoctrine_Oled);
+            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                    androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES);
+        } else {
+            setTheme(R.style.Theme_CrisisDoctrine);
+            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(mode);
+        }
     }
 
     /**
@@ -182,6 +213,7 @@ public class MainActivity extends AppCompatActivity {
                 // not with the back gesture, so intercepting back for them would trap the player.
                 if (panel == GameViewModel.ChoicePanel.POSTURES
                         || panel == GameViewModel.ChoicePanel.DIPLOMACY
+                        || panel == GameViewModel.ChoicePanel.INTELLIGENCE
                         || panel == GameViewModel.ChoicePanel.SETTINGS) {
                     viewModel.backToMain();
                     return;
@@ -216,6 +248,10 @@ public class MainActivity extends AppCompatActivity {
         regionCardsView = findViewById(R.id.recycler_region_cards);
         toggleRegionsButton = findViewById(R.id.btn_toggle_regions);
         regionModeButton = findViewById(R.id.btn_region_mode);
+        campaignSurface = findViewById(R.id.campaign_surface);
+        titleSurface = findViewById(R.id.title_surface);
+        titleStepView = findViewById(R.id.txt_title_step);
+        titleChoicesView = findViewById(R.id.recycler_title_choices);
         regionMapView = findViewById(R.id.view_region_map);
         mapLegendView = findViewById(R.id.view_map_legend);
         segmentGroup = findViewById(R.id.group_segments);
@@ -238,10 +274,17 @@ public class MainActivity extends AppCompatActivity {
         takeoverHintView = findViewById(R.id.txt_takeover_hint);
         takeoverOptionsView = findViewById(R.id.recycler_takeover_options);
         takeoverConfirmView = findViewById(R.id.btn_takeover_confirm);
+        levelView.setOnClickListener(v -> showSpecializations());
+        findViewById(R.id.takeover_content).setOnClickListener(v -> dismissEndingTakeover());
     }
 
     private void setUpChoices() {
         choiceAdapter = new ChoiceAdapter(option -> viewModel.perform(option));
+        // A second adapter over the same option model. Sharing one instance between two
+        // RecyclerViews would have them fight over the same ViewHolders.
+        titleChoiceAdapter = new ChoiceAdapter(option -> viewModel.perform(option));
+        titleChoicesView.setLayoutManager(new LinearLayoutManager(this));
+        titleChoicesView.setAdapter(titleChoiceAdapter);
         choicesView.setLayoutManager(new LinearLayoutManager(this));
         choicesView.setAdapter(choiceAdapter);
 
@@ -280,7 +323,8 @@ public class MainActivity extends AppCompatActivity {
     private void renderSegmentVisibility(GameViewModel.ChoicePanel panel) {
         boolean inPlay = panel == GameViewModel.ChoicePanel.IN_GAME
                 || panel == GameViewModel.ChoicePanel.POSTURES
-                || panel == GameViewModel.ChoicePanel.DIPLOMACY;
+                || panel == GameViewModel.ChoicePanel.DIPLOMACY
+                || panel == GameViewModel.ChoicePanel.INTELLIGENCE;
         segmentGroup.setVisibility(inPlay ? View.VISIBLE : View.GONE);
     }
 
@@ -293,6 +337,10 @@ public class MainActivity extends AppCompatActivity {
             if (chosen != null) {
                 viewModel.perform(chosen);
             }
+        });
+        // Only an ending may be dismissed. Story choices and perk offers must still be answered.
+        takeoverView.setOnClickListener(v -> {
+            dismissEndingTakeover();
         });
     }
 
@@ -325,11 +373,14 @@ public class MainActivity extends AppCompatActivity {
         if (state == null) {
             takeoverView.setVisibility(View.GONE);
             takeoverRequiresConfirmation = false;
+            takeoverDismissible = false;
             takeoverAdapter.clearSelection();
             return;
         }
 
         takeoverRequiresConfirmation = state.requiresConfirmation();
+        takeoverDismissible = state.getMood() == TakeoverState.Mood.TRIUMPH
+                || state.getMood() == TakeoverState.Mood.DISASTER;
 
         Integer art = state.getArtRes();
         if (art == null) {
@@ -367,6 +418,42 @@ public class MainActivity extends AppCompatActivity {
         takeoverView.setVisibility(View.VISIBLE);
     }
 
+    /** The level badge is also a compact character sheet for permanent specializations. */
+    private void showSpecializations() {
+        GameState state = viewModel.getGameState().getValue();
+        if (state == null) {
+            return;
+        }
+        StringBuilder body = new StringBuilder();
+        for (Perk perk : state.getAdvisor().getPerks()) {
+            if (body.length() > 0) {
+                body.append("\n\n");
+            }
+            body.append(getString(resourceId(perk.getNameKey())))
+                    .append("\n")
+                    .append(getString(resourceId(perk.getDescriptionKey())));
+        }
+        if (body.length() == 0) {
+            body.append(getString(R.string.specializations_empty));
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.specializations_title,
+                        state.getAdvisor().getLevel()))
+                .setMessage(body)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private void dismissEndingTakeover() {
+        if (takeoverDismissible) {
+            takeoverView.setVisibility(View.GONE);
+        }
+    }
+
+    private int resourceId(String name) {
+        return getResources().getIdentifier(name, "string", getPackageName());
+    }
+
     private static void setOptionalText(TextView view, String text) {
         if (text == null || text.isEmpty()) {
             view.setVisibility(View.GONE);
@@ -395,6 +482,15 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         String title = TextRef.resolveOrNull(this, panel.getTitle());
+        if (onTitleScreen) {
+            // The panel's own title is the setup question — "Who were you before the crisis?".
+            // Suppressed on the home step, where it is the app's name and the hero already says it.
+            boolean home = viewModel.getChoicePanel().getValue()
+                    == GameViewModel.ChoicePanel.SETUP_HOME;
+            setOptionalText(titleStepView, home ? null : title);
+            titleChoiceAdapter.submitList(panel.getOptions());
+            return;
+        }
         if (title == null) {
             choicesTitleView.setVisibility(View.GONE);
         } else {
@@ -402,6 +498,21 @@ public class MainActivity extends AppCompatActivity {
             choicesTitleView.setText(title);
         }
         choiceAdapter.submitList(panel.getOptions());
+    }
+
+    /**
+     * Swaps between the start screen and the campaign, and rebinds the panel onto whichever won.
+     *
+     * <p>The rebind matters: the choices LiveData does not re-emit on a surface change, so leaving
+     * it out would show the newly revealed list one state behind — most visibly as an empty start
+     * screen after abandoning a campaign.</p>
+     */
+    private void renderTitleScreen(Boolean onTitle) {
+        boolean next = !Boolean.FALSE.equals(onTitle);
+        onTitleScreen = next;
+        titleSurface.setVisibility(next ? View.VISIBLE : View.GONE);
+        campaignSurface.setVisibility(next ? View.GONE : View.VISIBLE);
+        renderChoices(viewModel.getChoices().getValue());
     }
 
     private void setUpJournal() {
@@ -501,7 +612,9 @@ public class MainActivity extends AppCompatActivity {
                 || kind == LogEntry.Kind.DEFEAT_INSURGENCY) {
             return SoundManager.Sfx.DEFEAT;
         }
-        if (kind == LogEntry.Kind.VICTORY) {
+        if (kind == LogEntry.Kind.VICTORY_MILITARY || kind == LogEntry.Kind.VICTORY_POLITICAL
+                || kind == LogEntry.Kind.VICTORY_ECONOMIC
+                || kind == LogEntry.Kind.VICTORY_DIPLOMATIC) {
             return SoundManager.Sfx.VICTORY;
         }
         if (BAD_NEWS.contains(kind)) {
@@ -533,6 +646,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void renderState(GameState state) {
+        if (state == null) {
+            // Setup intentionally clears the finished campaign snapshot so its ending takeover
+            // cannot cover the new-campaign flow. There is no HUD to render in that short gap.
+            return;
+        }
         Advisor advisor = state.getAdvisor();
         int treasury = (int) Math.round(state.getTreasury());
         int stability = state.getNationalStabilityPercent();

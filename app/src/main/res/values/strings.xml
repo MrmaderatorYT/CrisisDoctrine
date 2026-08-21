@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Crisis Doctrine</string>
+    <string name="title_kicker">A republic coming apart</string>
+    <string name="title_tagline">You advise the state. Every order costs something, and the consequences arrive days later.</string>
 
     <!-- Region names (resolved from Region.nameKey / LogEntry args via ui/RegionNames) -->
     <string name="region_verhava">Verhava Capital District</string>
@@ -27,6 +29,25 @@
     <string name="hud_resolve">Resolve</string>
     <string name="cd_orders_badge" formatted="false">%1$d orders left today</string>
     <string name="cd_level_badge" formatted="false">Advisor level %1$d</string>
+    <string name="specializations_title" formatted="false">Level %1$d specializations</string>
+    <string name="specializations_empty">No specialization selected yet.</string>
+    <string name="regional_figure_title" formatted="false">%1$s: %2$s</string>
+    <string name="regional_role_governor">Governor</string>
+    <string name="regional_role_governor_desc">Development orders are 25% more effective here.</string>
+    <string name="regional_role_commander">Garrison commander</string>
+    <string name="regional_role_commander_desc">A deployed garrison suppresses 15% harder here.</string>
+    <string name="regional_role_broker">Local broker</string>
+    <string name="regional_role_broker_desc">Keeps the peace informally, but local corruption rises each day.</string>
+    <string name="intel_title">Faction intelligence</string>
+    <string name="intel_subtitle">Known cells, leadership and operational resources.</string>
+    <string name="intel_unknown_faction">Unidentified faction</string>
+    <string name="intel_faction_unidentified" formatted="false">Known cells: %1$d. Develop intelligence to identify its leadership.</string>
+    <string name="intel_faction_detail" formatted="false">Leader: %1$s (%2$s) | Cells: %3$d | Fighters: %4$d | Funds: %5$d</string>
+    <string name="leader_trait_aggressive">aggressive</string>
+    <string name="leader_trait_cunning">cunning</string>
+    <string name="leader_trait_populist">populist</string>
+    <string name="leader_trait_organizer">organizer</string>
+    <string name="campaign_summary" formatted="false">Campaign report\nDays: %1$d | Stability: %2$d%% | Treasury: %3$d\nDoctrines: %4$d | Factions dismantled: %5$d/%6$d</string>
 
     <!-- Region dashboard -->
     <string name="cd_region_row" formatted="false">Region %1$s. Stability %2$d percent, insurgent presence %3$d percent. Double tap to open orders.</string>
@@ -91,7 +112,15 @@
     <string name="perk_title" formatted="false">Level %1$d — choose a specialization</string>
     <string name="ending_kicker" formatted="false">Campaign ended on day %1$s</string>
     <string name="ending_victory_title">The republic holds</string>
+    <string name="ending_victory_military_title">The republic is secured</string>
+    <string name="ending_victory_political_title">The mandate survives</string>
+    <string name="ending_victory_economic_title">The treasury endures</string>
+    <string name="ending_victory_diplomatic_title">The republic is recognised</string>
     <string name="ending_defeat_title">The republic falls</string>
+    <string name="ending_victory_military_body">The insurgency is broken and the army can finally stand down. It is a victory of force, but it is still a victory.</string>
+    <string name="ending_victory_political_body">Legitimacy, institutions and patience outlast the crisis. The republic holds because people still accept it as theirs.</string>
+    <string name="ending_victory_economic_body">The books balance, the debt is contained, and the ministries can function without begging. The state survives because it can pay for survival.</string>
+    <string name="ending_victory_diplomatic_body">The foreign powers step back from the edge and the funding dries up. The republic survives because the wider board no longer wants it to fail.</string>
     <string name="perk_logistician">Logistician</string>
     <string name="perk_logistician_desc" formatted="false">+15% treasury income</string>
     <string name="perk_commander">Field Commander</string>
@@ -109,6 +138,10 @@
     <string name="log_script_elections_won">Parliamentary elections: the government coalition holds. The cabinet credits your steady hand.</string>
     <string name="log_script_elections_lost">Parliamentary elections: the opposition surges on a wave of discontent. Your mandate weakens.</string>
     <string name="log_script_attrition">Intelligence confirms a steady stream of foreign money behind the insurgency. This is a war of attrition now — end it, or it ends you.</string>
+    <string name="log_victory_military">Military victory: the insurgency has been crushed. The republic survives behind its own lines.</string>
+    <string name="log_victory_political">Political victory: the republic has outlasted the crisis and kept its legitimacy intact.</string>
+    <string name="log_victory_economic">Economic victory: the republic can pay its bills, service its debt and keep governing.</string>
+    <string name="log_victory_diplomatic">Diplomatic victory: the foreign backers have stepped aside and the republic stands unbroken.</string>
 
     <!-- Orders -->
     <string name="op_deploy_army">Deploy army</string>
@@ -312,6 +345,10 @@
     <string name="log_regions_overrun" formatted="false">%1$s regions are effectively out of government hands. The maps in the briefing room have stopped being updated in those areas.</string>
     <string name="log_republic_secured" formatted="false">No organised insurgency remains. The republic is secured — for now. Legacy: %1$s.</string>
     <string name="setup_world_title">Which republic?</string>
+    <string name="world_quick">Quick session</string>
+    <string name="world_quick_desc">A 40-day campaign with accelerated income, pressure and events.</string>
+    <string name="diplo_consequences_title">International consequences</string>
+    <string name="diplo_consequences_body">Markets blocked: %1$d days | Aid frozen: %2$d | Security guarantee: %3$d | Foreign spies: %4$d</string>
     <string name="world_veridia">Veridia</string>
     <string name="world_veridia_desc">The authored scenario: six regions, tuned opening, the Azar Highlands already slipping.</string>
     <string name="world_generated" formatted="false">Generated republic — %1$d regions</string>
@@ -383,6 +420,12 @@
     <string name="settings_language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_active">In use</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_oled">OLED black</string>
+    <string name="theme_active">In use</string>
     <string name="settings_sound">Sound</string>
     <string name="settings_sound_on">Sound effects on</string>
     <string name="settings_sound_off">Sound effects off</string>
@@ -418,7 +461,7 @@
     <string name="map_legend_stability">Outer ring: stability</string>
     <string name="map_legend_terrain">Circle colour: terrain</string>
     <string name="map_legend_garrison">Grey dot: garrison</string>
-    <string name="map_legend_supply_hub">Gold dot: supply hub</string>
+    <string name="map_legend_supply_hub">Gold square: supply depot</string>
     <string name="map_legend_cut_road">Dashed red line: road cut</string>
     <string name="agreement_heg_military_aid">Military assistance</string>
     <string name="agreement_heg_military_aid_desc" formatted="false">Suppression +20% · upkeep −20% — trust gains −15%. Their advisors arrive with the crates.</string>

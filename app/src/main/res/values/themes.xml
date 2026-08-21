@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Crisis Doctrine is dark in both system themes, so this theme descends from Material3.Dark and
-    there is no values-night override. That is a product decision, not an omission: the game is a
-    grim wartime ministry, the campaign journal is read in long sittings, and a bright sheet fights
-    both. Committing to one scheme also removes a class of "unreadable in light mode" bugs that
-    nobody notices until a user reports one.
+    Crisis Doctrine now supports light, dark, system and OLED themes. The semantic colours live in
+    colors.xml (day) and values-night/colors.xml (night). This style only binds the palette roles
+    and, for OLED, swaps the surfaces to black while keeping the rest of the night palette.
 
     Colour roles map onto the recovered art palette (see colors.xml):
       primary   gold        authority, selection, progression — the scarce accent
@@ -14,7 +12,7 @@
 -->
 <resources>
 
-    <style name="Base.Theme.CrisisDoctrine" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Base.Theme.CrisisDoctrine" parent="Theme.Material3.DayNight.NoActionBar">
 
         <!-- Primary: gold. On-primary is ink, because gold is a light fill. -->
         <item name="colorPrimary">@color/pal_gold</item>
@@ -72,4 +70,12 @@
     </style>
 
     <style name="Theme.CrisisDoctrine" parent="Base.Theme.CrisisDoctrine" />
+    <style name="Theme.CrisisDoctrine.Oled" parent="Base.Theme.CrisisDoctrine">
+        <item name="android:colorBackground">@color/black</item>
+        <item name="colorSurface">@color/black</item>
+        <item name="colorSurfaceVariant">@color/pal_iron</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="android:windowBackground">@color/black</item>
+    </style>
 </resources>

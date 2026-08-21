@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="surface_base">#FF14181C</color>
+    <color name="surface_raised">#FF1C2126</color>
+    <color name="surface_high">#FF252B31</color>
+    <color name="surface_scrim">#CC0E1114</color>
+    <color name="outline_subtle">#FF343B42</color>
+    <color name="outline_strong">#FF4A545F</color>
+
+    <color name="text_primary">#FFEDEAE2</color>
+    <color name="text_secondary">#FFA7ADB4</color>
+    <color name="text_disabled">#FF5F666D</color>
+
+    <color name="metric_track">#FF2C3238</color>
+    <color name="white">#FFEDEAE2</color>
+    <color name="metrics_bar_background">#FF1C2126</color>
+</resources>

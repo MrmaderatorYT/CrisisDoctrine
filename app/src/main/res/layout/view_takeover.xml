@@ -23,6 +23,7 @@
     tools:visibility="visible">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/takeover_content"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
@@ -31,9 +32,12 @@
         android:paddingEnd="@dimen/space_lg">
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_takeover"
             style="@style/Widget.CD.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
             app:cardBackgroundColor="@color/surface_base"
             app:cardCornerRadius="@dimen/radius_lg"
             app:strokeWidth="@dimen/stroke_emphasis">

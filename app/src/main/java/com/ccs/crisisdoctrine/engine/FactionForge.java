@@ -3,6 +3,7 @@ package com.ccs.crisisdoctrine.engine;
 import com.ccs.crisisdoctrine.model.Faction;
 import com.ccs.crisisdoctrine.model.Ideology;
 import com.ccs.crisisdoctrine.model.InsurgentCell;
+import com.ccs.crisisdoctrine.model.LeaderTrait;
 import com.ccs.crisisdoctrine.model.Region;
 import com.ccs.crisisdoctrine.model.Terrain;
 
@@ -66,6 +67,7 @@ final class FactionForge {
                     ideology, home.getId());
             faction.setTreasury(40.0 + rng.nextInt(80));
             faction.setLegitimacy(30.0 + rng.nextInt(35));
+            faction.setLeaderTrait(LeaderTrait.values()[rng.nextInt(LeaderTrait.values().length)]);
             factions.put(faction.getId(), faction);
             created.add(faction);
             home.getInsurgentCell().setFactionId(faction.getId());

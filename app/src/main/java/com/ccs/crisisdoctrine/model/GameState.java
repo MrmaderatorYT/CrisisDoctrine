@@ -19,6 +19,7 @@ public final class GameState {
     private final double treasury;
     private final int armiesInReserve;
     private final List<Region> regions;
+    private final List<Faction> factions;
     private final Advisor advisor;
     private final int actionPointsLeft;
     private final GameStatus status;
@@ -53,10 +54,14 @@ public final class GameState {
     private final int nationalSupportPercent;
     private final int nationalCorruptionPercent;
 
+    /** Effective treasury multiplier for regional orders, after doctrines and temporary effects. */
+    private final double orderCostMultiplier;
+
     public GameState(long day,
                      double treasury,
                      int armiesInReserve,
                      List<Region> regionCopies,
+                     List<Faction> factionCopies,
                      Advisor advisorCopy,
                      int actionPointsLeft,
                      GameStatus status,
@@ -68,11 +73,17 @@ public final class GameState {
                      BudgetPosture posture,
                      boolean postureChangeable,
                      DiplomacyState diplomacyState,
+                     double orderCostMultiplier,
                      List<LogEntry> events) {
         this.day = day;
         this.treasury = treasury;
         this.armiesInReserve = armiesInReserve;
         this.regions = Collections.unmodifiableList(new ArrayList<>(regionCopies));
+        List<Faction> factionSnapshot = new ArrayList<>();
+        for (Faction faction : factionCopies) {
+            factionSnapshot.add(faction.copy());
+        }
+        this.factions = Collections.unmodifiableList(factionSnapshot);
         this.advisor = advisorCopy;
         this.actionPointsLeft = actionPointsLeft;
         this.status = status;
@@ -84,6 +95,7 @@ public final class GameState {
         this.posture = posture;
         this.postureChangeable = postureChangeable;
         this.diplomacy = new DiplomacyState(diplomacyState);
+        this.orderCostMultiplier = Math.max(0.0, orderCostMultiplier);
         this.events = Collections.unmodifiableList(new ArrayList<>(events));
 
         double stabilitySum = 0.0;
@@ -140,6 +152,15 @@ public final class GameState {
         return regions;
     }
 
+    public List<Faction> getFactions() { return factions; }
+
+    public Faction findFaction(String factionId) {
+        for (Faction faction : factions) {
+            if (faction.getId().equals(factionId)) return faction;
+        }
+        return null;
+    }
+
     public Advisor getAdvisor() {
         return advisor;
     }
@@ -189,5 +210,9 @@ public final class GameState {
 
     public int getNationalCorruptionPercent() {
         return nationalCorruptionPercent;
+    }
+
+    public double getOrderCostMultiplier() {
+        return orderCostMultiplier;
     }
 }

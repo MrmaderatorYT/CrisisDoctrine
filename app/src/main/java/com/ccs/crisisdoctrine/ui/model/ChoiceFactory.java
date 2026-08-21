@@ -1,6 +1,7 @@
 package com.ccs.crisisdoctrine.ui.model;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatDelegate;
 
 import com.ccs.crisisdoctrine.R;
 import com.ccs.crisisdoctrine.engine.DilemmaCatalog;
@@ -26,6 +27,9 @@ import com.ccs.crisisdoctrine.model.PendingPerkOffer;
 import com.ccs.crisisdoctrine.model.Perk;
 import com.ccs.crisisdoctrine.model.PolicyDecision;
 import com.ccs.crisisdoctrine.model.Region;
+import com.ccs.crisisdoctrine.model.Faction;
+import com.ccs.crisisdoctrine.model.InsurgentCell;
+import com.ccs.crisisdoctrine.model.RegionalFigure;
 import com.ccs.crisisdoctrine.ui.RegionArt;
 
 import java.util.ArrayList;
@@ -117,6 +121,13 @@ public final class ChoiceFactory {
     public static ChoicePanelState setupWorld() {
         List<ChoiceOption> options = new ArrayList<>();
         options.add(ChoiceOption.of(ChoiceOption.Action.CHOOSE_WORLD,
+                        TextRef.res(R.string.world_quick))
+                .operand("quick:0")
+                .subtitle(TextRef.res(R.string.world_quick_desc))
+                .icon(R.drawable.px_sunrise)
+                .accent(ChoiceOption.Accent.PRIMARY)
+                .build());
+        options.add(ChoiceOption.of(ChoiceOption.Action.CHOOSE_WORLD,
                         TextRef.res(R.string.world_veridia))
                 .operand("0")
                 .subtitle(TextRef.res(R.string.world_veridia_desc))
@@ -167,6 +178,11 @@ public final class ChoiceFactory {
                 .subtitle(TextRef.res(R.string.diplo_subtitle))
                 .icon(R.drawable.px_whiteflag)
                 .build());
+        options.add(ChoiceOption.of(ChoiceOption.Action.OPEN_INTELLIGENCE,
+                        TextRef.res(R.string.intel_title))
+                .subtitle(TextRef.res(R.string.intel_subtitle))
+                .icon(R.drawable.px_crosshair)
+                .build());
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.REGION_REPORT,
                         TextRef.res(R.string.choice_region_report))
@@ -195,7 +211,7 @@ public final class ChoiceFactory {
      * "Українська" is.</p>
      */
     public static ChoicePanelState settings(String activeLanguageTag, boolean soundEnabled,
-                                            boolean inCampaign) {
+                                            boolean inCampaign, int themeMode) {
         List<ChoiceOption> options = new ArrayList<>();
 
         options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
@@ -204,6 +220,17 @@ public final class ChoiceFactory {
         addLanguage(options, "", TextRef.res(R.string.language_system), activeLanguageTag);
         addLanguage(options, "en", TextRef.literal("English"), activeLanguageTag);
         addLanguage(options, "uk", TextRef.literal("Українська"), activeLanguageTag);
+
+        options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                        TextRef.res(R.string.settings_theme))
+                .build());
+        addTheme(options, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+                TextRef.res(R.string.theme_system), themeMode);
+        addTheme(options, AppCompatDelegate.MODE_NIGHT_NO,
+                TextRef.res(R.string.theme_light), themeMode);
+        addTheme(options, AppCompatDelegate.MODE_NIGHT_YES,
+                TextRef.res(R.string.theme_dark), themeMode);
+        addTheme(options, 3, TextRef.res(R.string.theme_oled), themeMode);
 
         options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
                         TextRef.res(R.string.settings_sound))
@@ -229,6 +256,18 @@ public final class ChoiceFactory {
                 .accent(active ? ChoiceOption.Accent.POSITIVE : ChoiceOption.Accent.NEUTRAL);
         if (active) {
             builder.disabled(TextRef.res(R.string.language_active));
+        }
+        options.add(builder.build());
+    }
+
+    private static void addTheme(List<ChoiceOption> options, int mode, TextRef label,
+                                 int activeMode) {
+        boolean active = mode == activeMode;
+        ChoiceOption.Builder builder = ChoiceOption.of(ChoiceOption.Action.CHOOSE_THEME, label)
+                .operand(String.valueOf(mode))
+                .accent(active ? ChoiceOption.Accent.POSITIVE : ChoiceOption.Accent.NEUTRAL);
+        if (active) {
+            builder.disabled(TextRef.res(R.string.theme_active));
         }
         options.add(builder.build());
     }
@@ -260,6 +299,19 @@ public final class ChoiceFactory {
                 .icon(R.drawable.px_advisor)
                 .accent(ChoiceOption.Accent.NEUTRAL)
                 .build());
+        if (diplomacy.getMarketBlockedDays() > 0 || diplomacy.getAidSuspendedDays() > 0
+                || diplomacy.getSecurityGuaranteeDays() > 0
+                || diplomacy.getEspionageNetworkDays() > 0) {
+            options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                            TextRef.res(R.string.diplo_consequences_title))
+                    .subtitle(TextRef.res(R.string.diplo_consequences_body,
+                            diplomacy.getMarketBlockedDays(), diplomacy.getAidSuspendedDays(),
+                            diplomacy.getSecurityGuaranteeDays(),
+                            diplomacy.getEspionageNetworkDays()))
+                    .icon(R.drawable.px_alert)
+                    .accent(ChoiceOption.Accent.WARNING)
+                    .build());
+        }
 
         for (ForeignPower power : ForeignPower.values()) {
             int attitude = diplomacy.getAttitudePercent(power);
@@ -357,6 +409,16 @@ public final class ChoiceFactory {
     /** Orders available in one region, each carrying its cost, effect and any refusal. */
     public static ChoicePanelState orders(GameState state, Region region) {
         List<ChoiceOption> options = new ArrayList<>();
+        RegionalFigure figure = region.getRegionalFigure();
+        if (figure != null) {
+            options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                            TextRef.res(R.string.regional_figure_title,
+                                    figure.getRole().getNameKey(), figure.getName()))
+                    .subtitle(TextRef.nameKey(figure.getRole().getDescriptionKey()))
+                    .icon(R.drawable.px_advisor)
+                    .accent(ChoiceOption.Accent.WARNING)
+                    .build());
+        }
         for (PolicyDecision decision : PolicyDecision.values()) {
             OrderRules.Refusal refusal = OrderRules.evaluate(state, region, decision);
             ChoiceOption.Builder builder = ChoiceOption.of(
@@ -367,7 +429,7 @@ public final class ChoiceFactory {
                     .icon(orderIcon(decision))
                     .accent(orderAccent(decision));
 
-            int cost = (int) decision.getTreasuryCost();
+            int cost = OrderRules.effectiveOrderCost(state, decision);
             if (cost > 0) {
                 builder.cost(cost);
             }
@@ -378,6 +440,36 @@ public final class ChoiceFactory {
         }
         return new ChoicePanelState(
                 TextRef.res(R.string.choice_order_title, region.getNameKey()), options);
+    }
+
+    public static ChoicePanelState intelligence(GameState state) {
+        List<ChoiceOption> options = new ArrayList<>();
+        for (Faction faction : state.getFactions()) {
+            int cells = 0;
+            int fighters = 0;
+            for (Region region : state.getRegions()) {
+                InsurgentCell cell = region.getInsurgentCell();
+                if (faction.getId().equals(cell.getFactionId())) {
+                    cells++;
+                    fighters += cell.getFighters();
+                }
+            }
+            boolean identified = faction.getKnownLevel() >= Faction.INTEL_IDENTIFIED;
+            options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                            TextRef.nameKey(faction.isNamed() ? faction.getNameKey()
+                                    : "intel_unknown_faction"))
+                    .subtitle(identified
+                            ? TextRef.res(R.string.intel_faction_detail, faction.getLeaderName(),
+                                    "leader_trait_" + faction.getLeaderTrait().name().toLowerCase(),
+                                    cells, fighters, Math.round(faction.getTreasury()))
+                            : TextRef.res(R.string.intel_faction_unidentified, cells))
+                    .icon(R.drawable.px_crosshair)
+                    .accent(faction.isDefunct() ? ChoiceOption.Accent.POSITIVE
+                            : identified ? ChoiceOption.Accent.WARNING : ChoiceOption.Accent.NEUTRAL)
+                    .build());
+        }
+        options.add(back(ChoiceOption.Action.BACK_TO_MAIN));
+        return new ChoicePanelState(TextRef.res(R.string.intel_title), options);
     }
 
     /**
@@ -532,7 +624,10 @@ public final class ChoiceFactory {
 
     /** The campaign is over: what happened, and the way to start again. */
     public static TakeoverState ending(GameState state) {
-        boolean won = state.getStatus() == GameStatus.VICTORY;
+        boolean won = state.getStatus() == GameStatus.VICTORY_MILITARY
+                || state.getStatus() == GameStatus.VICTORY_POLITICAL
+                || state.getStatus() == GameStatus.VICTORY_ECONOMIC
+                || state.getStatus() == GameStatus.VICTORY_DIPLOMATIC;
         List<ChoiceOption> options = new ArrayList<>();
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.BEGIN_NEW_CAMPAIGN,
@@ -540,13 +635,20 @@ public final class ChoiceFactory {
                 .accent(ChoiceOption.Accent.PRIMARY)
                 .icon(R.drawable.px_sunrise)
                 .build());
+        int destroyed = 0;
+        for (Faction faction : state.getFactions()) {
+            if (faction.isDefunct()) destroyed++;
+        }
         return TakeoverState.of(
                         won ? TakeoverState.Mood.TRIUMPH : TakeoverState.Mood.DISASTER,
-                        TextRef.res(won ? R.string.ending_victory_title
+                        TextRef.res(won ? endingTitle(state.getStatus())
                                 : R.string.ending_defeat_title),
                         options)
                 .kicker(TextRef.res(R.string.ending_kicker, String.valueOf(state.getDay())))
-                .body(TextRef.res(endingBody(state.getStatus())))
+                .body(TextRef.res(R.string.campaign_summary, state.getDay(),
+                        state.getNationalStabilityPercent(), (int) Math.round(state.getTreasury()),
+                        state.getDoctrines().getOwnedIds().size(), destroyed,
+                        state.getFactions().size()))
                 .icon(won ? R.drawable.px_trophy : R.drawable.px_ruins)
                 .build();
     }
@@ -745,8 +847,14 @@ public final class ChoiceFactory {
 
     private static int endingBody(GameStatus status) {
         switch (status) {
-            case VICTORY:
-                return R.string.log_victory;
+            case VICTORY_MILITARY:
+                return R.string.ending_victory_military_body;
+            case VICTORY_POLITICAL:
+                return R.string.ending_victory_political_body;
+            case VICTORY_ECONOMIC:
+                return R.string.ending_victory_economic_body;
+            case VICTORY_DIPLOMATIC:
+                return R.string.ending_victory_diplomatic_body;
             case DEFEAT_AUTHORITY:
                 return R.string.log_defeat_authority;
             case DEFEAT_INSURGENCY:
@@ -754,6 +862,21 @@ public final class ChoiceFactory {
             case DEFEAT_STABILITY:
             default:
                 return R.string.log_defeat_stability;
+        }
+    }
+
+    private static int endingTitle(GameStatus status) {
+        switch (status) {
+            case VICTORY_MILITARY:
+                return R.string.ending_victory_military_title;
+            case VICTORY_POLITICAL:
+                return R.string.ending_victory_political_title;
+            case VICTORY_ECONOMIC:
+                return R.string.ending_victory_economic_title;
+            case VICTORY_DIPLOMATIC:
+                return R.string.ending_victory_diplomatic_title;
+            default:
+                return R.string.ending_victory_title;
         }
     }
 

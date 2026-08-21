@@ -16,6 +16,7 @@ import com.ccs.crisisdoctrine.engine.GameEngine;
 import com.ccs.crisisdoctrine.engine.WorldFactory;
 import com.ccs.crisisdoctrine.engine.WorldGenerator;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
+import com.ccs.crisisdoctrine.model.CampaignMode;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.GameCommand;
 import com.ccs.crisisdoctrine.model.GameState;
@@ -66,6 +67,7 @@ public class GameViewModel extends AndroidViewModel {
         /** Sub-panels of the State segment; back returns to it. */
         POSTURES,
         DIPLOMACY,
+        INTELLIGENCE,
         GAME_OVER
     }
 
@@ -88,6 +90,7 @@ public class GameViewModel extends AndroidViewModel {
     private static final Logger LOG = Logger.getLogger(GameViewModel.class.getName());
     private static final String PREFS_FILE = "crisis_settings";
     private static final String PREF_SOUND_ENABLED = "sound_enabled";
+    private static final String PREF_THEME_MODE = "theme_mode";
     private static final String PREF_REGIONS_EXPANDED = "regions_expanded";
     private static final String PREF_REGION_MAP = "region_map_mode";
     private static final String SAVE_FILE = "campaign.save";
@@ -119,6 +122,7 @@ public class GameViewModel extends AndroidViewModel {
      * re-applying is not a setting.</p>
      */
     private final MutableLiveData<Boolean> soundEnabled;
+    private final MutableLiveData<Integer> themeMode;
     private final MutableLiveData<Boolean> saveAvailable = new MutableLiveData<>();
     private final MutableLiveData<Boolean> engineFaulted = new MutableLiveData<>(false);
 
@@ -144,6 +148,9 @@ public class GameViewModel extends AndroidViewModel {
     /** The full-attention surface, or null when the campaign screen is free. */
     private final MediatorLiveData<TakeoverState> takeover = new MediatorLiveData<>();
 
+    /** True while the start screen owns the window; see {@link #getOnTitleScreen()}. */
+    private final MediatorLiveData<Boolean> onTitleScreen = new MediatorLiveData<>();
+
     private final List<LogEntry> journalEntries = new ArrayList<>();
 
     /** Newest encoded campaign awaiting a write; see {@link #persistWorld}. */
@@ -152,12 +159,15 @@ public class GameViewModel extends AndroidViewModel {
     private String orderRegionId;
     private AdvisorArchetype pendingArchetype;
     private Difficulty pendingDifficulty;
+    private CampaignMode pendingCampaignMode = CampaignMode.STANDARD;
     private int soundedJournalSize;
 
     public GameViewModel(@NonNull Application application) {
         super(application);
         soundEnabled = new MutableLiveData<>(
                 prefs().getBoolean(PREF_SOUND_ENABLED, true));
+        themeMode = new MutableLiveData<>(prefs().getInt(PREF_THEME_MODE,
+                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM));
         regionsExpanded = new MutableLiveData<>(
                 prefs().getBoolean(PREF_REGIONS_EXPANDED, true));
         regionMapMode = new MutableLiveData<>(
@@ -177,9 +187,17 @@ public class GameViewModel extends AndroidViewModel {
         choices.addSource(engineFaulted, faulted -> recomputeChoices());
         choices.addSource(segment, value -> recomputeChoices());
         choices.addSource(soundEnabled, value -> recomputeChoices());
+        choices.addSource(themeMode, value -> recomputeChoices());
 
         takeover.addSource(gameState, state -> recomputeTakeover());
         takeover.addSource(engineFaulted, faulted -> recomputeTakeover());
+
+        // gameState is a source as well as choicePanel: an engine appearing is what turns the
+        // Settings panel from a start-screen page into an in-campaign one.
+        onTitleScreen.addSource(choicePanel, panel -> recomputeTitleScreen());
+        onTitleScreen.addSource(gameState, state -> recomputeTitleScreen());
+        recomputeTitleScreen();
+        applyTheme(themeMode.getValue());
     }
 
     /**
@@ -228,7 +246,8 @@ public class GameViewModel extends AndroidViewModel {
             choices.setValue(ChoiceFactory.settings(
                     getActiveLanguageTag(),
                     !Boolean.FALSE.equals(soundEnabled.getValue()),
-                    engine != null));
+                    engine != null,
+                    getThemeMode()));
             return;
         }
 
@@ -276,6 +295,10 @@ public class GameViewModel extends AndroidViewModel {
             choices.setValue(ChoiceFactory.diplomacy(state));
             return;
         }
+        if (panel == ChoicePanel.INTELLIGENCE) {
+            choices.setValue(ChoiceFactory.intelligence(state));
+            return;
+        }
 
         ChoiceSegment current = segment.getValue();
         if (current == null) {
@@ -314,6 +337,34 @@ public class GameViewModel extends AndroidViewModel {
         return choicePanel;
     }
 
+    /**
+     * Whether the app is on the start screen rather than in a campaign.
+     *
+     * <p>Derived here because the answer depends on something only the ViewModel can see. The
+     * setup panels are unambiguous, but Settings is reachable from both the start screen and the
+     * State tab, and it belongs to whichever it was opened from — so the presence of an engine is
+     * what decides it. The View asking that question itself is how it would end up re-deriving
+     * game state inside a render pass.</p>
+     */
+    public LiveData<Boolean> getOnTitleScreen() {
+        return onTitleScreen;
+    }
+
+    private void recomputeTitleScreen() {
+        ChoicePanel panel = choicePanel.getValue();
+        boolean title = panel == null
+                || panel == ChoicePanel.SETUP_HOME
+                || panel == ChoicePanel.SETUP_ARCHETYPE
+                || panel == ChoicePanel.SETUP_DIFFICULTY
+                || panel == ChoicePanel.SETUP_WORLD
+                || (panel == ChoicePanel.SETTINGS && engine == null);
+        // setValue, not post: every source here is already main-thread, and a posted value would
+        // let one frame render the campaign surface for a campaign that does not exist.
+        if (!Boolean.valueOf(title).equals(onTitleScreen.getValue())) {
+            onTitleScreen.setValue(title);
+        }
+    }
+
     public LiveData<ChoiceSegment> getSegment() {
         return segment;
     }
@@ -324,7 +375,8 @@ public class GameViewModel extends AndroidViewModel {
             return;
         }
         ChoicePanel open = choicePanel.getValue();
-        if (open == ChoicePanel.POSTURES || open == ChoicePanel.DIPLOMACY) {
+        if (open == ChoicePanel.POSTURES || open == ChoicePanel.DIPLOMACY
+                || open == ChoicePanel.INTELLIGENCE) {
             choicePanel.setValue(ChoicePanel.IN_GAME);
         }
         if (segment.getValue() != next) {
@@ -394,7 +446,13 @@ public class GameViewModel extends AndroidViewModel {
             engine.shutdown();
             engine = null;
         }
+        // An ending takeover is derived from the last snapshot. Clear it before showing setup or
+        // it continues to cover the new-campaign controls until the player taps outside it.
+        gameState.setValue(null);
+        orderRegionId = null;
         pendingArchetype = null;
+        pendingDifficulty = null;
+        pendingCampaignMode = CampaignMode.STANDARD;
         engineFaulted.setValue(false);
         choicePanel.setValue(ChoicePanel.SETUP_ARCHETYPE);
     }
@@ -421,7 +479,7 @@ public class GameViewModel extends AndroidViewModel {
                 pendingArchetype == null ? AdvisorArchetype.TECHNOCRAT : pendingArchetype;
         Difficulty difficulty =
                 pendingDifficulty == null ? Difficulty.ADVISOR : pendingDifficulty;
-        launchNewCampaign(archetype, difficulty, regionCount);
+        launchNewCampaign(archetype, difficulty, regionCount, pendingCampaignMode);
     }
 
     public void backToSetupHome() {
@@ -430,13 +488,13 @@ public class GameViewModel extends AndroidViewModel {
     }
 
     private void launchNewCampaign(AdvisorArchetype archetype, Difficulty difficulty,
-                                  int regionCount) {
+                                   int regionCount, CampaignMode campaignMode) {
         resetJournal();
         long seed = System.nanoTime();
         List<Region> world = regionCount <= 0
                 ? WorldFactory.createInitialWorld()
                 : WorldGenerator.generate(seed, regionCount);
-        engine = new GameEngine(world, seed, archetype, difficulty);
+        engine = new GameEngine(world, seed, archetype, difficulty, campaignMode);
         wireEngine();
         engine.start();
         choicePanel.setValue(ChoicePanel.IN_GAME);
@@ -530,11 +588,14 @@ public class GameViewModel extends AndroidViewModel {
                 break;
             }
             case CHOOSE_WORLD: {
+                String raw = option.getOperand();
+                pendingCampaignMode = raw != null && raw.startsWith("quick:")
+                        ? CampaignMode.QUICK : CampaignMode.STANDARD;
                 int regions = 0;
                 try {
-                    regions = Integer.parseInt(option.getOperand());
+                    regions = Integer.parseInt(raw == null ? "0" : raw.replace("quick:", ""));
                 } catch (RuntimeException e) {
-                    LOG.warning("Unreadable world size: " + option.getOperand());
+                    LOG.warning("Unreadable world size: " + raw);
                 }
                 chooseWorld(regions);
                 break;
@@ -575,12 +636,21 @@ public class GameViewModel extends AndroidViewModel {
             case CHOOSE_LANGUAGE:
                 applyLanguage(option.getOperand());
                 break;
+            case CHOOSE_THEME:
+                applyTheme(parseInt(option.getOperand(),
+                        AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM));
+                break;
             case TOGGLE_SOUND:
                 toggleSound();
                 break;
             case OPEN_DIPLOMACY:
                 if (engine != null) {
                     choicePanel.setValue(ChoicePanel.DIPLOMACY);
+                }
+                break;
+            case OPEN_INTELLIGENCE:
+                if (engine != null) {
+                    choicePanel.setValue(ChoicePanel.INTELLIGENCE);
                 }
                 break;
             case SIGN_AGREEMENT:
@@ -691,6 +761,11 @@ public class GameViewModel extends AndroidViewModel {
         soundedJournalSize = size;
     }
 
+    public int getThemeMode() {
+        Integer current = themeMode.getValue();
+        return current == null ? AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM : current;
+    }
+
     public void toggleSound() {
         Boolean current = soundEnabled.getValue();
         boolean next = current == null || !current;
@@ -698,6 +773,12 @@ public class GameViewModel extends AndroidViewModel {
         // Committed immediately rather than on some later lifecycle callback: the process can be
         // killed at any point after this tap, and losing the change is the bug being fixed.
         prefs().edit().putBoolean(PREF_SOUND_ENABLED, next).apply();
+    }
+
+    public void applyTheme(int mode) {
+        themeMode.setValue(mode);
+        prefs().edit().putInt(PREF_THEME_MODE, mode).apply();
+        AppCompatDelegate.setDefaultNightMode(mode);
     }
 
     /**
@@ -727,6 +808,17 @@ public class GameViewModel extends AndroidViewModel {
 
     private SharedPreferences prefs() {
         return getApplication().getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE);
+    }
+
+    private static int parseInt(String value, int fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(value);
+        } catch (RuntimeException e) {
+            return fallback;
+        }
     }
 
     /**

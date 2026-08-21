@@ -197,6 +197,26 @@ final class FactionPhase {
         double ambush = faction.getIdeology().getViolenceBias() * 0.9
                 * (target.hasGarrison() && target.getSupplyRatio() > 0.4 ? 1.8 : 0.2);
 
+        switch (faction.getLeaderTrait()) {
+            case AGGRESSIVE:
+                violence *= 1.45;
+                ambush *= 1.25;
+                break;
+            case CUNNING:
+                ambush *= 1.65;
+                extortion *= 1.25;
+                break;
+            case POPULIST:
+                recruit *= 1.60;
+                entrench *= 1.20;
+                break;
+            case ORGANIZER:
+            default:
+                entrench *= 1.45;
+                extortion *= 1.15;
+                break;
+        }
+
         double best = Math.max(Math.max(violence, extortion),
                 Math.max(Math.max(entrench, recruit), ambush));
         if (best == ambush) {

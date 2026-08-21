@@ -47,6 +47,10 @@
     <dimen name="choice_button_spacing">6dp</dimen>
     <dimen name="choice_heading_top">14dp</dimen>
 
+    <!-- Start screen. The hero is a band rather than a full bleed: the setup choices have to be
+         reachable without scrolling on a short screen. -->
+    <dimen name="title_hero_height">200dp</dimen>
+
     <!-- HUD -->
     <dimen name="hud_stat_min_width">62dp</dimen>
 </resources>

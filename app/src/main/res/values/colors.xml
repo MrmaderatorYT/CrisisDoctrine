@@ -62,21 +62,22 @@
     <color name="pal_ice">#FFE8EEF2</color>
 
     <!-- ============================================================
-         Surfaces. The dark ministry interior is the default in both
-         themes: this is a grim political crisis, and the journal is
-         read for long stretches, so a bright sheet would fatigue.
+         Surfaces. Day mode is intentionally lighter and calmer, while
+         night mode overrides these values in values-night/. OLED mode
+         reuses the night theme but swaps the surfaces to black at the
+         style level.
          ============================================================ -->
 
-    <color name="surface_base">#FF14181C</color>
-    <color name="surface_raised">#FF1C2126</color>
-    <color name="surface_high">#FF252B31</color>
-    <color name="surface_scrim">#CC0E1114</color>
-    <color name="outline_subtle">#FF343B42</color>
-    <color name="outline_strong">#FF4A545F</color>
+    <color name="surface_base">#FFF3EFE7</color>
+    <color name="surface_raised">#FFFFFFFF</color>
+    <color name="surface_high">#FFE9E3D8</color>
+    <color name="surface_scrim">#CC1B1814</color>
+    <color name="outline_subtle">#FFC9C0B3</color>
+    <color name="outline_strong">#FF9F9382</color>
 
-    <color name="text_primary">#FFEDEAE2</color>
-    <color name="text_secondary">#FFA7ADB4</color>
-    <color name="text_disabled">#FF5F666D</color>
+    <color name="text_primary">#FF1F1D1B</color>
+    <color name="text_secondary">#FF5F666D</color>
+    <color name="text_disabled">#FF8D8F93</color>
 
     <!-- ============================================================
          Metric semantics — one colour per axis the player manages, so
@@ -96,7 +97,7 @@
 
     <!-- Track behind any metric bar: dark enough that a near-zero bar still reads as
          "almost nothing" instead of vanishing into the card. -->
-    <color name="metric_track">#FF2C3238</color>
+    <color name="metric_track">#FFD8D1C5</color>
 
     <!-- ============================================================
          Journal entry accents. Names are unchanged because LogAdapter
@@ -113,6 +114,6 @@
 
     <!-- Still referenced by activity_main.xml until the shell replaces it. -->
     <color name="black">#FF000000</color>
-    <color name="white">#FFEDEAE2</color>
-    <color name="metrics_bar_background">#FF1C2126</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="metrics_bar_background">#FFE9E3D8</color>
 </resources>

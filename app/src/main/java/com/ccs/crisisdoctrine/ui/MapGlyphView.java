@@ -118,7 +118,7 @@ public class MapGlyphView extends View {
                 dot(canvas, cx + radius * 0.7f, cy - radius * 0.7f, radius, R.color.pal_steel);
                 break;
             case GLYPH_SUPPLY_HUB:
-                dot(canvas, cx - radius * 0.7f, cy - radius * 0.7f, radius, R.color.pal_gold);
+                square(canvas, cx - radius * 0.7f, cy - radius * 0.7f, radius, R.color.pal_gold);
                 break;
             case GLYPH_TERRAIN:
             default:
@@ -129,6 +129,12 @@ public class MapGlyphView extends View {
     private void dot(Canvas canvas, float x, float y, float radius, int colourRes) {
         fillPaint.setColor(colour(colourRes));
         canvas.drawCircle(x, y, radius * 0.34f, fillPaint);
+    }
+
+    private void square(Canvas canvas, float x, float y, float radius, int colourRes) {
+        fillPaint.setColor(colour(colourRes));
+        float half = radius * 0.34f;
+        canvas.drawRect(x - half, y - half, x + half, y + half, fillPaint);
     }
 
     private int colour(int res) {

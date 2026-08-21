@@ -21,6 +21,19 @@
 -->
 <resources>
 
+    <!--
+        The game's own name, and nothing else. Large enough that the start screen has a subject
+        rather than a heading, and wide-tracked because the title is read as a plate, not as prose.
+    -->
+    <style name="TextAppearance.CD.Display" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="fontFamily">serif</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">34sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
     <style name="TextAppearance.CD.Headline" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="fontFamily">serif</item>
         <item name="android:fontFamily">serif</item>

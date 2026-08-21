@@ -175,4 +175,13 @@
         <item>Гроші від %1$s припиняються. Відносини покращилися настільки, що платити вашим ворогам стало дорожче, ніж вигідно.</item>
         <item>%1$s тихо закриває канал. Того, що він був відкритий, не визнає ніхто.</item>
     </string-array>
+    <string-array name="nar_leader_removed"><item>Цільова операція усуває %2$s з %1$s. Наступник уже обіцяє жорсткішу війну.</item></string-array>
+    <string-array name="nar_map_bridge_destroyed"><item>Підходи до мосту в регіоні %1$s зруйновано. Маршрут закрито, доки не повернуться сапери.</item></string-array>
+    <string-array name="nar_map_road_restored"><item>Дорожні бригади відновлюють важливий шлях через регіон %1$s. Постачання знову рухається.</item></string-array>
+    <string-array name="nar_map_port_closed"><item>Порт у регіоні %1$s закрито надзвичайними обмеженнями. Торгівля чекає на рейді.</item></string-array>
+    <string-array name="nar_map_infrastructure_hit"><item>Саботаж пошкоджує енергетику й транспорт у регіоні %1$s.</item></string-array>
+    <string-array name="nar_diplo_market_blocked"><item>%1$s блокує доступ до ключових ринків. Доходи падають швидше за дипломатичні промови.</item></string-array>
+    <string-array name="nar_diplo_aid_suspended"><item>%1$s призупиняє допомогу та посилює міжнародний тиск на республіку.</item></string-array>
+    <string-array name="nar_diplo_security_guarantee"><item>%1$s надає гарантії безпеки. Спонсорам війни тепер доводиться рахувати ціну.</item></string-array>
+    <string-array name="nar_diplo_espionage_network"><item>%1$s розгортає розвідувальну мережу в республіці. Гроші повстанців рухаються швидше.</item></string-array>
 </resources>
