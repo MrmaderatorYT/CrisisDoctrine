@@ -214,7 +214,8 @@ public class MainActivity extends AppCompatActivity {
                 if (panel == GameViewModel.ChoicePanel.POSTURES
                         || panel == GameViewModel.ChoicePanel.DIPLOMACY
                         || panel == GameViewModel.ChoicePanel.INTELLIGENCE
-                        || panel == GameViewModel.ChoicePanel.SETTINGS) {
+                        || panel == GameViewModel.ChoicePanel.SETTINGS
+                        || panel == GameViewModel.ChoicePanel.CHEATS) {
                     viewModel.backToMain();
                     return;
                 }

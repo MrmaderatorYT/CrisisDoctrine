@@ -539,4 +539,26 @@
     <string name="dilemma_curfew_lift_effect">Підтримка +10 · повстанці +8. Люди задоволені, але повстанці знову вільно рухаються вночі.</string>
     <string name="dilemma_curfew_opt_enforce">Жорстко контролювати</string>
     <string name="dilemma_curfew_enforce_effect">Стабільність +5 · підтримка −10. Порядок збережено ціною доброзичливості.</string>
+
+    <string name="settings_debug">Налагодження</string>
+    <string name="cheats_title">Чіти</string>
+    <string name="cheats_entry_desc">Безмежні кошти, безкоштовні накази і регулятор сили ваших рішень</string>
+    <string name="cheats_clean">Чиста гра</string>
+    <string name="cheats_marked">Цю кампанію позначено</string>
+    <string name="cheats_explainer">Після вмикання перемикача нічого не блокується, але кампанія це запам\'ятовує. Фінал, здобутий із безмежними коштами, не має виглядати як заслужений.</string>
+    <string name="cheat_row" formatted="false">%1$s · %2$s</string>
+    <string name="cheat_state_on">Увімк.</string>
+    <string name="cheat_state_off">Вимк.</string>
+    <string name="cheat_money">Безмежна скарбниця</string>
+    <string name="cheat_money_desc">Кошти й політичний капітал щодня поповнюються. Борг обнуляється й більше не виникає.</string>
+    <string name="cheat_orders">Безкоштовні накази</string>
+    <string name="cheat_orders_desc">Накази нічого не коштують, і день дає вісім додаткових дій.</string>
+    <string name="cheat_calm">Повстанці не діють</string>
+    <string name="cheat_calm_desc">Ні набору, ні іноземного фінансування. Наявні бійці залишаються на місці.</string>
+    <string name="cheat_intel">Повна розвідка</string>
+    <string name="cheat_intel_desc">Кожну фракцію відомо повністю, тому їхні дії називають одразу.</string>
+    <string name="cheat_scale" formatted="false">Сила рішень: %1$d%%</string>
+    <string name="cheat_scale_desc">Наскільки сильно діють ваші накази й політики. Тапайте, щоб перебрати 100, 200, 500, 1000. Не впливає на доходи й на повстанців.</string>
+    <string name="cheat_clear">Вимкнути все</string>
+    <string name="cheat_clear_desc">Повернутися до справжньої гри, разом із регулятором. Позначка кампанії залишається.</string>
 </resources>

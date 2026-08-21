@@ -1,6 +1,7 @@
 package com.ccs.crisisdoctrine.engine;
 
 import com.ccs.crisisdoctrine.model.Advisor;
+import com.ccs.crisisdoctrine.model.CheatState;
 import com.ccs.crisisdoctrine.model.Agreement;
 import com.ccs.crisisdoctrine.model.DiplomacyState;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
@@ -206,6 +207,26 @@ public final class GameEngine {
 
     // --- Crisis states: recoverable, not terminal ---
     private static final String EMERGENCY_SOURCE = "emergency";
+
+    /** The debug switches. One source, so turning them off is one removeSource. */
+    private static final String CHEAT_SOURCE = "cheat";
+
+    /**
+     * What "infinite" money actually is.
+     *
+     * <p>Large enough that nothing in the game can price itself above it, small enough to stay far
+     * from any overflow and to still render as a number. Topping the treasury up to a floor is
+     * simpler and safer than teaching every {@code treasury -=} site about a cheat flag, and it
+     * makes debt unreachable for free: the economy phase only borrows when the balance goes
+     * negative.</p>
+     */
+    private static final double CHEAT_TREASURY_FLOOR = 1_000_000.0;
+
+    /** Doctrines and diplomacy spend political capital, not money, so it needs its own floor. */
+    private static final double CHEAT_CAPITAL_FLOOR = 5_000.0;
+
+    /** Enough action points that the per-day limit stops being the thing shaping a turn. */
+    private static final double CHEAT_EXTRA_ACTIONS = 8.0;
     /**
      * Entry and exit thresholds differ on purpose. With one line, a metric drifting across it would
      * declare and lift the emergency on alternating days and fill the journal with noise.
@@ -284,6 +305,23 @@ public final class GameEngine {
     /** Accumulated unpayable expenses. Compounds, and past a threshold triggers a default. */
     private double debt;
     private boolean inDefault;
+
+    /**
+     * Active debug switches. Never null; {@link CheatState#OFF} is the real game.
+     *
+     * <p>Simulation-thread state like everything else here, published inside the snapshot so the
+     * settings screen renders what the engine actually has rather than what the UI last sent.</p>
+     */
+    private CheatState cheats = CheatState.OFF;
+
+    /**
+     * Latched the first time any cheat is switched on, and never cleared.
+     *
+     * <p>Persisted with the campaign. Turning the switches back off should not let a run present
+     * itself as clean afterwards — the point is that the ending can say so, not that the player is
+     * punished.</p>
+     */
+    private boolean cheatsUsed;
 
     private BudgetPosture posture = BudgetPosture.BALANCED;
     private long postureChangedDay = Long.MIN_VALUE;
@@ -422,6 +460,87 @@ public final class GameEngine {
             modifiers.add(VETERAN_SOURCE, ModifierKey.EXPERIENCE_MULT,
                     VETERAN_BONUS_PER_MERIT * merits);
         }
+        applyCheatModifiers();
+    }
+
+    /**
+     * Expresses the debug switches as ordinary modifiers.
+     *
+     * <p>Called from {@link #rebuildModifiers()}, which is the only place the bag is assembled, so
+     * cheats survive every other source change — adopting a doctrine or signing an agreement
+     * rebuilds the bag from scratch and would otherwise drop them.</p>
+     *
+     * <p>The scale dial deliberately moves the effect keys and not income or suppression: it is a
+     * "does my decision matter" dial, so it belongs on the levers the player pulls, not on the
+     * background economy.</p>
+     */
+    private void applyCheatModifiers() {
+        int scale = cheats.getEffectScalePercent();
+        if (scale != 100) {
+            double bonus = scale / 100.0 - 1.0;
+            modifiers.add(CHEAT_SOURCE, ModifierKey.DEVELOPMENT_EFFECT_MULT, bonus);
+            modifiers.add(CHEAT_SOURCE, ModifierKey.OUTREACH_EFFECT_MULT, bonus);
+            modifiers.add(CHEAT_SOURCE, ModifierKey.SWEEP_EFFECT_MULT, bonus);
+            modifiers.add(CHEAT_SOURCE, ModifierKey.TARGETED_SWEEP_MULT, bonus);
+            modifiers.add(CHEAT_SOURCE, ModifierKey.TRUST_GAIN_MULT, bonus);
+            modifiers.add(CHEAT_SOURCE, ModifierKey.AUTHORITY_GAIN_MULT, bonus);
+        }
+        if (cheats.isFreeOrders()) {
+            // Both halves of what makes an order expensive: the points and the money.
+            modifiers.add(CHEAT_SOURCE, ModifierKey.ACTION_POINTS_FLAT, CHEAT_EXTRA_ACTIONS);
+            modifiers.add(CHEAT_SOURCE, ModifierKey.ORDER_COST_MULT, -1.0);
+        }
+        if (cheats.isCalmInsurgents()) {
+            // MULT keys clamp at zero, so -1.0 is "none of it", not a negative recruitment.
+            modifiers.add(CHEAT_SOURCE, ModifierKey.INSURGENT_RECRUITMENT_MULT, -1.0);
+            modifiers.add(CHEAT_SOURCE, ModifierKey.INSURGENT_FUNDING_MULT, -1.0);
+        }
+        if (cheats.isInfiniteTreasury()) {
+            modifiers.add(CHEAT_SOURCE, ModifierKey.POLITICAL_CAPITAL_MULT, 4.0);
+        }
+    }
+
+    /**
+     * Replaces the active debug switches.
+     *
+     * <p>Applied on the simulation thread like any other order, because it writes world state:
+     * the treasury floor and the intel reveal are not modifiers.</p>
+     */
+    public void requestCheats(CheatState next) {
+        runOnSimulationThread(() -> applyCheats(next));
+    }
+
+    private void applyCheats(CheatState next) {
+        cheats = next == null ? CheatState.OFF : next;
+        if (cheats.isAnyActive()) {
+            cheatsUsed = true;
+        }
+        rebuildModifiers();
+        enforceCheats();
+        publishSnapshot(new ArrayList<LogEntry>());
+    }
+
+    /**
+     * The two cheats the modifier bag cannot express.
+     *
+     * <p>Run after applying a change and again every day, because both are states rather than
+     * events: money is spent during the day, and a faction's intel level climbs on its own.</p>
+     */
+    private void enforceCheats() {
+        if (cheats.isInfiniteTreasury()) {
+            debt = 0.0;
+            inDefault = false;
+            modifiers.removeSource(DEFAULT_SOURCE);
+            if (treasury < CHEAT_TREASURY_FLOOR) {
+                treasury = CHEAT_TREASURY_FLOOR;
+            }
+            politicalCapital = Math.max(politicalCapital, CHEAT_CAPITAL_FLOOR);
+        }
+        if (cheats.isRevealIntel()) {
+            for (Faction faction : factions.values()) {
+                faction.setKnownLevel(Faction.INTEL_PENETRATED);
+            }
+        }
     }
 
     /**
@@ -492,6 +611,10 @@ public final class GameEngine {
                 saved.marketBlockedDays, saved.aidSuspendedDays, saved.securityGuaranteeDays,
                 saved.espionageNetworkDays);
         engine.doctrines.restore(saved.ownedDoctrineIds, saved.lockedOutDoctrineIds);
+        // Before rebuildModifiers below: the cheat contributions are assembled in there, so a
+        // reloaded campaign would otherwise come back with the switches shown on and doing nothing.
+        engine.cheats = CampaignCodec.decodeCheats(saved.cheats);
+        engine.cheatsUsed = saved.cheatsUsed || engine.cheats.isAnyActive();
         Map<String, Faction> restoredFactions = CampaignCodec.rebuildFactions(saved);
         if (!restoredFactions.isEmpty()) {
             // The constructor already generated a set from the world; replace it, or a reloaded
@@ -517,6 +640,7 @@ public final class GameEngine {
             engine.modifiers.add(EMERGENCY_SOURCE, ModifierKey.TRUST_GAIN_MULT, -0.30);
         }
         CampaignCodec.applyRegionStates(saved, engine.regions);
+        engine.enforceCheats();
         if (saved.pendingDilemmaId != null) {
             Region region = engine.regions.get(saved.pendingDilemmaRegionId);
             if (region != null) {
@@ -896,6 +1020,9 @@ public final class GameEngine {
         maybeOfferPerk(events);
 
         actionPointsLeft = ordersPerDay();
+        // After every phase has run: the day is what spends money and grows intel, so the floors
+        // have to be re-applied or "infinite" would only mean "infinite until tomorrow".
+        enforceCheats();
         publishSnapshot(events);
     }
 
@@ -1965,7 +2092,7 @@ public final class GameEngine {
                 new ArrayList<>(factions.values()),
                 advisor.copy(), actionPointsLeft, status, pendingDilemma, pendingPerkOffer,
                 politicalCapital, doctrines, debt, posture, canChangePosture(), diplomacy,
-                modifiers.get(ModifierKey.ORDER_COST_MULT), events);
+                modifiers.get(ModifierKey.ORDER_COST_MULT), cheats, cheatsUsed, events);
         Listener currentListener = listener;
         if (currentListener != null) {
             currentListener.onGameStateUpdated(snapshot);
@@ -2002,6 +2129,8 @@ public final class GameEngine {
         save.legacyScore = legacyScore;
         save.debt = debt;
         save.inDefault = inDefault;
+        save.cheats = CampaignCodec.encodeCheats(cheats);
+        save.cheatsUsed = cheatsUsed;
         save.posture = posture.name();
         for (ForeignPower power : ForeignPower.values()) {
             save.attitudes.put(power.name(), diplomacy.getAttitude(power));

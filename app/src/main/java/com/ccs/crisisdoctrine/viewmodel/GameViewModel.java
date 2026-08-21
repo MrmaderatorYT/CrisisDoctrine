@@ -25,6 +25,7 @@ import com.ccs.crisisdoctrine.model.PolicyDecision;
 import com.ccs.crisisdoctrine.model.Region;
 import com.ccs.crisisdoctrine.ui.model.ChoiceFactory;
 import com.ccs.crisisdoctrine.ui.model.ChoiceOption;
+import com.ccs.crisisdoctrine.model.CheatState;
 import com.ccs.crisisdoctrine.ui.model.ChoicePanelState;
 import com.ccs.crisisdoctrine.ui.model.TakeoverState;
 
@@ -68,6 +69,8 @@ public class GameViewModel extends AndroidViewModel {
         POSTURES,
         DIPLOMACY,
         INTELLIGENCE,
+        /** The debug switches. Reached from Settings, and only during a campaign. */
+        CHEATS,
         GAME_OVER
     }
 
@@ -265,6 +268,16 @@ public class GameViewModel extends AndroidViewModel {
             case SETUP_WORLD:
                 choices.setValue(ChoiceFactory.setupWorld());
                 return;
+            case CHEATS: {
+                // Rendered from the snapshot, so the rows show what the engine actually applied
+                // rather than what was last tapped. Without a snapshot there is nothing to cheat at.
+                GameState current = gameState.getValue();
+                if (current != null) {
+                    choices.setValue(ChoiceFactory.cheats(current));
+                    return;
+                }
+                break;
+            }
             default:
                 break;
         }
@@ -367,6 +380,46 @@ public class GameViewModel extends AndroidViewModel {
 
     public LiveData<ChoiceSegment> getSegment() {
         return segment;
+    }
+
+    /**
+     * Flips one debug switch and hands the whole set to the engine.
+     *
+     * <p>The engine owns the state; this only proposes the next value. The panel then re-renders
+     * from the snapshot the engine publishes, so a switch that the engine declined — there being no
+     * engine yet, say — cannot show as on.</p>
+     */
+    private void toggleCheat(String which) {
+        GameState current = gameState.getValue();
+        if (engine == null || current == null || which == null) {
+            return;
+        }
+        CheatState now = current.getCheats();
+        CheatState next;
+        switch (which) {
+            case "money":
+                next = now.withInfiniteTreasury(!now.isInfiniteTreasury());
+                break;
+            case "orders":
+                next = now.withFreeOrders(!now.isFreeOrders());
+                break;
+            case "calm":
+                next = now.withCalmInsurgents(!now.isCalmInsurgents());
+                break;
+            case "intel":
+                next = now.withRevealIntel(!now.isRevealIntel());
+                break;
+            case "scale":
+                next = now.withNextScale();
+                break;
+            case "clear":
+                next = now.cleared();
+                break;
+            default:
+                LOG.warning("Unknown cheat switch: " + which);
+                return;
+        }
+        engine.requestCheats(next);
     }
 
     /** Switching tab also leaves any sub-panel, so the control always reflects what is shown. */
@@ -632,6 +685,12 @@ public class GameViewModel extends AndroidViewModel {
                 break;
             case OPEN_SETTINGS:
                 choicePanel.setValue(ChoicePanel.SETTINGS);
+                break;
+            case OPEN_CHEATS:
+                choicePanel.setValue(ChoicePanel.CHEATS);
+                break;
+            case TOGGLE_CHEAT:
+                toggleCheat(option.getOperand());
                 break;
             case CHOOSE_LANGUAGE:
                 applyLanguage(option.getOperand());

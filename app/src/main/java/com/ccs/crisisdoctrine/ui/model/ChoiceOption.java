@@ -49,6 +49,9 @@ public final class ChoiceOption {
         TOGGLE_SOUND,
         CHOOSE_POSTURE,
         LEAVE_CAMPAIGN,
+        OPEN_CHEATS,
+        /** Flips one switch, named by the operand. */
+        TOGGLE_CHEAT,
         ADOPT_DOCTRINE
     }
 

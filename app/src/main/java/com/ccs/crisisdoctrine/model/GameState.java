@@ -56,6 +56,8 @@ public final class GameState {
 
     /** Effective treasury multiplier for regional orders, after doctrines and temporary effects. */
     private final double orderCostMultiplier;
+    private final CheatState cheats;
+    private final boolean cheatsUsed;
 
     public GameState(long day,
                      double treasury,
@@ -74,6 +76,8 @@ public final class GameState {
                      boolean postureChangeable,
                      DiplomacyState diplomacyState,
                      double orderCostMultiplier,
+                     CheatState cheats,
+                     boolean cheatsUsed,
                      List<LogEntry> events) {
         this.day = day;
         this.treasury = treasury;
@@ -96,6 +100,8 @@ public final class GameState {
         this.postureChangeable = postureChangeable;
         this.diplomacy = new DiplomacyState(diplomacyState);
         this.orderCostMultiplier = Math.max(0.0, orderCostMultiplier);
+        this.cheats = cheats == null ? CheatState.OFF : cheats;
+        this.cheatsUsed = cheatsUsed;
         this.events = Collections.unmodifiableList(new ArrayList<>(events));
 
         double stabilitySum = 0.0;
@@ -167,6 +173,16 @@ public final class GameState {
 
     public int getActionPointsLeft() {
         return actionPointsLeft;
+    }
+
+    /** The active debug switches, so the settings screen shows the engine's truth. */
+    public CheatState getCheats() {
+        return cheats;
+    }
+
+    /** Whether any cheat has ever been on in this campaign. Latched, never cleared. */
+    public boolean isCheatsUsed() {
+        return cheatsUsed;
     }
 
     public GameStatus getStatus() {

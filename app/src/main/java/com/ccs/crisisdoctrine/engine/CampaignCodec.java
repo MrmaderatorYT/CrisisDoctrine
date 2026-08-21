@@ -2,6 +2,7 @@ package com.ccs.crisisdoctrine.engine;
 
 import com.ccs.crisisdoctrine.model.Advisor;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
+import com.ccs.crisisdoctrine.model.CheatState;
 import com.ccs.crisisdoctrine.model.CampaignMode;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.Difficulty;
@@ -102,6 +103,16 @@ final class CampaignCodec {
         int legacyScore;
         double debt;
         boolean inDefault;
+
+        /**
+         * The debug switches, packed as one field.
+         *
+         * <p>Five flags in one line rather than five keys: they are meaningless apart, and a save
+         * from a build with a sixth switch still parses — the missing flag simply reads as off,
+         * which is the safe direction for a cheat.</p>
+         */
+        String cheats;
+        boolean cheatsUsed;
         String posture;
         final Map<String, Double> attitudes = new LinkedHashMap<>();
         final Map<String, Long> agreements = new LinkedHashMap<>();
@@ -159,6 +170,8 @@ final class CampaignCodec {
         out.append("legacy=").append(save.legacyScore).append('\n');
         out.append("debt=").append(save.debt).append('\n');
         out.append("inDefault=").append(save.inDefault).append('\n');
+        out.append("cheats=").append(save.cheats == null ? NONE : save.cheats).append('\n');
+        out.append("cheatsUsed=").append(save.cheatsUsed).append('\n');
         out.append("posture=").append(save.posture == null ? NONE : save.posture).append('\n');
         out.append("postureDay=").append(save.postureChangedDay).append('\n');
         out.append("diploConsequences=")
@@ -385,6 +398,12 @@ final class CampaignCodec {
                     break;
                 case "debt":
                     save.debt = Double.parseDouble(value);
+                    break;
+                case "cheats":
+                    save.cheats = NONE.equals(value) ? null : value;
+                    break;
+                case "cheatsUsed":
+                    save.cheatsUsed = Boolean.parseBoolean(value);
                     break;
                 case "inDefault":
                     save.inDefault = Boolean.parseBoolean(value);
@@ -727,6 +746,43 @@ final class CampaignCodec {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * The cheat switches as one compact token: four flags then the scale, e.g. {@code 1010:500}.
+     *
+     * <p>Positional on purpose. Named subfields exist for records that grow independently; these
+     * five are one setting, and a short token keeps a debug feature from adding five lines to every
+     * save file.</p>
+     */
+    static String encodeCheats(CheatState cheats) {
+        if (cheats == null || !cheats.isAnyActive()) {
+            return null;
+        }
+        return (cheats.isInfiniteTreasury() ? '1' : '0')
+                + "" + (cheats.isFreeOrders() ? '1' : '0')
+                + (cheats.isCalmInsurgents() ? '1' : '0')
+                + (cheats.isRevealIntel() ? '1' : '0')
+                + ":" + cheats.getEffectScalePercent();
+    }
+
+    /** Anything unreadable decodes to everything off, which is the safe direction for a cheat. */
+    static CheatState decodeCheats(String token) {
+        if (token == null || token.isEmpty()) {
+            return CheatState.OFF;
+        }
+        int colon = token.indexOf(':');
+        if (colon < 4) {
+            return CheatState.OFF;
+        }
+        int scale;
+        try {
+            scale = Integer.parseInt(token.substring(colon + 1));
+        } catch (RuntimeException e) {
+            scale = 100;
+        }
+        return new CheatState(token.charAt(0) == '1', token.charAt(1) == '1',
+                token.charAt(2) == '1', token.charAt(3) == '1', scale);
     }
 
     /** Rebuilds factions from a save. Empty for a campaign saved before factions existed. */

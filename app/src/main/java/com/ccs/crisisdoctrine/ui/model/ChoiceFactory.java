@@ -12,6 +12,7 @@ import com.ccs.crisisdoctrine.engine.OrderRules;
 import com.ccs.crisisdoctrine.engine.WorldGenerator;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.BudgetPosture;
+import com.ccs.crisisdoctrine.model.CheatState;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.DilemmaTemplate;
 import com.ccs.crisisdoctrine.model.Agreement;
@@ -243,9 +244,102 @@ public final class ChoiceFactory {
                         ? ChoiceOption.Accent.POSITIVE : ChoiceOption.Accent.NEUTRAL)
                 .build());
 
+        // Only inside a campaign: the switches write to a running world, and there is nothing for
+        // them to act on from the start screen.
+        if (inCampaign) {
+            options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                            TextRef.res(R.string.settings_debug))
+                    .build());
+            options.add(ChoiceOption.of(ChoiceOption.Action.OPEN_CHEATS,
+                            TextRef.res(R.string.cheats_title))
+                    .subtitle(TextRef.res(R.string.cheats_entry_desc))
+                    .icon(R.drawable.px_tools)
+                    .build());
+        }
+
         options.add(back(inCampaign
                 ? ChoiceOption.Action.BACK_TO_MAIN : ChoiceOption.Action.BACK_TO_SETUP_HOME));
         return new ChoicePanelState(TextRef.res(R.string.settings_title), options);
+    }
+
+    /**
+     * The debug switches.
+     *
+     * <p>Each row states what it does and whether it is on, because a cheat whose effect is a guess
+     * is no use for debugging. The scale dial is a single cycling row rather than four exclusive
+     * ones: it has an obvious order, and four rows of it would push everything else off screen.</p>
+     *
+     * <p>The header says the campaign is marked once anything has been switched on. That is not a
+     * punishment — nothing is disabled — but an ending reached with infinite money should not look
+     * to its own player like one that was earned.</p>
+     */
+    public static ChoicePanelState cheats(GameState state) {
+        List<ChoiceOption> options = new ArrayList<>();
+        CheatState cheats = state.getCheats();
+
+        options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                        TextRef.res(state.isCheatsUsed()
+                                ? R.string.cheats_marked : R.string.cheats_clean))
+                .subtitle(TextRef.res(R.string.cheats_explainer))
+                .icon(R.drawable.px_tools)
+                .accent(state.isCheatsUsed()
+                        ? ChoiceOption.Accent.WARNING : ChoiceOption.Accent.NEUTRAL)
+                .build());
+
+        addSwitch(options, "money", R.string.cheat_money, "cheat_money_desc",
+                cheats.isInfiniteTreasury(), R.drawable.px_coins);
+        addSwitch(options, "orders", R.string.cheat_orders, "cheat_orders_desc",
+                cheats.isFreeOrders(), R.drawable.px_scroll);
+        addSwitch(options, "calm", R.string.cheat_calm, "cheat_calm_desc",
+                cheats.isCalmInsurgents(), R.drawable.px_whiteflag);
+        addSwitch(options, "intel", R.string.cheat_intel, "cheat_intel_desc",
+                cheats.isRevealIntel(), R.drawable.px_crosshair);
+
+        // One row, cycling. The label carries the current value so the row answers "what is it now"
+        // as well as "what will tapping do".
+        options.add(ChoiceOption.of(ChoiceOption.Action.TOGGLE_CHEAT,
+                        TextRef.res(R.string.cheat_scale, cheats.getEffectScalePercent()))
+                .operand("scale")
+                .subtitle(TextRef.res(R.string.cheat_scale_desc))
+                .icon(R.drawable.px_star)
+                .accent(cheats.getEffectScalePercent() == 100
+                        ? ChoiceOption.Accent.NEUTRAL : ChoiceOption.Accent.POSITIVE)
+                .build());
+
+        options.add(ChoiceOption.of(ChoiceOption.Action.TOGGLE_CHEAT,
+                        TextRef.res(R.string.cheat_clear))
+                .operand("clear")
+                .subtitle(TextRef.res(R.string.cheat_clear_desc))
+                .icon(R.drawable.px_retreat)
+                .accent(cheats.isAnyActive()
+                        ? ChoiceOption.Accent.NEGATIVE : ChoiceOption.Accent.NEUTRAL)
+                .build());
+
+        options.add(ChoiceOption.of(ChoiceOption.Action.OPEN_SETTINGS,
+                        TextRef.res(R.string.choice_back))
+                .build());
+        return new ChoicePanelState(TextRef.res(R.string.cheats_title), options);
+    }
+
+    /**
+     * One switch as a row that both reads and writes.
+     *
+     * <p>Deliberately not {@code disabled()} to show an active switch. That marks an option
+     * unavailable, which for a toggle would mean it could be turned on and never off — the state
+     * belongs in the row's text and colour, not in its availability.</p>
+     *
+     * <p>The state word and the description are passed as resource keys and resolved by
+     * {@link TextRef}, the same way the diplomacy rows compose their two lines.</p>
+     */
+    private static void addSwitch(List<ChoiceOption> options, String operand, int labelRes,
+                                  String descKey, boolean on, int iconRes) {
+        options.add(ChoiceOption.of(ChoiceOption.Action.TOGGLE_CHEAT, TextRef.res(labelRes))
+                .operand(operand)
+                .subtitle(TextRef.res(R.string.cheat_row,
+                        on ? "cheat_state_on" : "cheat_state_off", descKey))
+                .icon(iconRes)
+                .accent(on ? ChoiceOption.Accent.POSITIVE : ChoiceOption.Accent.NEUTRAL)
+                .build());
     }
 
     private static void addLanguage(List<ChoiceOption> options, String tag, TextRef label,

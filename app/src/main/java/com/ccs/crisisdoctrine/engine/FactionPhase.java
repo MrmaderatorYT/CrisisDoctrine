@@ -281,11 +281,32 @@ final class FactionPhase {
                 world, target));
     }
 
+    /**
+     * A faction spends money on fighters.
+     *
+     * <p>This was the one recruitment path the modifier bag did not reach. Border control, black
+     * ops and the paramilitary doctrine all promise reduced insurgent recruitment, and they were
+     * only ever throttling the ambient growth in {@code runInsurgencyPhase} — a faction taking a
+     * deliberate recruit action ignored them completely. So the counter-recruitment branch of the
+     * tree was half a feature, in the same way a modifier key that nothing reads is none.</p>
+     *
+     * <p>The floor is one recruit only when the multiplier leaves something to floor. At a fully
+     * suppressed rate the action produces nobody and says nothing, rather than quietly delivering
+     * one fighter a day forever.</p>
+     */
     private static void recruit(Faction faction, Region target, World world,
                                 List<LogEntry> events) {
-        int recruits = (int) Math.round(
-                Math.min(faction.getTreasury() * 0.25, target.getPopulation() * 0.02));
-        recruits = Math.max(1, recruits);
+        double rate = world.modifier(ModifierKey.INSURGENT_RECRUITMENT_MULT);
+        double raw = Math.min(faction.getTreasury() * 0.25, target.getPopulation() * 0.02) * rate;
+        int recruits = (int) Math.round(raw);
+        if (rate > 0.0) {
+            recruits = Math.max(1, recruits);
+        }
+        if (recruits <= 0) {
+            // Nothing happened, so nothing is narrated. The faction still paid attention: it burns
+            // its action for the day either way.
+            return;
+        }
         InsurgentCell cell = target.getInsurgentCell();
         cell.setFighters(cell.getFighters() + recruits);
         faction.setTreasury(faction.getTreasury() - recruits * 2.0);

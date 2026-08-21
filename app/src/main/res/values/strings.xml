@@ -540,4 +540,26 @@
     <string name="dilemma_curfew_lift_effect">Support +10 · insurgent presence +8. People are happy, but so are the insurgents who move freely at night.</string>
     <string name="dilemma_curfew_opt_enforce">Enforce strictly</string>
     <string name="dilemma_curfew_enforce_effect">Stability +5 · support −10. Order is maintained at the cost of goodwill.</string>
+
+    <string name="settings_debug">Debug</string>
+    <string name="cheats_title">Cheats</string>
+    <string name="cheats_entry_desc">Bottomless money, free orders, and a dial for how hard your decisions land</string>
+    <string name="cheats_clean">Clean run</string>
+    <string name="cheats_marked">This campaign is marked</string>
+    <string name="cheats_explainer">Nothing here is disabled once a switch is used, but the campaign remembers. An ending reached with bottomless money should not look like one that was earned.</string>
+    <string name="cheat_row" formatted="false">%1$s · %2$s</string>
+    <string name="cheat_state_on">On</string>
+    <string name="cheat_state_off">Off</string>
+    <string name="cheat_money">Bottomless treasury</string>
+    <string name="cheat_money_desc">Money and political capital are topped up every day. Debt is cleared and cannot return.</string>
+    <string name="cheat_orders">Free orders</string>
+    <string name="cheat_orders_desc">Orders cost nothing, and the day carries eight extra action points.</string>
+    <string name="cheat_calm">Insurgents stand down</string>
+    <string name="cheat_calm_desc">No recruitment and no foreign funding. Existing fighters stay where they are.</string>
+    <string name="cheat_intel">Full intelligence</string>
+    <string name="cheat_intel_desc">Every faction is fully known, so their actions are named as they happen.</string>
+    <string name="cheat_scale" formatted="false">Decision strength: %1$d%%</string>
+    <string name="cheat_scale_desc">How hard your orders and policies land. Tap to step through 100, 200, 500, 1000. Does not touch income or the insurgency.</string>
+    <string name="cheat_clear">Turn everything off</string>
+    <string name="cheat_clear_desc">Back to the real game, dial included. The campaign stays marked.</string>
 </resources>
