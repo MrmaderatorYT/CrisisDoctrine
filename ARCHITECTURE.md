@@ -9,7 +9,7 @@ decoupled from the UI.
 > for the pixel art that no longer existed, which cost real time to discover. If something here
 > disagrees with the source, the source is right and this file is a bug.
 
-64 Java files, ~12,800 lines. 338 strings and 23 narrative pools per locale (English, Ukrainian).
+68 Java files, ~14,200 lines. 469 strings and 32 narrative pools per locale (English, Ukrainian).
 
 ---
 
@@ -41,7 +41,7 @@ The dependency rule points one way: `ui → viewmodel → engine → model`. Not
 | `DoctrineCatalog` · `DoctrineRules` | 25 doctrines across 5 branches, with prerequisites and exclusions |
 | `DilemmaCatalog` · `EffectInterpreter` | 13 dilemmas as data; one interpreter applies their effects |
 | `FactionForge` · `FactionPhase` | Named insurgencies with ideology, and their daily turn |
-| `AgreementCatalog` · `DiplomacyPhase` | Four foreign powers, eight agreements, covert sponsorship |
+| `AgreementCatalog` · `DiplomacyPhase` | Four foreign powers, twelve agreements, covert sponsorship |
 | `OrderRules` | The single authority on whether an order is allowed, and why not |
 
 ### The dependency rule has one deliberate exception
@@ -101,7 +101,7 @@ dead step surfaces as a message rather than a frozen button. That guard caught b
 
 ## 4. The modifier bag
 
-`ModifierKey` names 21 quantities; `ModifierBag` composes contributions from **sources**, keyed by
+`ModifierKey` names 22 quantities; `ModifierBag` composes contributions from **sources**, keyed by
 id. MULT keys multiply and are clamped at zero; FLAT keys add.
 
 Everything that changes the simulation is a source: perks, doctrines, budget posture, foreign
@@ -198,8 +198,15 @@ Stated plainly, because a document that only describes what works is how the las
 - **Generated regions have no localized descriptor** — `Вергав`, not `Столичний округ Вергава`.
 - **Content is thin for the machinery**: 13 dilemmas, 25 doctrines, 23 narrative families. All
   three scale by adding data, not code.
-- **Map size is a budget dial, not yet a fun dial.** Measured over 12 campaigns to day 200: six
-  regions never reach debt, nine reach it once, twelve reach it in four, and none of the three ends
-  in collapse. The pressure curve is right; whether the wide map is *interesting* is unverified.
+- **Balance is unverified, and a previous claim here was wrong.** An earlier version of this
+  section reported that campaigns reached day 200 with debt scaling by map size. That measurement
+  was invalid: the harness advanced days by calling `requestNextDay()` in a loop, and `advanceDay()`
+  returns early while a dilemma or perk offer is open, so every campaign it measured had actually
+  frozen around day 6. Answering the modals — cheapest affordable option, no orders issued at all —
+  gives a very different picture over 12 campaigns per size: **no campaign survives to day 200**,
+  every one ends in game over, and the average last day is 92 at six regions, 57 at nine and 33 at
+  twelve. A passive advisor *should* lose, so this is a floor rather than a verdict; what it does
+  establish is that map size shortens a campaign steeply. Judging real balance needs a harness that
+  issues orders, which does not exist yet.
 - **Tests are deliberately minimal** (13, inherited). Verification is done by throwaway JVM
   harnesses run against `app/build` classes, not committed.

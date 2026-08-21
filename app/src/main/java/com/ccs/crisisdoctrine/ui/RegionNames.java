@@ -35,6 +35,31 @@ public final class RegionNames {
     /** Resolved ids by key. {@code 0} caches a miss so unknown keys are not looked up repeatedly. */
     private static final Map<String, Integer> CACHE = new HashMap<>();
 
+    /**
+     * Finished text by key, so the work after the id lookup is not repeated either.
+     *
+     * <p>Caching only the id left the expensive half running every time. A generated name is not a
+     * resource, so it fell through to {@link Transliterator} on every call — and the callers are
+     * the map, which resolves a label per node per draw, and the journal, which resolves every
+     * argument of every row it binds while scrolling. The same dozen names were being rebuilt
+     * character by character, hundreds of times a second.</p>
+     *
+     * <p>Cleared by {@link #clearCaches()} alongside the id cache and the transliteration flag,
+     * which the Activity already calls in {@code onCreate} — so a language switch cannot leave
+     * text from the previous locale behind.</p>
+     */
+    private static final Map<String, String> TEXT = new HashMap<>();
+
+    /**
+     * Above this many entries the text cache is dropped rather than grown.
+     *
+     * <p>Only a backstop. Numbers are excluded below because they are the one genuinely unbounded
+     * family of arguments, and every other key comes from a fixed vocabulary — regions, factions,
+     * doctrines, terrain — so the live set is dozens, not hundreds. If a future caller invents keys
+     * anyway, this keeps a cache from becoming a leak.</p>
+     */
+    private static final int TEXT_CACHE_LIMIT = 512;
+
     /** Whether the current locale wants generated Latin names transliterated. */
     private static Boolean transliterate;
 
@@ -46,6 +71,34 @@ public final class RegionNames {
         if (nameKey == null || nameKey.isEmpty()) {
             return nameKey;
         }
+        String memo = TEXT.get(nameKey);
+        if (memo != null) {
+            return memo;
+        }
+        String resolved = resolveUncached(context, nameKey);
+        // Numbers are the unbounded family — a stability percentage or a fighter count is a new
+        // key every day — and they resolve to themselves, so caching them would cost memory to
+        // save nothing.
+        if (resolved != null && !isNumber(nameKey)) {
+            if (TEXT.size() >= TEXT_CACHE_LIMIT) {
+                TEXT.clear();
+            }
+            TEXT.put(nameKey, resolved);
+        }
+        return resolved;
+    }
+
+    private static boolean isNumber(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if ((c < '0' || c > '9') && c != '-' && c != '.') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static String resolveUncached(Context context, String nameKey) {
         if (nameKey.contains(":")) {
             int colonIndex = nameKey.indexOf(':');
             String prefixKey = nameKey.substring(0, colonIndex);
@@ -149,6 +202,7 @@ public final class RegionNames {
     /** Test seam: the cache is keyed by resource name, which changes with configuration. */
     public static void clearCaches() {
         CACHE.clear();
+        TEXT.clear();
         transliterate = null;
     }
 }

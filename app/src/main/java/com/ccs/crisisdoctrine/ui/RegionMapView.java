@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat;
 
 import com.ccs.crisisdoctrine.R;
 import com.ccs.crisisdoctrine.model.Region;
+import com.ccs.crisisdoctrine.model.Terrain;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -70,8 +71,34 @@ public class RegionMapView extends View {
 
     private final RectF arcBounds = new RectF();
 
+    /**
+     * Every colour the map draws with, resolved once.
+     *
+     * <p>onDraw was calling ContextCompat.getColor four times per node — terrain, the stability
+     * band, and each badge — so a twelve-region map did around fifty resource lookups every time
+     * it invalidated. A colour resource cannot change without a configuration change, and a
+     * configuration change recreates the View, so once is exactly the right number of times.</p>
+     */
+    private final int[] terrainColours = new int[Terrain.values().length];
+    private int stabilityHigh;
+    private int stabilityMid;
+    private int stabilityLow;
+    private int garrisonColour;
+    private int supplyHubColour;
+    private int portClosedColour;
+
     private List<Region> regions = Collections.emptyList();
     private final Map<String, Region> byId = new HashMap<>();
+
+    /**
+     * Node labels, already resolved and already shortened, parallel to {@link #regions}.
+     *
+     * <p>Built when the regions are set rather than while drawing them. Each label was costing a
+     * name resolution and a substring per node per draw, and for a generated world the resolution
+     * is a transliteration — real work, repeated for a string that only changes when the world
+     * does.</p>
+     */
+    private String[] labels = new String[0];
 
     private String selectedRegionId;
     private OnRegionTapped listener;
@@ -124,6 +151,18 @@ public class RegionMapView extends View {
         selectionPaint.setColor(ContextCompat.getColor(context, R.color.pal_gold));
 
         nodeRadius = 17f * density;
+
+        for (Terrain terrain : Terrain.values()) {
+            terrainColours[terrain.ordinal()] =
+                    ContextCompat.getColor(context, terrainColourRes(terrain));
+        }
+        stabilityHigh = ContextCompat.getColor(context, R.color.metric_stability);
+        stabilityMid = ContextCompat.getColor(context, R.color.pal_ember);
+        stabilityLow = ContextCompat.getColor(context, R.color.log_negative);
+        garrisonColour = ContextCompat.getColor(context, R.color.pal_steel);
+        supplyHubColour = ContextCompat.getColor(context, R.color.pal_gold);
+        portClosedColour = ContextCompat.getColor(context, R.color.log_negative);
+
         setClickable(true);
     }
 
@@ -134,8 +173,11 @@ public class RegionMapView extends View {
     public void setRegions(List<Region> regions) {
         this.regions = regions == null ? Collections.<Region>emptyList() : regions;
         byId.clear();
-        for (Region region : this.regions) {
+        labels = new String[this.regions.size()];
+        for (int i = 0; i < this.regions.size(); i++) {
+            Region region = this.regions.get(i);
             byId.put(region.getId(), region);
+            labels[i] = ellipsize(RegionNames.resolve(getContext(), region.getNameKey()));
         }
         invalidate();
     }
@@ -182,8 +224,8 @@ public class RegionMapView extends View {
         }
 
         drawEdges(canvas);
-        for (Region region : regions) {
-            drawNode(canvas, region);
+        for (int i = 0; i < regions.size(); i++) {
+            drawNode(canvas, regions.get(i), i);
         }
     }
 
@@ -207,11 +249,11 @@ public class RegionMapView extends View {
         }
     }
 
-    private void drawNode(Canvas canvas, Region region) {
+    private void drawNode(Canvas canvas, Region region, int index) {
         float x = screenX(region);
         float y = screenY(region);
 
-        fillPaint.setColor(terrainColour(region));
+        fillPaint.setColor(terrainColours[region.getTerrain().ordinal()]);
         canvas.drawCircle(x, y, nodeRadius, fillPaint);
 
         // Insurgent presence as a filled wedge from the top, so a region being lost is visible as
@@ -224,9 +266,8 @@ public class RegionMapView extends View {
 
         // Stability as a ring around the outside.
         float stability = (float) (region.getStability() / 100.0);
-        ringPaint.setColor(ContextCompat.getColor(getContext(),
-                stability > 0.6 ? R.color.metric_stability
-                        : stability > 0.3 ? R.color.pal_ember : R.color.log_negative));
+        ringPaint.setColor(stability > 0.6 ? stabilityHigh
+                : stability > 0.3 ? stabilityMid : stabilityLow);
         arcBounds.set(x - nodeRadius - 4f, y - nodeRadius - 4f,
                 x + nodeRadius + 4f, y + nodeRadius + 4f);
         canvas.drawArc(arcBounds, -90f, 360f * Math.max(0.02f, stability), false, ringPaint);
@@ -237,26 +278,26 @@ public class RegionMapView extends View {
 
         drawBadges(canvas, region, x, y);
 
-        String name = RegionNames.resolve(getContext(), region.getNameKey());
-        canvas.drawText(ellipsize(name), x, y + nodeRadius + labelPaint.getTextSize() + 6f,
-                labelPaint);
+        if (index < labels.length && labels[index] != null) {
+            canvas.drawText(labels[index], x, y + nodeRadius + labelPaint.getTextSize() + 6f,
+                    labelPaint);
+        }
     }
 
     private void drawBadges(Canvas canvas, Region region, float x, float y) {
-        float density = getResources().getDisplayMetrics().density;
-        float badge = 4f * density;
+        float badge = 4f * getResources().getDisplayMetrics().density;
 
         if (region.hasGarrison()) {
-            badgePaint.setColor(ContextCompat.getColor(getContext(), R.color.pal_steel));
+            badgePaint.setColor(garrisonColour);
             canvas.drawCircle(x + nodeRadius * 0.7f, y - nodeRadius * 0.7f, badge, badgePaint);
         }
         if (region.isSupplyHub()) {
-            badgePaint.setColor(ContextCompat.getColor(getContext(), R.color.pal_gold));
+            badgePaint.setColor(supplyHubColour);
             canvas.drawRect(x - nodeRadius * 0.7f - badge, y - nodeRadius * 0.7f - badge,
                     x - nodeRadius * 0.7f + badge, y - nodeRadius * 0.7f + badge, badgePaint);
         }
         if (region.isPortClosed()) {
-            badgePaint.setColor(ContextCompat.getColor(getContext(), R.color.log_negative));
+            badgePaint.setColor(portClosedColour);
             canvas.drawCircle(x - nodeRadius * 0.7f, y + nodeRadius * 0.7f, badge, badgePaint);
         }
     }
@@ -266,36 +307,27 @@ public class RegionMapView extends View {
         return name.length() <= 11 ? name : name.substring(0, 10) + "…";
     }
 
-    private int terrainColour(Region region) {
-        int colour;
-        switch (region.getTerrain()) {
+    /** Terrain to colour resource. Resolved once per View in the constructor, not per draw. */
+    private static int terrainColourRes(Terrain terrain) {
+        switch (terrain) {
             case MOUNTAINS:
-                colour = R.color.pal_stone_light;
-                break;
+                return R.color.pal_stone_light;
             case HILLS:
-                colour = R.color.pal_khaki;
-                break;
+                return R.color.pal_khaki;
             case FOREST:
-                colour = R.color.pal_olive;
-                break;
+                return R.color.pal_olive;
             case URBAN:
-                colour = R.color.pal_slate_light;
-                break;
+                return R.color.pal_slate_light;
             case DESERT:
-                colour = R.color.pal_sand;
-                break;
+                return R.color.pal_sand;
             case MARSH:
-                colour = R.color.pal_olive_dark;
-                break;
+                return R.color.pal_olive_dark;
             case COAST:
-                colour = R.color.pal_steel_blue;
-                break;
+                return R.color.pal_steel_blue;
             case PLAINS:
             default:
-                colour = R.color.pal_moss;
-                break;
+                return R.color.pal_moss;
         }
-        return ContextCompat.getColor(getContext(), colour);
     }
 
     @Override

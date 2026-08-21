@@ -348,12 +348,27 @@ public final class DilemmaCatalog {
                 throw new IllegalStateException(
                         template.getId() + " has fewer than two options");
             }
+            boolean escapable = false;
             for (DilemmaTemplate.Option option : template.getOptions()) {
                 if (option.getEffects().isEmpty()) {
                     throw new IllegalStateException(
                             template.getId() + " option " + option.getLabelKey()
                                     + " has no effects");
                 }
+                if (option.getTreasuryCost() <= 0.0) {
+                    escapable = true;
+                }
+            }
+            // Every dilemma needs one answer a broke state can give.
+            //
+            // A pending dilemma blocks both orders and day advancement, and the engine refuses an
+            // unaffordable option without clearing it. So a template whose every option costs money
+            // is a permanent softlock for a bankrupt campaign: no day can pass, no money can be
+            // earned, and the only way out is deleting the save. All seventeen templates happen to
+            // satisfy this today; nothing was stopping the eighteenth from not.
+            if (!escapable) {
+                throw new IllegalStateException(template.getId()
+                        + " has no option a bankrupt campaign can afford, which would softlock it");
             }
         }
     }

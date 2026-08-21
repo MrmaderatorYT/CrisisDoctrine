@@ -22,10 +22,25 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable false
-            }
+            // R8 was switched off entirely, so release shipped every unused class in Material,
+            // AndroidX and the Kotlin runtime: 8.6 MB of dex for 14k lines of app code.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard-rules.pro'
+
+            // Deliberately NOT shrinkResources. RegionNames resolves region, faction, doctrine and
+            // terrain labels through Resources.getIdentifier(), so those strings have no reference
+            // anywhere in the bytecode and the shrinker cannot see that they are used. Turning it
+            // on strips them and every generated name renders as its own raw key — the same class
+            // of failure as the doctrine labels bug, but shipped only in release.
+            shrinkResources false
         }
+    }
+
+    androidResources {
+        // The app is English and Ukrainian. Without this, resources.arsc carries every translation
+        // AndroidX and Material ship — the single largest non-dex entry in the APK at 1.26 MB.
+        localeFilters += ['en', 'uk']
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
@@ -40,9 +55,11 @@ android {
 }
 
 dependencies {
-    implementation libs.activity.ktx
+    // activity, not activity-ktx: there is no Kotlin in this project, and only EdgeToEdge and
+    // OnBackPressedCallback are used, both of which live in the Java artifact. The ktx variant was
+    // dragging the whole Kotlin stdlib into the APK.
+    implementation libs.activity
     implementation libs.appcompat
-    implementation libs.constraintlayout
     implementation libs.material
     implementation libs.lifecycle.viewmodel
     implementation libs.lifecycle.livedata
