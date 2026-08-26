@@ -3,9 +3,14 @@ package com.ccs.crisisdoctrine.ui;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
+import android.os.Process;
 
+import java.util.EnumSet;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import com.ccs.crisisdoctrine.R;
 
@@ -23,56 +28,103 @@ public class SoundManager {
 
     private final Context context;
 
-    /**
-     * Built on the first sound, not in the constructor.
-     *
-     * <p>Constructing this used to open a SoundPool and call {@code load()} seven times from
-     * {@code Activity.onCreate}, on the main thread, before the first frame — for seven clips the
-     * start screen never plays. The start screen has no sound at all, and a player with sound
-     * switched off never needs any of it.</p>
-     */
+    private final Object lock = new Object();
     private SoundPool soundPool;
-    private final Map<Sfx, Integer> loaded = new EnumMap<>(Sfx.class);
+    private final Map<Sfx, Integer> sampleIds = new EnumMap<>(Sfx.class);
+    private final Set<Sfx> ready = EnumSet.noneOf(Sfx.class);
+    private final Set<Sfx> pending = EnumSet.noneOf(Sfx.class);
+    private final ExecutorService loader = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(() -> {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
+            runnable.run();
+        }, "crisis-audio");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private boolean enabled = true;
+    private boolean released;
 
     public SoundManager(Context context) {
         // Application context: this outlives no Activity, but holding one would leak it, and the
         // only use is resource loading.
         this.context = context.getApplicationContext();
+        // Opening AudioFlinger and decoding the first clip can take several frames on 32-bit
+        // devices. Warm all seven tiny clips away from the UI thread instead of making the first
+        // order, day, warning and ending each pay that cost.
+        loader.execute(this::initialize);
     }
 
     public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
+        synchronized (lock) {
+            this.enabled = enabled;
+            if (!enabled) {
+                pending.clear();
+            }
+        }
     }
 
     public void play(Sfx sfx) {
-        if (!enabled) {
-            return;
+        SoundPool pool;
+        Integer sampleId;
+        synchronized (lock) {
+            if (!enabled || released) {
+                return;
+            }
+            pool = soundPool;
+            sampleId = sampleIds.get(sfx);
+            if (pool == null || sampleId == null || !ready.contains(sfx)) {
+                pending.add(sfx);
+                return;
+            }
         }
-        SoundPool pool = pool();
-        Integer id = loaded.get(sfx);
-        if (id == null) {
-            // Per clip rather than all seven: most campaigns never reach a victory or a defeat
-            // cue, and loading them costs the same whether they are played or not.
-            id = pool.load(context, resourceFor(sfx), 1);
-            loaded.put(sfx, id);
-        }
-        pool.play(id, VOLUME, VOLUME, 1, 0, 1f);
+        pool.play(sampleId, VOLUME, VOLUME, 1, 0, 1f);
     }
 
-    private SoundPool pool() {
-        if (soundPool == null) {
-            AudioAttributes attributes = new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build();
-            soundPool = new SoundPool.Builder()
-                    .setMaxStreams(2)
-                    .setAudioAttributes(attributes)
-                    .build();
+    private void initialize() {
+        AudioAttributes attributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+        SoundPool pool = new SoundPool.Builder()
+                .setMaxStreams(2)
+                .setAudioAttributes(attributes)
+                .build();
+        pool.setOnLoadCompleteListener(this::onLoadComplete);
+
+        synchronized (lock) {
+            if (released) {
+                pool.release();
+                return;
+            }
+            soundPool = pool;
+            for (Sfx sfx : Sfx.values()) {
+                sampleIds.put(sfx, pool.load(context, resourceFor(sfx), 1));
+            }
         }
-        return soundPool;
+    }
+
+    private void onLoadComplete(SoundPool pool, int sampleId, int status) {
+        Sfx loadedSfx = null;
+        boolean shouldPlay = false;
+        synchronized (lock) {
+            if (released || status != 0) {
+                return;
+            }
+            for (Map.Entry<Sfx, Integer> entry : sampleIds.entrySet()) {
+                if (entry.getValue() == sampleId) {
+                    loadedSfx = entry.getKey();
+                    break;
+                }
+            }
+            if (loadedSfx != null) {
+                ready.add(loadedSfx);
+                shouldPlay = enabled && pending.remove(loadedSfx);
+            }
+        }
+        if (shouldPlay) {
+            pool.play(sampleId, VOLUME, VOLUME, 1, 0, 1f);
+        }
     }
 
     private static int resourceFor(Sfx sfx) {
@@ -96,10 +148,18 @@ public class SoundManager {
     }
 
     public void release() {
-        if (soundPool != null) {
-            soundPool.release();
+        SoundPool pool;
+        synchronized (lock) {
+            released = true;
+            pool = soundPool;
             soundPool = null;
-            loaded.clear();
+            sampleIds.clear();
+            ready.clear();
+            pending.clear();
+        }
+        loader.shutdownNow();
+        if (pool != null) {
+            pool.release();
         }
     }
 }

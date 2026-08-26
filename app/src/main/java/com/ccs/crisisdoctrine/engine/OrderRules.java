@@ -46,7 +46,11 @@ public final class OrderRules {
         /** Withdrawal from a region that has no garrison. */
         NO_GARRISON_TO_WITHDRAW,
         /** The region already supplies itself. */
-        ALREADY_A_DEPOT
+        ALREADY_A_DEPOT,
+        /** There is no damaged route or closed port to repair. */
+        NOTHING_TO_REPAIR,
+        /** A convoy escort is already active in this region. */
+        CONVOY_ALREADY_PROTECTED
     }
 
     private OrderRules() {
@@ -105,10 +109,29 @@ public final class OrderRules {
                     return Refusal.ALREADY_A_DEPOT;
                 }
                 break;
+            case REPAIR_TRANSPORT:
+                if (!region.isPortClosed() && !hasClosedRoute(region)) {
+                    return Refusal.NOTHING_TO_REPAIR;
+                }
+                break;
+            case PROTECT_CONVOYS:
+                if (region.hasConvoyEscort()) {
+                    return Refusal.CONVOY_ALREADY_PROTECTED;
+                }
+                break;
             default:
                 break;
         }
         return Refusal.NONE;
+    }
+
+    private static boolean hasClosedRoute(Region region) {
+        for (Integer daysClosed : region.getRouteStatus().values()) {
+            if (daysClosed != null && daysClosed > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean isAllowed(GameState state, Region region, PolicyDecision decision) {

@@ -62,6 +62,24 @@
     <string name="choice_region_report">Зведення по регіонах</string>
     <string name="choice_back">Назад</string>
     <string name="choice_new_game">Нова кампанія</string>
+    <string name="how_to_play_title">Як грати</string>
+    <string name="how_to_play_entry_desc">Пояснення карти, наказів, фракцій і перемоги</string>
+    <string name="guide_goal_title">Ваша мета</string>
+    <string name="guide_goal_body">Втримайте республіку та відновіть контроль. Кампанію можна завершити військовою, політичною, економічною або дипломатичною перемогою.</string>
+    <string name="guide_turn_title">Один день за раз</string>
+    <string name="guide_turn_body">Витрачайте очки дій на накази в регіонах, потім обирайте «Наступний день». Після цього реагують економіка, фракції, дипломатія й події.</string>
+    <string name="guide_regions_title">Читайте ситуацію в регіонах</string>
+    <string name="guide_regions_body">Торкніться картки або вузла на карті. Картка ситуації назве головну проблему: транспорт, постачання, активну фракцію чи корупцію.</string>
+    <string name="guide_orders_title">Використовуйте накази обдумано</string>
+    <string name="guide_orders_body">Зачистки зменшують повстанців, але коштують довіри. Інфраструктура та програми підтримки повільніші, проте безпечніші. Сильні накази можуть вимагати авторитету й довіри.</string>
+    <string name="guide_supply_title">Постачання виграє кампанії</string>
+    <string name="guide_supply_body">Гарнізонам потрібні відкриті дороги, порти й склади. Відновлюйте маршрути, будуйте склади для віддалених регіонів і призначайте охорону колон.</string>
+    <string name="guide_intel_title">Знайте свої фракції</string>
+    <string name="guide_intel_body">Екран розвідки відкриває лідерів, силу та фінансування. Витрачайте політичний капітал на операції, а потім ведіть переговори з ідентифікованими фракціями, готовими говорити.</string>
+    <string name="guide_diplomacy_title">Використовуйте зовнішні відносини</string>
+    <string name="guide_diplomacy_body">Іноземні держави реагують на показники республіки. Добрі відносини відкривають угоди щодо ринків, допомоги, безпеки та розвідпідтримки.</string>
+    <string name="guide_endings_title">Уникайте поразки</string>
+    <string name="guide_endings_body">Не дайте впасти стабільності, авторитету, скарбниці чи контролю над повстанцями. Стежте за журналом і попередженнями тиску: вони пояснюють проблему до фіналу кампанії.</string>
     <string name="choice_order_title" formatted="false">Наказ для: %1$s</string>
     <string name="faulted_title">Симуляція зупинилася</string>
     <string name="faulted_body">Роботу міністерства перервала помилка. Продовжити цю кампанію неможливо.</string>
@@ -328,6 +346,8 @@
     <string name="setup_world_title">Яка республіка?</string>
     <string name="world_quick">Швидка сесія</string>
     <string name="world_quick_desc">Кампанія на 40 днів із прискореними доходами, тиском і подіями.</string>
+    <string name="world_ironman">Кампанія «Залізна людина»</string>
+    <string name="world_ironman_desc">Один автосейв, жорсткіша ескалація та на 30%% більше політичного капіталу.</string>
     <string name="diplo_consequences_title">Міжнародні наслідки</string>
     <string name="diplo_consequences_body">Ринки заблоковано: %1$d дн. | Допомогу заморожено: %2$d | Гарантія безпеки: %3$d | Іноземна агентура: %4$d</string>
     <string name="world_veridia">Верідія</string>
@@ -394,7 +414,28 @@
     <string name="op_build_depot">Побудувати склад забезпечення</string>
     <string name="op_build_depot_desc">Постачання надалі починається звідси. Дорого, назавжди — і єдина відповідь на віддалений гарнізон.</string>
     <string name="reason_already_depot">Склад уже є</string>
+    <string name="reason_nothing_to_repair">Тут немає пошкоджених маршрутів або закритого порту</string>
+    <string name="reason_convoy_protected">Колони вже під охороною</string>
+    <string name="op_repair_transport">Відновити транспортні шляхи</string>
+    <string name="op_repair_transport_desc">Сапери відкривають усі пошкоджені маршрути й порт, пов’язані з цим регіоном.</string>
+    <string name="op_protect_convoys">Призначити охорону колон</string>
+    <string name="op_protect_convoys_desc">Захистити постачання на шість днів. Охорона може відбити засідку повстанців.</string>
     <string name="log_order_depot" formatted="false">У регіоні %1$s створено склад забезпечення. Колони тепер вирушають звідси, а не зі столиці.</string>
+    <string name="log_order_repair" formatted="false">Сапери відновлюють транспортні шляхи навколо регіону %1$s.</string>
+    <string name="log_order_convoy_guard" formatted="false">Колони до регіону %1$s отримують охорону на %2$s днів.</string>
+    <string name="log_order_result" formatted="false">Результат у регіоні %1$s: стабільність %2$s, повстанці %3$s, інфраструктура %4$s, корупція %5$s, підтримка %6$s.</string>
+    <string name="region_priority_title">Ситуація в регіоні</string>
+    <string name="region_priority_isolated">Пріоритет: відновіть заблоковані транспортні шляхи, перш ніж регіон опиниться в ізоляції.</string>
+    <string name="region_priority_supply" formatted="false">Пріоритет: постачання лише %1$d%%, це послаблює гарнізон.</string>
+    <string name="region_priority_faction" formatted="false">Пріоритет: тут діє %1$s, рівень повстанців %2$d%%.</string>
+    <string name="region_priority_corruption" formatted="false">Пріоритет: корупція на рівні %1$d%% і руйнує місцеву адміністрацію.</string>
+    <string name="region_priority_stable" formatted="false">Ситуація: гострої кризи немає. Постачання %1$d%%, зміцнюйте регіон на перспективу.</string>
+    <string name="intel_operation_title">Провести розвідоперацію</string>
+    <string name="intel_operation_desc">Витратьте політичний капітал, щоб відкрити наступний рівень мережі цього угруповання.</string>
+    <string name="faction_negotiate_title">Почати переговори з фракцією</string>
+    <string name="faction_negotiate_desc">Запропонуйте канал для амністії та місцевих гарантій. Зменшує ворожість, фінансування й присутність.</string>
+    <string name="log_intel_operation" formatted="false">Розвідка проникає в %1$s. Рівень справи: %2$s.</string>
+    <string name="log_faction_negotiated" formatted="false">Переговори з %1$s знижують напругу. Осередки втрачають фінансування, злагодженість і місцеву підтримку.</string>
     <string name="posture_title">Бюджетна постанова</string>
     <string name="choice_postures">Бюджетна постанова</string>
     <string name="posture_austerity">Ощадність</string>

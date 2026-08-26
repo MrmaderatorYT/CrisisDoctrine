@@ -85,6 +85,28 @@ public final class GameEngine {
         }
     }
 
+    /**
+     * Detached autosave input captured on the simulation thread and encoded by the I/O thread.
+     * The mutable engine is never touched after capture, so moving String construction off the
+     * simulation/UI hand-off does not weaken the single-writer model.
+     */
+    public static final class SaveData {
+        private final CampaignCodec.CampaignSave save;
+        private final List<Region> regions;
+        private final List<Faction> factions;
+
+        private SaveData(CampaignCodec.CampaignSave save, List<Region> regions,
+                         List<Faction> factions) {
+            this.save = save;
+            this.regions = new ArrayList<>(regions);
+            this.factions = new ArrayList<>(factions);
+        }
+
+        public String encode() {
+            return CampaignCodec.encode(save, regions, factions);
+        }
+    }
+
     /** One scheduled consequence of an earlier choice; fires when its day arrives. */
     public static final class DelayedEvent {
         private final long dueDay;
@@ -374,8 +396,8 @@ public final class GameEngine {
     /** Set once a simulation step dies; every later request is refused rather than run blind. */
     private final AtomicBoolean faulted = new AtomicBoolean(false);
 
-    /** Autosave hook: receives the encoded campaign after every snapshot, on the sim thread. */
-    private volatile Consumer<String> saveSink;
+    /** Autosave hook: receives detached data after every snapshot, on the simulation thread. */
+    private volatile Consumer<SaveData> saveSink;
 
     public GameEngine(List<Region> initialRegions) {
         this(initialRegions, System.nanoTime());
@@ -695,7 +717,7 @@ public final class GameEngine {
         });
     }
 
-    public void setSaveSink(Consumer<String> saveSink) {
+    public void setSaveSink(Consumer<SaveData> saveSink) {
         this.saveSink = saveSink;
     }
 
@@ -849,7 +871,12 @@ public final class GameEngine {
             return;
         }
 
-        List<LogEntry> events = new ArrayList<>(1);
+        List<LogEntry> events = new ArrayList<>(2);
+        double stabilityBefore = region.getStability();
+        double insurgencyBefore = region.getInsurgentPresence();
+        double infrastructureBefore = region.getInfrastructure();
+        double corruptionBefore = region.getCorruption();
+        double supportBefore = region.getPopulationSupport();
         switch (decision) {
             case DEPLOY_ARMY:
                 armiesInReserve--;
@@ -887,6 +914,14 @@ public final class GameEngine {
                 region.setSupplyHub(true);
                 events.add(entry(LogEntry.Kind.ORDER_DEPOT, region.getNameKey()));
                 break;
+            case REPAIR_TRANSPORT:
+                repairTransport(region);
+                events.add(entry(LogEntry.Kind.ORDER_REPAIR, region.getNameKey()));
+                break;
+            case PROTECT_CONVOYS:
+                region.protectConvoys(6);
+                events.add(entry(LogEntry.Kind.ORDER_CONVOY_GUARD, region.getNameKey(), "6"));
+                break;
             case HEARTS_AND_MINDS:
             default:
                 events.add(entry(LogEntry.Kind.ORDER_HEARTS, region.getNameKey()));
@@ -896,10 +931,61 @@ public final class GameEngine {
         treasury -= effectiveOrderCost(decision);
         actionPointsLeft--;
         applyImmediateEffects(decision, region);
+        if (decision != PolicyDecision.DEPLOY_ARMY && decision != PolicyDecision.WITHDRAW_ARMY) {
+            events.add(entry(LogEntry.Kind.ORDER_RESULT, region.getNameKey(),
+                    signedDelta(region.getStability() - stabilityBefore),
+                    signedDelta(region.getInsurgentPresence() - insurgencyBefore),
+                    signedDelta(region.getInfrastructure() - infrastructureBefore),
+                    signedDelta(region.getCorruption() - corruptionBefore),
+                    signedDelta(region.getPopulationSupport() - supportBefore)));
+        }
         changeAdvisorAuthority(decision.getAuthorityDelta());
         changeAdvisorTrust(decision.getTrustDelta());
         awardExperience(XP_PER_ORDER);
         publishSnapshot(events);
+    }
+
+    /** Converts political capital into reliable, immediate information about one named enemy. */
+    public void requestIntelOperation(String factionId) {
+        runOnSimulationThread(() -> {
+            Faction faction = factions.get(factionId);
+            if (faction == null || faction.isDefunct()
+                    || faction.getKnownLevel() >= Faction.INTEL_PENETRATED || politicalCapital < 25) {
+                return;
+            }
+            politicalCapital -= 25;
+            faction.setKnownLevel(faction.getKnownLevel() + 1);
+            faction.setIntelProgress(faction.getIntelProgress() + 35.0);
+            publishSnapshot(java.util.Collections.singletonList(entry(LogEntry.Kind.INTEL_OPERATION,
+                    faction.getNameKey(), String.valueOf(faction.getKnownLevel()))));
+        });
+    }
+
+    /** Opens talks with a known, non-zealot faction and weakens its ability to sustain the war. */
+    public void requestFactionNegotiation(String factionId) {
+        runOnSimulationThread(() -> {
+            Faction faction = factions.get(factionId);
+            if (faction == null || faction.getKnownLevel() < Faction.INTEL_IDENTIFIED
+                    || !faction.canNegotiate() || politicalCapital < 35) {
+                return;
+            }
+            politicalCapital -= 35;
+            faction.setHostility(faction.getHostility() - 24.0);
+            faction.setOrganization(faction.getOrganization() - 12.0);
+            faction.setTreasury(faction.getTreasury() - 18.0);
+            for (Region region : regions.values()) {
+                if (factionId.equals(region.getInsurgentCell().getFactionId())) {
+                    region.setInsurgentPresence(region.getInsurgentPresence() - 5.0);
+                    region.setPopulationSupport(region.getPopulationSupport() + 3.0);
+                }
+            }
+            publishSnapshot(java.util.Collections.singletonList(entry(LogEntry.Kind.FACTION_NEGOTIATED,
+                    faction.getNameKey())));
+        });
+    }
+
+    private static String signedDelta(double value) {
+        return String.format(java.util.Locale.US, "%+.0f", value);
     }
 
     /** All advisor trust changes route through here so the Orator perk can amplify gains. */
@@ -991,7 +1077,29 @@ public final class GameEngine {
         if (decision == PolicyDecision.WITHDRAW_ARMY) {
             return region.hasGarrison();
         }
+        if (decision == PolicyDecision.REPAIR_TRANSPORT) {
+            return region.isPortClosed() || hasClosedRoute(region);
+        }
+        if (decision == PolicyDecision.PROTECT_CONVOYS) {
+            return !region.hasConvoyEscort();
+        }
         return true;
+    }
+
+    private boolean hasClosedRoute(Region region) {
+        for (String neighbourId : region.getAdjacentRegionIds()) {
+            if (!region.isRouteOpen(neighbourId)) return true;
+        }
+        return false;
+    }
+
+    private void repairTransport(Region region) {
+        region.repairRoutes();
+        for (String neighbourId : region.getAdjacentRegionIds()) {
+            Region neighbour = regions.get(neighbourId);
+            if (neighbour != null) neighbour.repairRoute(region.getId());
+        }
+        region.reopenPort();
     }
 
     /** One source of truth for affordability, display and the eventual treasury deduction. */
@@ -1740,6 +1848,7 @@ public final class GameEngine {
         double capitalGain = modifiers.scale(ModifierKey.POLITICAL_CAPITAL_MULT,
                 modifiers.offset(ModifierKey.POLITICAL_CAPITAL_FLAT,
                         POLITICAL_CAPITAL_PER_DAY * campaignMode.getPaceMultiplier()
+                                * (campaignMode == CampaignMode.IRONMAN ? 1.3 : 1.0)
                                 + advisor.getAuthority() * POLITICAL_CAPITAL_PER_AUTHORITY));
         politicalCapital = Math.max(0.0, politicalCapital + capitalGain);
         events.add(entry(LogEntry.Kind.ECONOMY,
@@ -2297,14 +2406,14 @@ public final class GameEngine {
         if (currentListener != null) {
             currentListener.onGameStateUpdated(snapshot);
         }
-        Consumer<String> sink = saveSink;
-        if (sink != null) {
-            sink.accept(encodeSave());
+        Consumer<SaveData> sink = saveSink;
+        if (sink != null && !status.isGameOver()) {
+            sink.accept(captureSave(snapshot.getRegions(), snapshot.getFactions()));
         }
     }
 
-    /** Serializes the full campaign; runs on the simulation thread. */
-    private String encodeSave() {
+    /** Captures mutable save fields on the simulation thread; encoding happens on I/O. */
+    private SaveData captureSave(List<Region> regionCopies, List<Faction> factionCopies) {
         CampaignCodec.CampaignSave save = new CampaignCodec.CampaignSave();
         save.day = day;
         save.treasury = treasury;
@@ -2319,7 +2428,7 @@ public final class GameEngine {
         save.archetype = archetype;
         save.difficulty = difficulty;
         save.campaignMode = campaignMode;
-        save.advisor = advisor;
+        save.advisor = advisor.copy();
         save.hasSeed = true;
         save.randomSeed = random.getSeed();
         save.rngDraws = random.getDraws();
@@ -2357,6 +2466,6 @@ public final class GameEngine {
         }
         save.pendingPerkOffer = pendingPerkOffer;
         save.delayedEvents.addAll(delayedEvents);
-        return CampaignCodec.encode(save, regions.values(), factions.values());
+        return new SaveData(save, regionCopies, factionCopies);
     }
 }

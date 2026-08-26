@@ -194,14 +194,10 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, RecyclerView.ViewHo
             bound = option;
             Context context = card.getContext();
 
-            card.setMinimumHeight(context.getResources()
-                    .getDimensionPixelSize(R.dimen.choice_min_height));
             iconView.setVisibility(View.VISIBLE);
 
             String title = option.getTitle().resolve(context);
             titleView.setText(title);
-            // Recycled views may have been headings; restore the option look explicitly.
-            titleView.setTextAppearance(R.style.TextAppearance_CD_Label);
 
             String subtitle = option.getSubtitle() == null
                     ? null : option.getSubtitle().resolve(context);
@@ -311,8 +307,9 @@ public class ChoiceAdapter extends ListAdapter<ChoiceOption, RecyclerView.ViewHo
 
         void bind(ChoiceOption option) {
             Context context = titleView.getContext();
-            titleView.setText(option.getTitle().resolve(context));
-            titleView.setContentDescription(option.getTitle().resolve(context));
+            String title = option.getTitle().resolve(context);
+            titleView.setText(title);
+            titleView.setContentDescription(title);
         }
     }
 }

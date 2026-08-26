@@ -45,6 +45,10 @@ public final class LogEntry {
         // Order results
         ORDER_DEPLOY, ORDER_WITHDRAW, ORDER_SWEEP, ORDER_INFRA, ORDER_ANTICORR, ORDER_HEARTS,
         ORDER_DEPOT,
+        ORDER_REPAIR, ORDER_CONVOY_GUARD,
+        /** Actual metric deltas after an order, including doctrines and local characters. */
+        ORDER_RESULT,
+        INTEL_OPERATION, FACTION_NEGOTIATED,
         // On-demand region report
         REPORT_REGION, REPORT_GARRISON,
         // Campaign timeline beats

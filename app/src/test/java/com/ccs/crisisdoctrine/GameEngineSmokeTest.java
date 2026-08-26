@@ -85,6 +85,37 @@ public class GameEngineSmokeTest {
         assertEquals(GameStatus.RUNNING, day2.getStatus());
     }
 
+    @Test
+    public void detachedAutosave_roundTripsOffSimulationThread() throws InterruptedException {
+        CountDownLatch saveReady = new CountDownLatch(1);
+        AtomicReference<GameEngine.SaveData> capturedSave = new AtomicReference<>();
+        engine.setSaveSink(save -> {
+            capturedSave.set(save);
+            saveReady.countDown();
+        });
+        engine.start();
+        assertTrue("engine did not capture autosave data", saveReady.await(5, TimeUnit.SECONDS));
+
+        // Encoding deliberately happens here, outside the simulation callback, as it does on the
+        // Android I/O executor.
+        String encoded = capturedSave.get().encode();
+        GameEngine restored = GameEngine.fromSave(encoded);
+        try {
+            CountDownLatch restoredReady = new CountDownLatch(1);
+            AtomicReference<GameState> restoredState = new AtomicReference<>();
+            restored.setListener(state -> {
+                restoredState.set(state);
+                restoredReady.countDown();
+            });
+            restored.startRestored();
+            assertTrue("restored engine did not publish", restoredReady.await(5, TimeUnit.SECONDS));
+            assertEquals(0, restoredState.get().getDay());
+            assertEquals(6, restoredState.get().getRegions().size());
+        } finally {
+            restored.shutdown();
+        }
+    }
+
     /** A story dilemma blocks the next day; answer the free option to move on. */
     private void answerDilemmaIfPending(GameState state) throws InterruptedException {
         if (state.getPendingDilemma() != null) {

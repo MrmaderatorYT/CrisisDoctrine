@@ -48,7 +48,15 @@ public enum PolicyDecision {
      * it is expensive enough to be a real commitment.</p>
      */
     BUILD_SUPPLY_DEPOT(320.0, 0.0, 0.0, 4.0, 0.0, 0.0,
-            30.0, 0.0, 0.0, 0.0);
+            30.0, 0.0, 0.0, 0.0),
+
+    /** Engineers reopen damaged roads and ports, trading a turn for a durable map response. */
+    REPAIR_TRANSPORT(170.0, 1.0, 0.0, 8.0, 0.0, 2.0,
+            15.0, 0.0, 0.0, 1.0),
+
+    /** Escorts harden a region's supply approaches against ambushes for several days. */
+    PROTECT_CONVOYS(110.0, 0.0, 0.0, 0.0, 0.0, 2.0,
+            20.0, 0.0, 0.0, 1.0);
 
     private final double treasuryCost;
     private final double stabilityDelta;

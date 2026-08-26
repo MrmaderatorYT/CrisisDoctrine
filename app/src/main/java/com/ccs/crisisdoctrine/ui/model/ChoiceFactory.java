@@ -74,11 +74,37 @@ public final class ChoiceFactory {
                 .icon(R.drawable.px_sunrise)
                 .build());
         options.add(ChoiceOption.of(
+                        ChoiceOption.Action.OPEN_HOW_TO_PLAY,
+                        TextRef.res(R.string.how_to_play_title))
+                .subtitle(TextRef.res(R.string.how_to_play_entry_desc))
+                .icon(R.drawable.px_scroll)
+                .build());
+        options.add(ChoiceOption.of(
                         ChoiceOption.Action.OPEN_SETTINGS,
                         TextRef.res(R.string.settings_title))
                 .icon(R.drawable.px_tools)
                 .build());
         return new ChoicePanelState(TextRef.res(R.string.app_name), options);
+    }
+
+    /** A compact, scannable onboarding guide available before a player starts a campaign. */
+    public static ChoicePanelState howToPlay() {
+        List<ChoiceOption> options = new ArrayList<>();
+        addGuide(options, R.string.guide_goal_title, R.string.guide_goal_body, R.drawable.px_trophy);
+        addGuide(options, R.string.guide_turn_title, R.string.guide_turn_body, R.drawable.px_sunrise);
+        addGuide(options, R.string.guide_regions_title, R.string.guide_regions_body, R.drawable.px_scroll);
+        addGuide(options, R.string.guide_orders_title, R.string.guide_orders_body, R.drawable.px_tools);
+        addGuide(options, R.string.guide_supply_title, R.string.guide_supply_body, R.drawable.px_truck);
+        addGuide(options, R.string.guide_intel_title, R.string.guide_intel_body, R.drawable.px_crosshair);
+        addGuide(options, R.string.guide_diplomacy_title, R.string.guide_diplomacy_body, R.drawable.px_whiteflag);
+        addGuide(options, R.string.guide_endings_title, R.string.guide_endings_body, R.drawable.px_alert);
+        options.add(back(ChoiceOption.Action.BACK_TO_SETUP_HOME));
+        return new ChoicePanelState(TextRef.res(R.string.how_to_play_title), options);
+    }
+
+    private static void addGuide(List<ChoiceOption> options, int title, int body, int icon) {
+        options.add(ChoiceOption.of(ChoiceOption.Action.NONE, TextRef.res(title))
+                .subtitle(TextRef.res(body)).icon(icon).build());
     }
 
     public static ChoicePanelState setupArchetype() {
@@ -127,6 +153,13 @@ public final class ChoiceFactory {
                 .subtitle(TextRef.res(R.string.world_quick_desc))
                 .icon(R.drawable.px_sunrise)
                 .accent(ChoiceOption.Accent.PRIMARY)
+                .build());
+        options.add(ChoiceOption.of(ChoiceOption.Action.CHOOSE_WORLD,
+                        TextRef.res(R.string.world_ironman))
+                .operand("ironman:0")
+                .subtitle(TextRef.res(R.string.world_ironman_desc))
+                .icon(R.drawable.px_skull)
+                .accent(ChoiceOption.Accent.WARNING)
                 .build());
         options.add(ChoiceOption.of(ChoiceOption.Action.CHOOSE_WORLD,
                         TextRef.res(R.string.world_veridia))
@@ -503,6 +536,12 @@ public final class ChoiceFactory {
     /** Orders available in one region, each carrying its cost, effect and any refusal. */
     public static ChoicePanelState orders(GameState state, Region region) {
         List<ChoiceOption> options = new ArrayList<>();
+        options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
+                        TextRef.res(R.string.region_priority_title))
+                .subtitle(regionPriority(state, region))
+                .icon(R.drawable.px_alert)
+                .accent(ChoiceOption.Accent.WARNING)
+                .build());
         RegionalFigure figure = region.getRegionalFigure();
         if (figure != null) {
             options.add(ChoiceOption.of(ChoiceOption.Action.NONE,
@@ -536,6 +575,38 @@ public final class ChoiceFactory {
                 TextRef.res(R.string.choice_order_title, region.getNameKey()), options);
     }
 
+    private static TextRef regionPriority(GameState state, Region region) {
+        if (region.isPortClosed() || hasClosedRoute(region)) {
+            return TextRef.res(R.string.region_priority_isolated);
+        }
+        if (region.hasGarrison() && region.getSupplyPercent() < 70) {
+            return TextRef.res(R.string.region_priority_supply, region.getSupplyPercent());
+        }
+        if (region.getInsurgentPresencePercent() >= 45) {
+            String factionKey = region.getInsurgentCell().getFactionId();
+            for (Faction faction : state.getFactions()) {
+                if (faction.getId().equals(factionKey) && faction.isNamed()) {
+                    factionKey = faction.getNameKey();
+                    break;
+                }
+            }
+            return TextRef.res(R.string.region_priority_faction, factionKey,
+                    region.getInsurgentPresencePercent());
+        }
+        if (region.getCorruptionPercent() >= 45) {
+            return TextRef.res(R.string.region_priority_corruption,
+                    region.getCorruptionPercent());
+        }
+        return TextRef.res(R.string.region_priority_stable, region.getSupplyPercent());
+    }
+
+    private static boolean hasClosedRoute(Region region) {
+        for (Integer daysClosed : region.getRouteStatus().values()) {
+            if (daysClosed != null && daysClosed > 0) return true;
+        }
+        return false;
+    }
+
     public static ChoicePanelState intelligence(GameState state) {
         List<ChoiceOption> options = new ArrayList<>();
         for (Faction faction : state.getFactions()) {
@@ -561,6 +632,26 @@ public final class ChoiceFactory {
                     .accent(faction.isDefunct() ? ChoiceOption.Accent.POSITIVE
                             : identified ? ChoiceOption.Accent.WARNING : ChoiceOption.Accent.NEUTRAL)
                     .build());
+            if (!faction.isDefunct() && faction.getKnownLevel() < Faction.INTEL_PENETRATED) {
+                ChoiceOption.Builder operation = ChoiceOption.of(ChoiceOption.Action.RUN_INTEL_OPERATION,
+                                TextRef.res(R.string.intel_operation_title))
+                        .operand(faction.getId()).subtitle(TextRef.res(R.string.intel_operation_desc))
+                        .icon(R.drawable.px_crosshair).cost(25, ChoiceOption.CostKind.POLITICAL_CAPITAL)
+                        .accent(ChoiceOption.Accent.NEUTRAL);
+                if (state.getPoliticalCapital() < 25) operation.disabled(
+                        TextRef.res(R.string.reason_doctrine_capital, 25));
+                options.add(operation.build());
+            }
+            if (identified && faction.canNegotiate()) {
+                ChoiceOption.Builder negotiation = ChoiceOption.of(ChoiceOption.Action.NEGOTIATE_FACTION,
+                                TextRef.res(R.string.faction_negotiate_title))
+                        .operand(faction.getId()).subtitle(TextRef.res(R.string.faction_negotiate_desc))
+                        .icon(R.drawable.px_whiteflag).cost(35, ChoiceOption.CostKind.POLITICAL_CAPITAL)
+                        .accent(ChoiceOption.Accent.WARNING);
+                if (state.getPoliticalCapital() < 35) negotiation.disabled(
+                        TextRef.res(R.string.reason_doctrine_capital, 35));
+                options.add(negotiation.build());
+            }
         }
         options.add(back(ChoiceOption.Action.BACK_TO_MAIN));
         return new ChoicePanelState(TextRef.res(R.string.intel_title), options);
@@ -615,7 +706,8 @@ public final class ChoiceFactory {
         return TakeoverState.of(TakeoverState.Mood.DILEMMA,
                         TextRef.nameKey(dilemma.getRegionNameKey()), options)
                 .kicker(TextRef.res(R.string.dilemma_kicker))
-                .body(TextRef.nameKey(template.getPromptKey()))
+                .body(TextRef.nameKey(
+                        template.getPromptKey(), dilemma.getRegionNameKey()))
                 .art(dilemmaArt(state, dilemma))
                 .icon(dilemmaIcon(template.getIconKey()))
                 .requireConfirmation()
@@ -802,6 +894,10 @@ public final class ChoiceFactory {
                 return TextRef.res(R.string.reason_no_garrison);
             case ALREADY_A_DEPOT:
                 return TextRef.res(R.string.reason_already_depot);
+            case NOTHING_TO_REPAIR:
+                return TextRef.res(R.string.reason_nothing_to_repair);
+            case CONVOY_ALREADY_PROTECTED:
+                return TextRef.res(R.string.reason_convoy_protected);
             case BLOCKED_BY_PENDING_CHOICE:
             case GAME_OVER:
             default:
@@ -823,6 +919,10 @@ public final class ChoiceFactory {
                 return R.string.op_anti_corruption;
             case BUILD_SUPPLY_DEPOT:
                 return R.string.op_build_depot;
+            case REPAIR_TRANSPORT:
+                return R.string.op_repair_transport;
+            case PROTECT_CONVOYS:
+                return R.string.op_protect_convoys;
             case HEARTS_AND_MINDS:
             default:
                 return R.string.op_hearts_minds;
@@ -843,6 +943,10 @@ public final class ChoiceFactory {
                 return R.string.op_anti_corruption_desc;
             case BUILD_SUPPLY_DEPOT:
                 return R.string.op_build_depot_desc;
+            case REPAIR_TRANSPORT:
+                return R.string.op_repair_transport_desc;
+            case PROTECT_CONVOYS:
+                return R.string.op_protect_convoys_desc;
             case HEARTS_AND_MINDS:
             default:
                 return R.string.op_hearts_minds_desc;
@@ -863,6 +967,10 @@ public final class ChoiceFactory {
                 return R.drawable.px_cuffs;
             case BUILD_SUPPLY_DEPOT:
                 return R.drawable.px_truck;
+            case REPAIR_TRANSPORT:
+                return R.drawable.px_tools;
+            case PROTECT_CONVOYS:
+                return R.drawable.px_shield;
             case HEARTS_AND_MINDS:
             default:
                 return R.drawable.px_heart;
@@ -879,6 +987,8 @@ public final class ChoiceFactory {
             case HEARTS_AND_MINDS:
             case FUND_INFRASTRUCTURE:
             case BUILD_SUPPLY_DEPOT:
+            case REPAIR_TRANSPORT:
+            case PROTECT_CONVOYS:
                 return ChoiceOption.Accent.POSITIVE;
             default:
                 return ChoiceOption.Accent.NEUTRAL;

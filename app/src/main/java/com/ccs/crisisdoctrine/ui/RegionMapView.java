@@ -104,6 +104,7 @@ public class RegionMapView extends View {
     private int garrisonColour;
     private int supplyHubColour;
     private int portClosedColour;
+    private int convoyEscortColour;
 
     private List<Region> regions = Collections.emptyList();
     private final Map<String, Region> byId = new HashMap<>();
@@ -126,6 +127,9 @@ public class RegionMapView extends View {
     private OnRegionTapped listener;
 
     private float nodeRadius;
+    private float density;
+    private float maxNodeRadiusPx;
+    private float badgeRadiusPx;
 
     /** Scale that fits the whole world into the view. The floor for user zoom. */
     private float fitScale = 1f;
@@ -162,7 +166,9 @@ public class RegionMapView extends View {
     }
 
     private void init(Context context) {
-        float density = getResources().getDisplayMetrics().density;
+        density = getResources().getDisplayMetrics().density;
+        maxNodeRadiusPx = NODE_RADIUS_MAX_DP * density;
+        badgeRadiusPx = 4f * density;
 
         edgePaint.setStyle(Paint.Style.STROKE);
         edgePaint.setStrokeWidth(1.5f * density);
@@ -206,6 +212,7 @@ public class RegionMapView extends View {
         garrisonColour = ContextCompat.getColor(context, R.color.pal_steel);
         supplyHubColour = ContextCompat.getColor(context, R.color.pal_gold);
         portClosedColour = ContextCompat.getColor(context, R.color.log_negative);
+        convoyEscortColour = ContextCompat.getColor(context, R.color.pal_sky);
 
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         scaleDetector = new ScaleGestureDetector(context,
@@ -260,23 +267,51 @@ public class RegionMapView extends View {
     }
 
     public void setRegions(List<Region> regions) {
-        this.regions = regions == null ? Collections.<Region>emptyList() : regions;
-        byId.clear();
-        labels = new String[this.regions.size()];
-        minPopulation = Double.MAX_VALUE;
-        maxPopulation = 0.0;
-        for (int i = 0; i < this.regions.size(); i++) {
-            Region region = this.regions.get(i);
+        List<Region> next = regions == null ? Collections.<Region>emptyList() : regions;
+        boolean topologyChanged = topologyChanged(next);
+        this.regions = next;
+        if (topologyChanged) {
+            byId.clear();
+        }
+        for (Region region : this.regions) {
+            // With stable topology this replaces the value in the existing HashMap node instead
+            // of allocating a fresh node for every region after every order and day.
             byId.put(region.getId(), region);
-            labels[i] = ellipsize(RegionNames.resolve(getContext(), region.getNameKey()));
-            minPopulation = Math.min(minPopulation, region.getPopulation());
-            maxPopulation = Math.max(maxPopulation, region.getPopulation());
         }
-        if (this.regions.isEmpty()) {
-            minPopulation = 0.0;
+        if (topologyChanged) {
+            labels = new String[this.regions.size()];
+            minPopulation = Double.MAX_VALUE;
+            maxPopulation = 0.0;
+            for (int i = 0; i < this.regions.size(); i++) {
+                Region region = this.regions.get(i);
+                labels[i] = ellipsize(RegionNames.resolve(getContext(), region.getNameKey()));
+                minPopulation = Math.min(minPopulation, region.getPopulation());
+                maxPopulation = Math.max(maxPopulation, region.getPopulation());
+            }
+            if (this.regions.isEmpty()) {
+                minPopulation = 0.0;
+            }
+            recomputeTransform(getWidth(), getHeight());
         }
-        recomputeTransform(getWidth(), getHeight());
         invalidate();
+    }
+
+    private boolean topologyChanged(List<Region> next) {
+        if (regions.size() != next.size()) {
+            return true;
+        }
+        for (int i = 0; i < next.size(); i++) {
+            Region before = regions.get(i);
+            Region after = next.get(i);
+            if (!before.getId().equals(after.getId())
+                    || !before.getNameKey().equals(after.getNameKey())
+                    || before.getMapX() != after.getMapX()
+                    || before.getMapY() != after.getMapY()
+                    || Double.compare(before.getPopulation(), after.getPopulation()) != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void setSelectedRegionId(String regionId) {
@@ -359,7 +394,7 @@ public class RegionMapView extends View {
     }
 
     private float maxNodeRadius() {
-        return NODE_RADIUS_MAX_DP * getResources().getDisplayMetrics().density;
+        return maxNodeRadiusPx;
     }
 
     /**
@@ -370,7 +405,6 @@ public class RegionMapView extends View {
      * them all-small or all-large.</p>
      */
     private float radiusFor(Region region) {
-        float density = getResources().getDisplayMetrics().density;
         if (maxPopulation <= minPopulation) {
             return (NODE_RADIUS_MIN_DP + NODE_RADIUS_MAX_DP) / 2f * density;
         }
@@ -459,7 +493,7 @@ public class RegionMapView extends View {
     }
 
     private void drawBadges(Canvas canvas, Region region, float x, float y, float nodeRadius) {
-        float badge = 4f * getResources().getDisplayMetrics().density;
+        float badge = badgeRadiusPx;
 
         if (region.hasGarrison()) {
             badgePaint.setColor(garrisonColour);
@@ -473,6 +507,11 @@ public class RegionMapView extends View {
         if (region.isPortClosed()) {
             badgePaint.setColor(portClosedColour);
             canvas.drawCircle(x - nodeRadius * 0.7f, y + nodeRadius * 0.7f, badge, badgePaint);
+        }
+        if (region.hasConvoyEscort()) {
+            badgePaint.setColor(convoyEscortColour);
+            canvas.drawRect(x + nodeRadius * 0.7f - badge, y + nodeRadius * 0.7f - badge,
+                    x + nodeRadius * 0.7f + badge, y + nodeRadius * 0.7f + badge, badgePaint);
         }
     }
 
@@ -526,7 +565,7 @@ public class RegionMapView extends View {
                 }
                 float dx = event.getX() - lastTouchX;
                 float dy = event.getY() - lastTouchY;
-                if (!dragging && Math.hypot(dx, dy) > touchSlop) {
+                if (!dragging && dx * dx + dy * dy > touchSlop * touchSlop) {
                     dragging = true;
                 }
                 if (dragging) {

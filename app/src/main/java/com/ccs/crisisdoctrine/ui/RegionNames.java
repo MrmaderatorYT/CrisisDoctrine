@@ -58,7 +58,9 @@ public final class RegionNames {
      * doctrines, terrain — so the live set is dozens, not hundreds. If a future caller invents keys
      * anyway, this keeps a cache from becoming a leak.</p>
      */
-    private static final int TEXT_CACHE_LIMIT = 512;
+    // A campaign uses only dozens of stable keys. Keeping 512 strings is needless pressure on
+    // 32-bit heaps, while 128 still avoids repeat work during map and journal rendering.
+    private static final int TEXT_CACHE_LIMIT = 128;
 
     /** Whether the current locale wants generated Latin names transliterated. */
     private static Boolean transliterate;
@@ -86,6 +88,34 @@ public final class RegionNames {
             TEXT.put(nameKey, resolved);
         }
         return resolved;
+    }
+
+    /** Resolves a resource by model key and formats it with localized model-key arguments. */
+    public static String resolve(Context context, String nameKey, Object... args) {
+        if (args == null || args.length == 0) {
+            return resolve(context, nameKey);
+        }
+        Integer resourceId = CACHE.get(nameKey);
+        if (resourceId == null) {
+            resourceId = lookUp(context, nameKey);
+            CACHE.put(nameKey, resourceId);
+        }
+        if (resourceId == 0) {
+            return resolve(context, nameKey);
+        }
+        Object[] localized = new Object[args.length];
+        for (int i = 0; i < args.length; i++) {
+            Object arg = args[i];
+            localized[i] = arg instanceof CharSequence
+                    ? resolve(context, arg.toString())
+                    : arg;
+        }
+        try {
+            return context.getString(resourceId, localized);
+        } catch (RuntimeException e) {
+            // A malformed localized template should remain readable and must not crash a takeover.
+            return resolve(context, nameKey);
+        }
     }
 
     private static boolean isNumber(String value) {

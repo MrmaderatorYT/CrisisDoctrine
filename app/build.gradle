@@ -28,12 +28,9 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                     'proguard-rules.pro'
 
-            // Deliberately NOT shrinkResources. RegionNames resolves region, faction, doctrine and
-            // terrain labels through Resources.getIdentifier(), so those strings have no reference
-            // anywhere in the bytecode and the shrinker cannot see that they are used. Turning it
-            // on strips them and every generated name renders as its own raw key — the same class
-            // of failure as the doctrine labels bug, but shipped only in release.
-            shrinkResources false
+            // Dynamic labels are kept explicitly in res/raw/keep.xml. This lets the shrinker remove
+            // unused drawable and layout variants while preserving getIdentifier()-resolved text.
+            shrinkResources true
         }
     }
 

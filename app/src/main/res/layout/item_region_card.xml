@@ -56,6 +56,15 @@
                     tools:visibility="visible" />
 
                 <ImageView
+                    android:id="@+id/img_card_convoy"
+                    android:layout_width="@dimen/region_badge_size"
+                    android:layout_height="@dimen/region_badge_size"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/px_shield"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+
+                <ImageView
                     android:id="@+id/img_card_garrison"
                     android:layout_width="@dimen/region_badge_size"
                     android:layout_height="@dimen/region_badge_size"

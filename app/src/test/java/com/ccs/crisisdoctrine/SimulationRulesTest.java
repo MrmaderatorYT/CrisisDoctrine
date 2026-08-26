@@ -5,6 +5,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.ccs.crisisdoctrine.engine.SimulationRules;
+import com.ccs.crisisdoctrine.model.Region;
+
+import java.util.Arrays;
 
 import org.junit.Test;
 
@@ -74,5 +77,24 @@ public class SimulationRulesTest {
     public void spreadsToNeighbours_onlyAboveThreshold() {
         assertFalse(SimulationRules.spreadsToNeighbours(SimulationRules.SPREAD_THRESHOLD));
         assertTrue(SimulationRules.spreadsToNeighbours(SimulationRules.SPREAD_THRESHOLD + 1.0));
+    }
+
+    @Test
+    public void transportRepairAndConvoyEscort_haveClearDurations() {
+        Region region = new Region("test", "region_test", Arrays.asList("neighbour"));
+        region.cutRoute("neighbour", 4);
+        region.closePort(3);
+        region.protectConvoys(6);
+
+        region.repairRoutes();
+        region.reopenPort();
+        assertTrue(region.isRouteOpen("neighbour"));
+        assertFalse(region.isPortClosed());
+        assertTrue(region.hasConvoyEscort());
+
+        for (int day = 0; day < 6; day++) {
+            region.ageRoutes();
+        }
+        assertFalse(region.hasConvoyEscort());
     }
 }

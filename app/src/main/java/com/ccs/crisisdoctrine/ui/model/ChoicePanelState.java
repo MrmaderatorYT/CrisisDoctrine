@@ -4,6 +4,7 @@ import androidx.annotation.Nullable;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Everything the choice panel shows: an optional heading and the options under it.
@@ -34,5 +35,22 @@ public final class ChoicePanelState {
 
     public List<ChoiceOption> getOptions() {
         return options;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof ChoicePanelState)) {
+            return false;
+        }
+        ChoicePanelState that = (ChoicePanelState) other;
+        return Objects.equals(title, that.title) && options.equals(that.options);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(title, options);
     }
 }

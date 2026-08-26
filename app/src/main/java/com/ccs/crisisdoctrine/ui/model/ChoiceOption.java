@@ -4,6 +4,8 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.Objects;
+
 /**
  * One thing the player can choose, described fully enough to render without any game logic.
  *
@@ -41,8 +43,11 @@ public final class ChoiceOption {
         OPEN_DOCTRINES,
         OPEN_POSTURES,
         OPEN_SETTINGS,
+        OPEN_HOW_TO_PLAY,
         OPEN_DIPLOMACY,
         OPEN_INTELLIGENCE,
+        RUN_INTEL_OPERATION,
+        NEGOTIATE_FACTION,
         SIGN_AGREEMENT,
         CHOOSE_LANGUAGE,
         CHOOSE_THEME,
@@ -167,6 +172,34 @@ public final class ChoiceOption {
 
     public Accent getAccent() {
         return accent;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof ChoiceOption)) {
+            return false;
+        }
+        ChoiceOption that = (ChoiceOption) other;
+        return index == that.index
+                && enabled == that.enabled
+                && action == that.action
+                && Objects.equals(operand, that.operand)
+                && Objects.equals(title, that.title)
+                && Objects.equals(subtitle, that.subtitle)
+                && Objects.equals(iconRes, that.iconRes)
+                && Objects.equals(cost, that.cost)
+                && costKind == that.costKind
+                && Objects.equals(disabledReason, that.disabledReason)
+                && accent == that.accent;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(action, operand, index, title, subtitle, iconRes, cost, costKind,
+                enabled, disabledReason, accent);
     }
 
     public static final class Builder {

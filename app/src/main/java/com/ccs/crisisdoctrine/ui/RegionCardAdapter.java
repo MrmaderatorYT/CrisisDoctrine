@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
@@ -41,6 +42,7 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
                             && oldItem.getInsurgentPresencePercent() == newItem.getInsurgentPresencePercent()
                             && oldItem.hasGarrison() == newItem.hasGarrison()
                             && oldItem.isSupplyHub() == newItem.isSupplyHub()
+                            && oldItem.hasConvoyEscort() == newItem.hasConvoyEscort()
                             && oldItem.getSupplyPercent() == newItem.getSupplyPercent();
                 }
             };
@@ -70,17 +72,20 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
         private final ImageView artView;
         private final ImageView garrisonBadge;
         private final ImageView supplyHubBadge;
+        private final ImageView convoyBadge;
         private final ImageView dangerBadge;
         private final TextView nameView;
         private final ProgressBar stabilityBar;
         private final ProgressBar insurgencyBar;
         private final TextView supplyView;
+        private int artRes;
 
         CardViewHolder(@NonNull View itemView, RegionCardAdapter adapter) {
             super(itemView);
             artView = itemView.findViewById(R.id.img_card_art);
             garrisonBadge = itemView.findViewById(R.id.img_card_garrison);
             supplyHubBadge = itemView.findViewById(R.id.img_card_supply_hub);
+            convoyBadge = itemView.findViewById(R.id.img_card_convoy);
             dangerBadge = itemView.findViewById(R.id.img_card_danger);
             nameView = itemView.findViewById(R.id.txt_card_name);
             stabilityBar = itemView.findViewById(R.id.progress_card_stability);
@@ -100,26 +105,44 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
             int stability = region.getStabilityPercent();
             int insurgency = region.getInsurgentPresencePercent();
 
-            artView.setImageResource(RegionArt.resolveByTerrain(region.getId(), region.getTerrain()));
-            nameView.setText(name);
-            stabilityBar.setProgress(stability);
+            int nextArtRes = RegionArt.resolveByTerrain(region.getId(), region.getTerrain());
+            if (artRes != nextArtRes) {
+                artRes = nextArtRes;
+                artView.setImageResource(nextArtRes);
+            }
+            setTextIfChanged(nameView, name);
+            if (stabilityBar.getProgress() != stability) {
+                stabilityBar.setProgress(stability);
+            }
             // Supply is surfaced only when it is actually hurting, so the card stays readable and
             // a low number means "this is why the garrison here is not working".
             if (region.hasGarrison() && region.getSupplyPercent() < 70) {
                 supplyView.setVisibility(View.VISIBLE);
-                supplyView.setText(itemView.getContext().getString(
+                setTextIfChanged(supplyView, itemView.getContext().getString(
                         R.string.card_supply, region.getSupplyPercent()));
             } else {
                 supplyView.setVisibility(View.GONE);
             }
-            insurgencyBar.setProgress(insurgency);
+            if (insurgencyBar.getProgress() != insurgency) {
+                insurgencyBar.setProgress(insurgency);
+            }
             garrisonBadge.setVisibility(region.hasGarrison() ? View.VISIBLE : View.GONE);
             supplyHubBadge.setVisibility(region.isSupplyHub() ? View.VISIBLE : View.GONE);
+            convoyBadge.setVisibility(region.hasConvoyEscort() ? View.VISIBLE : View.GONE);
             dangerBadge.setVisibility(
                     insurgency >= DANGER_BADGE_THRESHOLD ? View.VISIBLE : View.GONE);
 
-            itemView.setContentDescription(itemView.getContext()
-                    .getString(R.string.cd_region_row, name, stability, insurgency));
+            CharSequence description = itemView.getContext()
+                    .getString(R.string.cd_region_row, name, stability, insurgency);
+            if (!TextUtils.equals(itemView.getContentDescription(), description)) {
+                itemView.setContentDescription(description);
+            }
+        }
+
+        private static void setTextIfChanged(TextView view, CharSequence value) {
+            if (!TextUtils.equals(view.getText(), value)) {
+                view.setText(value);
+            }
         }
     }
 }

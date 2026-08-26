@@ -131,6 +131,8 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton takeoverConfirmView;
     private boolean takeoverRequiresConfirmation;
     private boolean takeoverDismissible;
+    /** Latest immutable snapshot, retained only to refresh the region surface when its mode flips. */
+    private GameState latestState;
 
     private static final String PREFS_FILE = "crisis_settings";
     private static final String PREF_THEME_MODE = "theme_mode";
@@ -217,8 +219,13 @@ public class MainActivity extends AppCompatActivity {
                         || panel == GameViewModel.ChoicePanel.DIPLOMACY
                         || panel == GameViewModel.ChoicePanel.INTELLIGENCE
                         || panel == GameViewModel.ChoicePanel.SETTINGS
-                        || panel == GameViewModel.ChoicePanel.CHEATS) {
-                    viewModel.backToMain();
+                        || panel == GameViewModel.ChoicePanel.CHEATS
+                        || panel == GameViewModel.ChoicePanel.HOW_TO_PLAY) {
+                    if (onTitleScreen) {
+                        viewModel.backToSetupHome();
+                    } else {
+                        viewModel.backToMain();
+                    }
                     return;
                 }
                 setEnabled(false);
@@ -280,8 +287,10 @@ public class MainActivity extends AppCompatActivity {
         titleChoiceAdapter = new ChoiceAdapter(option -> viewModel.perform(option));
         titleChoicesView.setLayoutManager(new LinearLayoutManager(this));
         titleChoicesView.setAdapter(titleChoiceAdapter);
+        titleChoicesView.setItemAnimator(null);
         choicesView.setLayoutManager(new LinearLayoutManager(this));
         choicesView.setAdapter(choiceAdapter);
+        choicesView.setItemAnimator(null);
 
         segmentGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) {
@@ -351,6 +360,7 @@ public class MainActivity extends AppCompatActivity {
         takeoverAdapter = new ChoiceAdapter(this::onTakeoverOptionTapped);
         takeoverOptionsView.setLayoutManager(new LinearLayoutManager(this));
         takeoverOptionsView.setAdapter(takeoverAdapter);
+        takeoverOptionsView.setItemAnimator(null);
         takeoverConfirmView.setOnClickListener(v -> {
             ChoiceOption chosen = takeoverAdapter.getSelected();
             if (chosen != null) {
@@ -543,6 +553,7 @@ public class MainActivity extends AppCompatActivity {
         layoutManager.setStackFromEnd(true);
         journalView.setLayoutManager(layoutManager);
         journalView.setAdapter(logAdapter);
+        journalView.setItemAnimator(null);
     }
 
     private void setUpRegionCards() {
@@ -550,6 +561,7 @@ public class MainActivity extends AppCompatActivity {
         regionCardsView.setLayoutManager(
                 new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         regionCardsView.setAdapter(cardAdapter);
+        regionCardsView.setItemAnimator(null);
         toggleRegionsButton.setOnClickListener(v -> viewModel.toggleRegions());
         regionModeButton.setOnClickListener(v -> viewModel.toggleRegionMode());
         // Tapping a region on the map does exactly what tapping its card does.
@@ -590,6 +602,7 @@ public class MainActivity extends AppCompatActivity {
         regionModeButton.setVisibility(expanded ? View.VISIBLE : View.GONE);
         toggleRegionsButton.setText(getString(
                 expanded ? R.string.regions_collapse : R.string.regions_expand));
+        renderVisibleRegions();
     }
 
     // ------------------------------------------------------------------
@@ -598,9 +611,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderJournal(List<LogEntry> entries) {
         playSoundForNewEntries(entries);
+        LinearLayoutManager layout = (LinearLayoutManager) journalView.getLayoutManager();
+        int previousCount = logAdapter.getItemCount();
+        boolean followTail = previousCount == 0 || layout == null
+                || layout.findLastVisibleItemPosition() >= previousCount - 2;
         logAdapter.submitList(entries, () -> {
-            if (!entries.isEmpty()) {
-                journalView.smoothScrollToPosition(entries.size() - 1);
+            if (followTail && !entries.isEmpty()) {
+                journalView.scrollToPosition(entries.size() - 1);
             }
         });
     }
@@ -677,11 +694,14 @@ public class MainActivity extends AppCompatActivity {
         String axis = RegionNames.resolve(this, pressure.getAxis().getNameKey());
         pressureView.setVisibility(View.VISIBLE);
         // Every axis reports days now, partition included, so one template covers them all.
-        pressureView.setText(pressure.getDaysLeft() <= 0
+        setTextIfChanged(pressureView, pressure.getDaysLeft() <= 0
                 ? getString(R.string.pressure_breached, axis)
                 : getString(R.string.pressure_days, axis, pressure.getDaysLeft()));
-        pressureView.setTextColor(ContextCompat.getColor(this,
-                pressure.isCritical() ? R.color.log_negative : R.color.pal_ember));
+        int colour = ContextCompat.getColor(this,
+                pressure.isCritical() ? R.color.log_negative : R.color.pal_ember);
+        if (pressureView.getCurrentTextColor() != colour) {
+            pressureView.setTextColor(colour);
+        }
     }
 
     private void renderSoundToggle(Boolean enabled) {
@@ -694,20 +714,21 @@ public class MainActivity extends AppCompatActivity {
             // cannot cover the new-campaign flow. There is no HUD to render in that short gap.
             return;
         }
+        latestState = state;
         Advisor advisor = state.getAdvisor();
         int treasury = (int) Math.round(state.getTreasury());
         int stability = state.getNationalStabilityPercent();
 
         // Day 0 is the briefing, before any day has been advanced. Labelling it "Day 0" read as
         // "nothing has started" on a screen where orders had already been issued.
-        dayView.setText(state.getDay() <= 0
+        setTextIfChanged(dayView, state.getDay() <= 0
                 ? getString(R.string.metric_day_prologue)
                 : getString(R.string.metric_day, state.getDay()));
         renderPressure(state.getPressure());
-        dayView.setContentDescription(getString(R.string.cd_day, state.getDay()));
+        setDescriptionIfChanged(dayView, getString(R.string.cd_day, state.getDay()));
 
-        treasuryView.setText(String.valueOf(treasury));
-        treasuryView.setContentDescription(getString(R.string.cd_treasury, treasury));
+        setTextIfChanged(treasuryView, String.valueOf(treasury));
+        setDescriptionIfChanged(treasuryView, getString(R.string.cd_treasury, treasury));
 
         // Figures and their bars are set together, and the spoken description goes on the group
         // rather than the figure: a screen reader should say "Advisor authority 52 of 100" once,
@@ -724,39 +745,65 @@ public class MainActivity extends AppCompatActivity {
                 getString(R.string.cd_resolve, advisor.getResolvePercent()));
 
         int capital = (int) Math.floor(state.getPoliticalCapital());
-        capitalView.setText(String.valueOf(capital));
-        capitalView.setContentDescription(getString(R.string.cd_capital, capital));
+        setTextIfChanged(capitalView, String.valueOf(capital));
+        setDescriptionIfChanged(capitalView, getString(R.string.cd_capital, capital));
 
         // Shown only when there is debt: a permanent zero would be noise, and its appearance is
         // itself the signal that the state has started borrowing to function.
         int debt = (int) Math.round(state.getDebt());
         if (debt > 0) {
             debtView.setVisibility(View.VISIBLE);
-            debtView.setText(getString(R.string.hud_debt, debt));
-            debtView.setContentDescription(getString(R.string.cd_debt, debt));
+            setTextIfChanged(debtView, getString(R.string.hud_debt, debt));
+            setDescriptionIfChanged(debtView, getString(R.string.cd_debt, debt));
         } else {
             debtView.setVisibility(View.GONE);
         }
 
-        ordersView.setText(String.valueOf(state.getActionPointsLeft()));
-        ordersView.setContentDescription(
+        setTextIfChanged(ordersView, String.valueOf(state.getActionPointsLeft()));
+        setDescriptionIfChanged(ordersView,
                 getString(R.string.cd_orders_badge, state.getActionPointsLeft()));
-        levelView.setText(getString(R.string.metric_level, advisor.getLevel()));
-        levelView.setContentDescription(getString(R.string.cd_level,
+        setTextIfChanged(levelView, getString(R.string.metric_level, advisor.getLevel()));
+        setDescriptionIfChanged(levelView, getString(R.string.cd_level,
                 advisor.getLevel(), advisor.getXpToNextLevel()));
 
-        cardAdapter.submitList(state.getRegions());
-        regionMapView.setRegions(state.getRegions());
-        regionMapView.setSelectedRegionId(viewModel.getOrderRegionId());
+        renderVisibleRegions();
         // The choice panel is not refreshed from here any more: it observes its own derived
         // LiveData, which already has GameState as one of its sources.
     }
 
+    /** Keeps work proportional to what is on screen; hidden region views retain their old data. */
+    private void renderVisibleRegions() {
+        if (latestState == null
+                || Boolean.FALSE.equals(viewModel.getRegionsExpanded().getValue())) {
+            return;
+        }
+        if (Boolean.TRUE.equals(viewModel.getRegionMapMode().getValue())) {
+            regionMapView.setRegions(latestState.getRegions());
+            regionMapView.setSelectedRegionId(viewModel.getOrderRegionId());
+        } else {
+            cardAdapter.submitList(latestState.getRegions());
+        }
+    }
+
     private void bindStat(View group, TextView figure, LinearProgressIndicator bar,
                           int percent, String spoken) {
-        figure.setText(String.valueOf(percent));
-        bar.setProgress(percent);
-        group.setContentDescription(spoken);
+        setTextIfChanged(figure, String.valueOf(percent));
+        if (bar.getProgress() != percent) {
+            bar.setProgress(percent);
+        }
+        setDescriptionIfChanged(group, spoken);
+    }
+
+    private static void setTextIfChanged(TextView view, CharSequence value) {
+        if (!android.text.TextUtils.equals(view.getText(), value)) {
+            view.setText(value);
+        }
+    }
+
+    private static void setDescriptionIfChanged(View view, CharSequence value) {
+        if (!android.text.TextUtils.equals(view.getContentDescription(), value)) {
+            view.setContentDescription(value);
+        }
     }
 
 }

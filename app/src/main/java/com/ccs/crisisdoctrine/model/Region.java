@@ -75,6 +75,7 @@ public class Region {
 
     /** A closed port loses commercial output until the closure expires. */
     private int portClosedDays;
+    private int convoyEscortDays;
     private RegionalFigure regionalFigure;
 
     /**
@@ -125,6 +126,7 @@ public class Region {
         copy.supplyHub = supplyHub;
         copy.supplyRatio = supplyRatio;
         copy.portClosedDays = portClosedDays;
+        copy.convoyEscortDays = convoyEscortDays;
         copy.regionalFigure = regionalFigure;
         // A new map, not the same reference: see the field comment.
         copy.routeStatus.putAll(routeStatus);
@@ -157,6 +159,21 @@ public class Region {
 
     public void closePort(int days) { portClosedDays = Math.max(portClosedDays, Math.max(0, days)); }
 
+    public void reopenPort() { portClosedDays = 0; }
+
+    public int getConvoyEscortDays() { return convoyEscortDays; }
+    public boolean hasConvoyEscort() { return convoyEscortDays > 0; }
+    public void protectConvoys(int days) { convoyEscortDays = Math.max(convoyEscortDays, Math.max(0, days)); }
+
+    /** Engineers restore every adjacent edge from this region, mirroring the cut on both ends. */
+    public void repairRoutes() {
+        for (String neighbourId : adjacentRegionIds) {
+            routeStatus.remove(neighbourId);
+        }
+    }
+
+    public void repairRoute(String neighbourId) { routeStatus.remove(neighbourId); }
+
     public RegionalFigure getRegionalFigure() { return regionalFigure; }
     public void setRegionalFigure(RegionalFigure regionalFigure) { this.regionalFigure = regionalFigure; }
 
@@ -179,6 +196,9 @@ public class Region {
         }
         if (portClosedDays > 0) {
             portClosedDays--;
+        }
+        if (convoyEscortDays > 0) {
+            convoyEscortDays--;
         }
     }
 

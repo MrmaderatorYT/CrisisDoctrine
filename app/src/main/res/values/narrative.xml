@@ -154,6 +154,16 @@
         <item>The road into %1$s is mined overnight. No group takes responsibility.</item>
         <item>Supply into %1$s stops moving. Who closed the road is not known.</item>
     </string-array>
+
+    <string-array name="nar_faction_ambush_repulsed">
+        <item>%1$s tries to strike a convoy bound for %2$s, but the escort drives the attackers off.</item>
+        <item>Guards on the road to %2$s repel an ambush by %1$s. The column reaches the region intact.</item>
+    </string-array>
+
+    <string-array name="nar_unattributed_ambush_repulsed">
+        <item>An escorted convoy reaches %1$s after beating back an ambush on the approach.</item>
+        <item>Guards repel an attack on the supply road into %1$s. No group claims it.</item>
+    </string-array>
     <string-array name="nar_agreement_lapsed">
         <item>The %1$s runs its term and is not renewed. The arrangements it carried unwind quietly.</item>
         <item>%1$s expires. Nobody in the ministry proposes extending it.</item>

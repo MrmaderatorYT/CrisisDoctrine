@@ -62,6 +62,24 @@
     <string name="choice_region_report">Situation report</string>
     <string name="choice_back">Back</string>
     <string name="choice_new_game">New campaign</string>
+    <string name="how_to_play_title">How to play</string>
+    <string name="how_to_play_entry_desc">A guide to the map, orders, factions and victory</string>
+    <string name="guide_goal_title">Your goal</string>
+    <string name="guide_goal_body">Keep the republic standing while restoring control. Different campaigns can end through military, political, economic or diplomatic success.</string>
+    <string name="guide_turn_title">One day at a time</string>
+    <string name="guide_turn_body">Spend your action points on regional orders, then choose Next day. The economy, factions, diplomacy and events react after every day.</string>
+    <string name="guide_regions_title">Read the regions</string>
+    <string name="guide_regions_body">Tap a region card or map node. Its situation card names the immediate problem: blocked transport, weak supply, an active faction or corruption.</string>
+    <string name="guide_orders_title">Use orders deliberately</string>
+    <string name="guide_orders_body">Sweeps cut insurgency but cost trust. Infrastructure and hearts-and-minds are slower, safer investments. Authority and trust can lock powerful orders.</string>
+    <string name="guide_supply_title">Supply wins campaigns</string>
+    <string name="guide_supply_body">Garrisons need open roads, ports and depots. Repair disrupted routes, build depots for distant areas and assign escorts to protect convoys from ambushes.</string>
+    <string name="guide_intel_title">Know the factions</string>
+    <string name="guide_intel_body">The Intelligence screen reveals leaders, strength and funding. Spend political capital on operations, then negotiate with identifiable factions that are willing to talk.</string>
+    <string name="guide_diplomacy_title">Use foreign relations</string>
+    <string name="guide_diplomacy_body">Foreign powers respond to your national indicators. Good relations unlock agreements for markets, aid, security and intelligence support.</string>
+    <string name="guide_endings_title">Avoid defeat</string>
+    <string name="guide_endings_body">Do not let stability, authority, treasury or insurgency collapse. Watch the journal and pressure warnings: they explain what is going wrong before a campaign ends.</string>
     <string name="choice_order_title" formatted="false">Order for: %1$s</string>
     <string name="faulted_title">The simulation has halted</string>
     <string name="faulted_body">An error interrupted the ministry\'s work. This campaign cannot continue.</string>
@@ -347,6 +365,8 @@
     <string name="setup_world_title">Which republic?</string>
     <string name="world_quick">Quick session</string>
     <string name="world_quick_desc">A 40-day campaign with accelerated income, pressure and events.</string>
+    <string name="world_ironman">Ironman campaign</string>
+    <string name="world_ironman_desc">One autosave, harsher escalation and 30%% more political capital.</string>
     <string name="diplo_consequences_title">International consequences</string>
     <string name="diplo_consequences_body">Markets blocked: %1$d days | Aid frozen: %2$d | Security guarantee: %3$d | Foreign spies: %4$d</string>
     <string name="world_veridia">Veridia</string>
@@ -395,7 +415,28 @@
     <string name="op_build_depot">Build a supply depot</string>
     <string name="op_build_depot_desc">Supply originates here from now on. Expensive, permanent, and the only answer to a distant garrison.</string>
     <string name="reason_already_depot">Already a depot</string>
+    <string name="reason_nothing_to_repair">No damaged route or closed port here</string>
+    <string name="reason_convoy_protected">Convoys are already under escort</string>
+    <string name="op_repair_transport">Repair transport links</string>
+    <string name="op_repair_transport_desc">Engineers reopen every damaged route and port connected to this region.</string>
+    <string name="op_protect_convoys">Assign convoy escorts</string>
+    <string name="op_protect_convoys_desc">Protect supply traffic for six days. Escorts can repel an insurgent ambush.</string>
     <string name="log_order_depot" formatted="false">A supply depot is established in %1$s. Convoys will start from here rather than the capital.</string>
+    <string name="log_order_repair" formatted="false">Engineers restore the transport links around %1$s.</string>
+    <string name="log_order_convoy_guard" formatted="false">Convoys into %1$s receive a protective escort for %2$s days.</string>
+    <string name="log_order_result" formatted="false">Result in %1$s: stability %2$s, insurgency %3$s, infrastructure %4$s, corruption %5$s, support %6$s.</string>
+    <string name="region_priority_title">Regional situation</string>
+    <string name="region_priority_isolated">Priority: restore the blocked transport links before this region is isolated.</string>
+    <string name="region_priority_supply" formatted="false">Priority: supply is only %1$d%%, weakening the garrison.</string>
+    <string name="region_priority_faction" formatted="false">Priority: %1$s is active here, with insurgency at %2$d%%.</string>
+    <string name="region_priority_corruption" formatted="false">Priority: corruption is at %1$d%% and eroding local administration.</string>
+    <string name="region_priority_stable" formatted="false">Situation: no acute crisis. Supply is %1$d%%; build long-term resilience.</string>
+    <string name="intel_operation_title">Run intelligence operation</string>
+    <string name="intel_operation_desc">Spend political capital to reveal the next layer of this faction network.</string>
+    <string name="faction_negotiate_title">Open faction talks</string>
+    <string name="faction_negotiate_desc">Offer a channel for amnesty and local guarantees. Reduces hostility, funding and local presence.</string>
+    <string name="log_intel_operation" formatted="false">Intelligence penetrates %1$s. File level: %2$s.</string>
+    <string name="log_faction_negotiated" formatted="false">Talks with %1$s cool the conflict. Its cells lose funding, cohesion and local support.</string>
     <string name="posture_title">Budget stance</string>
     <string name="choice_postures">Budget stance</string>
     <string name="posture_austerity">Austerity</string>

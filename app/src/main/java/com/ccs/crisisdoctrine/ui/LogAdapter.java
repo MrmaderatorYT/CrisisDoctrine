@@ -86,7 +86,8 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
             LogEntry.Kind.ORDER_DEPLOY, LogEntry.Kind.ORDER_WITHDRAW,
             LogEntry.Kind.ORDER_SWEEP, LogEntry.Kind.ORDER_INFRA,
             LogEntry.Kind.ORDER_ANTICORR, LogEntry.Kind.ORDER_HEARTS,
-            LogEntry.Kind.ORDER_DEPOT);
+            LogEntry.Kind.ORDER_DEPOT, LogEntry.Kind.ORDER_REPAIR,
+            LogEntry.Kind.ORDER_CONVOY_GUARD, LogEntry.Kind.ORDER_RESULT);
 
     static {
         TEMPLATES.put(LogEntry.Kind.INTRO_ARRIVAL, R.string.log_intro_arrival);
@@ -111,6 +112,11 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         TEMPLATES.put(LogEntry.Kind.ORDER_ANTICORR, R.string.log_order_anticorr);
         TEMPLATES.put(LogEntry.Kind.ORDER_HEARTS, R.string.log_order_hearts);
         TEMPLATES.put(LogEntry.Kind.ORDER_DEPOT, R.string.log_order_depot);
+        TEMPLATES.put(LogEntry.Kind.ORDER_REPAIR, R.string.log_order_repair);
+        TEMPLATES.put(LogEntry.Kind.ORDER_CONVOY_GUARD, R.string.log_order_convoy_guard);
+        TEMPLATES.put(LogEntry.Kind.ORDER_RESULT, R.string.log_order_result);
+        TEMPLATES.put(LogEntry.Kind.INTEL_OPERATION, R.string.log_intel_operation);
+        TEMPLATES.put(LogEntry.Kind.FACTION_NEGOTIATED, R.string.log_faction_negotiated);
         TEMPLATES.put(LogEntry.Kind.REPORT_REGION, R.string.log_report_region);
         TEMPLATES.put(LogEntry.Kind.REPORT_GARRISON, R.string.log_report_garrison);
         TEMPLATES.put(LogEntry.Kind.VICTORY_MILITARY, R.string.log_victory_military);
@@ -202,6 +208,11 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.REFUGEE_GRATITUDE, R.drawable.px_heart);
         ICONS.put(LogEntry.Kind.CAMPAIGN_RESUMED, R.drawable.px_scroll);
         ICONS.put(LogEntry.Kind.ORDER_DEPOT, R.drawable.px_truck);
+        ICONS.put(LogEntry.Kind.ORDER_REPAIR, R.drawable.px_tools);
+        ICONS.put(LogEntry.Kind.ORDER_CONVOY_GUARD, R.drawable.px_shield);
+        ICONS.put(LogEntry.Kind.ORDER_RESULT, R.drawable.px_scroll);
+        ICONS.put(LogEntry.Kind.INTEL_OPERATION, R.drawable.px_crosshair);
+        ICONS.put(LogEntry.Kind.FACTION_NEGOTIATED, R.drawable.px_whiteflag);
         ICONS.put(LogEntry.Kind.VETERAN_MERIT, R.drawable.px_star);
         ICONS.put(LogEntry.Kind.DOCTRINE_ADOPTED, R.drawable.px_scroll);
         ICONS.put(LogEntry.Kind.NARRATIVE_GRIM, R.drawable.px_alert);

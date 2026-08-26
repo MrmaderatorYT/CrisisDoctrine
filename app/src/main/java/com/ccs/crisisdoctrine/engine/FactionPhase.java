@@ -240,6 +240,12 @@ final class FactionPhase {
      */
     private static void ambushConvoy(Faction faction, Region target, World world,
                                      List<LogEntry> events) {
+        if (target.hasConvoyEscort() && world.rng().nextInt(100) < 65) {
+            faction.setOrganization(faction.getOrganization() - 3.0);
+            events.add(attributed(faction, "faction_ambush_repulsed", "unattributed_ambush_repulsed",
+                    Tone.HOPEFUL, world, target));
+            return;
+        }
         List<String> neighbours = target.getAdjacentRegionIds();
         if (neighbours.isEmpty()) {
             attack(faction, target, world, events);

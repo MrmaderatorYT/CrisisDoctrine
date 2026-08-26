@@ -3,6 +3,7 @@ package com.ccs.crisisdoctrine.viewmodel;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Process;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -38,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
@@ -61,6 +63,7 @@ public class GameViewModel extends AndroidViewModel {
     /** Which set of choices the bottom panel is showing. */
     public enum ChoicePanel {
         SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, SETUP_WORLD,
+        HOW_TO_PLAY,
         /** Ordinary play. Which options appear is decided by {@link ChoiceSegment}. */
         IN_GAME,
         /** Language and sound. Reachable from the start screen and from the State tab. */
@@ -106,7 +109,10 @@ public class GameViewModel extends AndroidViewModel {
     private GameEngine engine;
 
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "crisis-io");
+        Thread thread = new Thread(() -> {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
+            runnable.run();
+        }, "crisis-io");
         thread.setDaemon(true);
         return thread;
     });
@@ -156,8 +162,8 @@ public class GameViewModel extends AndroidViewModel {
 
     private final List<LogEntry> journalEntries = new ArrayList<>();
 
-    /** Newest encoded campaign awaiting a write; see {@link #persistWorld}. */
-    private final AtomicReference<String> pendingSave = new AtomicReference<>();
+    /** Newest detached campaign awaiting encoding and a write; see {@link #persistWorld}. */
+    private final AtomicReference<GameEngine.SaveData> pendingSave = new AtomicReference<>();
 
     private String orderRegionId;
     private AdvisorArchetype pendingArchetype;
@@ -212,7 +218,7 @@ public class GameViewModel extends AndroidViewModel {
     private void recomputeTakeover() {
         GameState state = gameState.getValue();
         if (state == null || Boolean.TRUE.equals(engineFaulted.getValue())) {
-            takeover.setValue(null);
+            clearTakeover();
             return;
         }
         if (state.getStatus().isGameOver()) {
@@ -227,7 +233,13 @@ public class GameViewModel extends AndroidViewModel {
             takeover.setValue(ChoiceFactory.perkOffer(state.getPendingPerkOffer()));
             return;
         }
-        takeover.setValue(null);
+        clearTakeover();
+    }
+
+    private void clearTakeover() {
+        if (takeover.getValue() != null) {
+            takeover.setValue(null);
+        }
     }
 
     /**
@@ -241,12 +253,12 @@ public class GameViewModel extends AndroidViewModel {
     private void recomputeChoices() {
         ChoicePanel panel = choicePanel.getValue();
         if (panel == null) {
-            choices.setValue(ChoicePanelState.empty());
+            publishChoices(ChoicePanelState.empty());
             return;
         }
 
         if (panel == ChoicePanel.SETTINGS) {
-            choices.setValue(ChoiceFactory.settings(
+            publishChoices(ChoiceFactory.settings(
                     getActiveLanguageTag(),
                     !Boolean.FALSE.equals(soundEnabled.getValue()),
                     engine != null,
@@ -256,40 +268,43 @@ public class GameViewModel extends AndroidViewModel {
 
         switch (panel) {
             case SETUP_HOME:
-                choices.setValue(ChoiceFactory.setupHome(
+                publishChoices(ChoiceFactory.setupHome(
                         Boolean.TRUE.equals(saveAvailable.getValue())));
                 return;
             case SETUP_ARCHETYPE:
-                choices.setValue(ChoiceFactory.setupArchetype());
+                publishChoices(ChoiceFactory.setupArchetype());
                 return;
             case SETUP_DIFFICULTY:
-                choices.setValue(ChoiceFactory.setupDifficulty());
+                publishChoices(ChoiceFactory.setupDifficulty());
                 return;
             case SETUP_WORLD:
-                choices.setValue(ChoiceFactory.setupWorld());
+                publishChoices(ChoiceFactory.setupWorld());
                 return;
             case CHEATS: {
                 // Rendered from the snapshot, so the rows show what the engine actually applied
                 // rather than what was last tapped. Without a snapshot there is nothing to cheat at.
                 GameState current = gameState.getValue();
                 if (current != null) {
-                    choices.setValue(ChoiceFactory.cheats(current));
+                    publishChoices(ChoiceFactory.cheats(current));
                     return;
                 }
                 break;
             }
+            case HOW_TO_PLAY:
+                publishChoices(ChoiceFactory.howToPlay());
+                return;
             default:
                 break;
         }
 
         if (Boolean.TRUE.equals(engineFaulted.getValue())) {
-            choices.setValue(ChoiceFactory.faulted());
+            publishChoices(ChoiceFactory.faulted());
             return;
         }
 
         GameState state = gameState.getValue();
         if (state == null) {
-            choices.setValue(ChoicePanelState.empty());
+            publishChoices(ChoicePanelState.empty());
             return;
         }
 
@@ -297,19 +312,19 @@ public class GameViewModel extends AndroidViewModel {
         // keeps rendering the ordinary loop underneath so it is intact the moment the takeover is
         // answered — and so a modal moment never looks like "Next day" with different labels.
         if (panel == ChoicePanel.GAME_OVER) {
-            choices.setValue(ChoiceFactory.gameOver());
+            publishChoices(ChoiceFactory.gameOver());
             return;
         }
         if (panel == ChoicePanel.POSTURES) {
-            choices.setValue(ChoiceFactory.postures(state));
+            publishChoices(ChoiceFactory.postures(state));
             return;
         }
         if (panel == ChoicePanel.DIPLOMACY) {
-            choices.setValue(ChoiceFactory.diplomacy(state));
+            publishChoices(ChoiceFactory.diplomacy(state));
             return;
         }
         if (panel == ChoicePanel.INTELLIGENCE) {
-            choices.setValue(ChoiceFactory.intelligence(state));
+            publishChoices(ChoiceFactory.intelligence(state));
             return;
         }
 
@@ -323,18 +338,25 @@ public class GameViewModel extends AndroidViewModel {
                 // No region chosen yet: say so rather than showing an empty tab. Setting the
                 // panel state from inside a derivation would re-enter this method, which is the
                 // re-entrancy the old render pass suffered from.
-                choices.setValue(region == null
+                publishChoices(region == null
                         ? ChoiceFactory.noRegionSelected()
                         : ChoiceFactory.orders(state, region));
                 break;
             }
             case DOCTRINE:
-                choices.setValue(ChoiceFactory.doctrines(state));
+                publishChoices(ChoiceFactory.doctrines(state));
                 break;
             case STATE:
             default:
-                choices.setValue(ChoiceFactory.state(state));
+                publishChoices(ChoiceFactory.state(state));
                 break;
+        }
+    }
+
+    /** Avoids waking the Activity and running DiffUtil when a snapshot changes no visible choice. */
+    private void publishChoices(ChoicePanelState next) {
+        if (!Objects.equals(next, choices.getValue())) {
+            choices.setValue(next);
         }
     }
 
@@ -370,6 +392,7 @@ public class GameViewModel extends AndroidViewModel {
                 || panel == ChoicePanel.SETUP_ARCHETYPE
                 || panel == ChoicePanel.SETUP_DIFFICULTY
                 || panel == ChoicePanel.SETUP_WORLD
+                || panel == ChoicePanel.HOW_TO_PLAY
                 || (panel == ChoicePanel.SETTINGS && engine == null);
         // setValue, not post: every source here is already main-thread, and a posted value would
         // let one frame render the campaign surface for a campaign that does not exist.
@@ -565,10 +588,10 @@ public class GameViewModel extends AndroidViewModel {
                 synchronized (journalEntries) {
                     journalEntries.clear();
                     journalEntries.addAll(restoredJournal);
+                    // Restored history is already heard: without this, resuming a campaign opens
+                    // with the loudest cue in the saved journal.
+                    soundedJournalSize = restoredJournal.size();
                 }
-                // Restored history is already heard: without this, resuming a campaign opens with
-                // the loudest cue in the saved journal.
-                soundedJournalSize = restoredJournal.size();
                 journal.postValue(new ArrayList<>(restoredJournal));
 
                 engine = restoredEngine;
@@ -643,10 +666,12 @@ public class GameViewModel extends AndroidViewModel {
             case CHOOSE_WORLD: {
                 String raw = option.getOperand();
                 pendingCampaignMode = raw != null && raw.startsWith("quick:")
-                        ? CampaignMode.QUICK : CampaignMode.STANDARD;
+                        ? CampaignMode.QUICK : raw != null && raw.startsWith("ironman:")
+                                ? CampaignMode.IRONMAN : CampaignMode.STANDARD;
                 int regions = 0;
                 try {
-                    regions = Integer.parseInt(raw == null ? "0" : raw.replace("quick:", ""));
+                    regions = Integer.parseInt(raw == null ? "0"
+                            : raw.replace("quick:", "").replace("ironman:", ""));
                 } catch (RuntimeException e) {
                     LOG.warning("Unreadable world size: " + raw);
                 }
@@ -686,6 +711,9 @@ public class GameViewModel extends AndroidViewModel {
             case OPEN_SETTINGS:
                 choicePanel.setValue(ChoicePanel.SETTINGS);
                 break;
+            case OPEN_HOW_TO_PLAY:
+                choicePanel.setValue(ChoicePanel.HOW_TO_PLAY);
+                break;
             case OPEN_CHEATS:
                 choicePanel.setValue(ChoicePanel.CHEATS);
                 break;
@@ -710,6 +738,16 @@ public class GameViewModel extends AndroidViewModel {
             case OPEN_INTELLIGENCE:
                 if (engine != null) {
                     choicePanel.setValue(ChoicePanel.INTELLIGENCE);
+                }
+                break;
+            case RUN_INTEL_OPERATION:
+                if (engine != null && option.getOperand() != null) {
+                    engine.requestIntelOperation(option.getOperand());
+                }
+                break;
+            case NEGOTIATE_FACTION:
+                if (engine != null && option.getOperand() != null) {
+                    engine.requestFactionNegotiation(option.getOperand());
                 }
                 break;
             case SIGN_AGREEMENT:
@@ -813,11 +851,15 @@ public class GameViewModel extends AndroidViewModel {
      * the campaign's loudest cue.</p>
      */
     public int getSoundedJournalSize() {
-        return soundedJournalSize;
+        synchronized (journalEntries) {
+            return soundedJournalSize;
+        }
     }
 
     public void setSoundedJournalSize(int size) {
-        soundedJournalSize = size;
+        synchronized (journalEntries) {
+            soundedJournalSize = size;
+        }
     }
 
     public int getThemeMode() {
@@ -948,6 +990,11 @@ public class GameViewModel extends AndroidViewModel {
         List<LogEntry> snapshot;
         synchronized (journalEntries) {
             journalEntries.addAll(newEntries);
+            int overflow = journalEntries.size() - JOURNAL_PERSIST_LIMIT;
+            if (overflow > 0) {
+                journalEntries.subList(0, overflow).clear();
+                soundedJournalSize = Math.max(0, soundedJournalSize - overflow);
+            }
             snapshot = new ArrayList<>(journalEntries);
         }
         journal.postValue(snapshot);
@@ -957,8 +1004,8 @@ public class GameViewModel extends AndroidViewModel {
     private void resetJournal() {
         synchronized (journalEntries) {
             journalEntries.clear();
+            soundedJournalSize = 0;
         }
-        soundedJournalSize = 0;
         journal.postValue(Collections.emptyList());
     }
 
@@ -977,22 +1024,28 @@ public class GameViewModel extends AndroidViewModel {
     /**
      * Save-sink callback; arrives on the simulation thread after every snapshot.
      *
-     * <p>Snapshots are published per <em>order</em>, not per day, so a player spending three
-     * action points triggers three full campaign encodes and three whole-file writes. Only the
-     * newest matters: it is parked here and a single flush is queued, which writes whatever is
-     * latest by the time it runs. A burst therefore costs one write, and no state is dropped
-     * because the flush always takes the most recent value.</p>
+     * <p>Snapshots are published per <em>order</em>, not per day. Only the newest detached state
+     * matters: it is parked here and a single low-priority flush encodes and writes whatever is
+     * latest by the time it runs. A burst therefore avoids repeated serialization and file writes,
+     * while the simulation thread remains free to publish the result to the UI.</p>
      */
-    private void persistWorld(String encodedCampaign) {
-        if (pendingSave.getAndSet(encodedCampaign) != null) {
+    private void persistWorld(GameEngine.SaveData saveData) {
+        if (pendingSave.getAndSet(saveData) != null) {
             return; // A flush is already queued and will pick this up.
         }
         ioExecutor.execute(() -> {
-            String data = pendingSave.getAndSet(null);
+            GameEngine.SaveData data = pendingSave.getAndSet(null);
             if (data == null) {
                 return;
             }
-            if (writeAtomically(saveFile(), data)) {
+            String encodedCampaign;
+            try {
+                encodedCampaign = data.encode();
+            } catch (RuntimeException e) {
+                LOG.log(Level.WARNING, "Could not encode campaign autosave", e);
+                return;
+            }
+            if (writeAtomically(saveFile(), encodedCampaign)) {
                 saveAvailable.postValue(true);
             }
         });

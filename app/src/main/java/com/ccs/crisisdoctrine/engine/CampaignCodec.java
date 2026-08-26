@@ -63,7 +63,7 @@ import java.util.Set;
 final class CampaignCodec {
 
     /** Bump when the schema changes; older saves are migrated, never rejected. */
-    private static final int FORMAT_VERSION = 3;
+    private static final int FORMAT_VERSION = 4;
 
     private static final String NONE = "-";
 
@@ -305,6 +305,7 @@ final class CampaignCodec {
                     .append("adj=").append(joinList(region.getAdjacentRegionIds())).append('|')
                     .append("hub=").append(region.isSupplyHub()).append('|')
                     .append("portClosed=").append(region.getPortClosedDays()).append('|')
+                    .append("escort=").append(region.getConvoyEscortDays()).append('|')
                     .append("cut=").append(joinCuts(region))
                     .append('\n');
         }
@@ -859,6 +860,7 @@ final class CampaignCodec {
             region.setResourceOutput(readDouble(f, "res", region.getResourceOutput()));
             region.setBudgetPerTick(readDouble(f, "budget", region.getBudgetPerTick()));
             region.closePort((int) readDouble(f, "portClosed", 0.0));
+            region.protectConvoys((int) readDouble(f, "escort", 0.0));
             region.setInsurgentCell(new InsurgentCell(
                     (int) readDouble(f, "fighters", 0.0), readDouble(f, "funding", 0.0)));
 

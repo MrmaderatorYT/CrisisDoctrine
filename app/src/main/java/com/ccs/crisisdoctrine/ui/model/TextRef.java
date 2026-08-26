@@ -81,6 +81,11 @@ public final class TextRef {
         return new TextRef(0, key, true, new Object[0]);
     }
 
+    /** A dynamically named string resource that also contains formatting placeholders. */
+    public static TextRef nameKey(@NonNull String key, Object... args) {
+        return new TextRef(0, key, true, args == null ? new Object[0] : args.clone());
+    }
+
     @Nullable
     public static String resolveOrNull(Context context, @Nullable TextRef ref) {
         return ref == null ? null : ref.resolve(context);
@@ -88,7 +93,12 @@ public final class TextRef {
 
     public String resolve(Context context) {
         if (literal != null) {
-            return literalIsNameKey ? RegionNames.resolve(context, literal) : literal;
+            if (!literalIsNameKey) {
+                return literal;
+            }
+            return args.length == 0
+                    ? RegionNames.resolve(context, literal)
+                    : RegionNames.resolve(context, literal, args);
         }
         if (args.length == 0) {
             return context.getString(resId);
