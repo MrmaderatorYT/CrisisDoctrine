@@ -7,7 +7,8 @@
     are the numbers every decision is weighed against.
 
     Everything fits without scrolling now:
-      top row     the day, the treasury, and how many orders are left today
+      top row     the day, level, and how many orders are left today
+      finance     treasury, political capital and optional debt, wrapping as needed
       stat row    the four axes the player manages, each as caption + figure + bar
 
     The bars matter more than the figures. "Authority 52" requires knowing the scale; a bar
@@ -27,7 +28,7 @@
     android:paddingEnd="@dimen/space_lg"
     android:paddingBottom="@dimen/space_md">
 
-    <!-- Top row: date, money, remaining actions. -->
+    <!-- Top row: date, level and remaining actions remain independent of financial figures. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -61,48 +62,6 @@
             android:textColor="@color/pal_gold"
             tools:text="LVL 2" />
 
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:layout_marginEnd="@dimen/space_xs"
-            android:importantForAccessibility="no"
-            android:src="@drawable/px_coins" />
-
-        <TextView
-            android:id="@+id/txt_treasury"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.CD.Figure"
-            android:textColor="@color/metric_treasury"
-            tools:text="1240" />
-
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_marginStart="@dimen/space_md"
-            android:layout_marginEnd="@dimen/space_xs"
-            android:importantForAccessibility="no"
-            android:src="@drawable/px_scroll" />
-
-        <TextView
-            android:id="@+id/txt_capital"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.CD.Figure"
-            android:textColor="@color/pal_sky"
-            tools:text="14" />
-
-        <TextView
-            android:id="@+id/txt_debt"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_sm"
-            android:textAppearance="@style/TextAppearance.CD.Figure"
-            android:textColor="@color/log_negative"
-            android:visibility="gone"
-            tools:text="−420"
-            tools:visibility="visible" />
-
         <TextView
             android:id="@+id/txt_orders"
             android:layout_width="wrap_content"
@@ -119,6 +78,74 @@
              the HUD carry a preference among the day's live figures and gave the same setting two
              places to disagree about. -->
     </LinearLayout>
+
+    <!-- Financial groups wrap independently when debt, long figures or larger fonts need space. -->
+    <com.ccs.crisisdoctrine.ui.WrappingRow
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm">
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_md"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="@dimen/space_xs"
+                android:importantForAccessibility="no"
+                android:src="@drawable/px_coins" />
+
+            <TextView
+                android:id="@+id/txt_treasury"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.CD.Figure"
+                android:textColor="@color/metric_treasury"
+                tools:text="1240" />
+
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_md"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="@dimen/space_xs"
+                android:importantForAccessibility="no"
+                android:src="@drawable/px_scroll" />
+
+            <TextView
+                android:id="@+id/txt_capital"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.CD.Figure"
+                android:textColor="@color/pal_sky"
+                tools:text="14" />
+
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_md"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/txt_debt"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.CD.Figure"
+                android:textColor="@color/log_negative"
+                android:visibility="gone"
+                tools:text="−420"
+                tools:visibility="visible" />
+
+        </LinearLayout>
+    </com.ccs.crisisdoctrine.ui.WrappingRow>
 
     <!-- Stat row: four equal columns, so the bars line up and can be compared at a glance. -->
     <LinearLayout

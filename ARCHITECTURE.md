@@ -9,7 +9,8 @@ decoupled from the UI.
 > for the pixel art that no longer existed, which cost real time to discover. If something here
 > disagrees with the source, the source is right and this file is a bug.
 
-68 Java files, ~14,200 lines. 469 strings and 32 narrative pools per locale (English, Ukrainian).
+Java and XML views, with English and Ukrainian resources. The `tools/` validators check
+all string files in each locale, including the republic feature's separate `republic.xml`.
 
 ---
 
@@ -33,7 +34,8 @@ The dependency rule points one way: `ui → viewmodel → engine → model`. Not
 |---|---|
 | `GameEngine` | The turn pipeline, orders, and the single simulation thread |
 | `SimulationRules` | Region-level formulas, as pure static functions |
-| `CampaignCodec` | Save format v2: line-based, named subfields, migrating |
+| `CampaignCodec` | Save format v5: line-based, named subfields, migrating |
+| `RepublicDirector` | Branching crises, promises, figures, faction settlements, recovery and scenario objectives |
 | `Rng` | Seeded randomness that counts its draws so a save can restore the stream |
 | `WorldFactory` | The hand-authored six-region scenario (Veridia) |
 | `WorldGenerator` · `NameForge` | Generated republics: positions, terrain, connected graph, invented names |
@@ -59,18 +61,26 @@ One turn = one in-game day. Orders resolve immediately during planning; then:
 day++;
 processDelayedConsequences(events);  // choices made days ago land now
 runEconomyPhase(events);             // income − expenses − debt interest
+runTimelinePhase(events);            // recurring chapter beats, escalating
+maybeRunRandomEvent(events);
+runMapEventPhase(events);
 runSupplyPhase();                    // BFS from hubs; age cut routes
 runDiplomacyPhase(events);           // attitudes drift, sponsorship, agreements lapse
 runFactionPhase(events);             // each insurgency takes one action
 runInsurgencyPhase(events);          // recruitment, combat, presence, spread
 runStabilityPhase();
-runTimelinePhase(events);            // recurring chapter beats, escalating
 narrateCrossingsAndDriftAdvisor(...);
+republicDirector.onDay(republicWorld); // delayed branches, deadlines, politics and recovery
 evaluateEnding(events);              // crisis states, not endings — see §6
 maybeSpawnDilemma(events);
 maybeOfferPerk(events);
 publishSnapshot(events);
 ```
+
+`trackRepublicPhase` measures authority, trust, average stability/support, treasury and debt
+before and after each phase. Planning orders and republic actions are measured separately.
+The UI displays these measured deltas as the causes of indicator changes. Snapshots carry a
+deep copy of `RepublicState`; its chronicle is capped at 160 entries and metric history at 120 days.
 
 Ordering is load-bearing in two places: supply runs before the faction phase so a road cut
 yesterday is already throttling today, and diplomacy runs before factions so sponsorship money is
@@ -145,13 +155,14 @@ treatment for each half.
 
 ## 6. Endless structure
 
-There is one terminal ending: authority reaching zero. Everything else is a crisis to survive.
+Standard campaigns end when authority reaches zero. QUICK campaigns also evaluate stability,
+overrun regions and their selected scenario objective on day 40.
 
 - Collapsing stability → a **state of emergency** with hysteresis between entry and exit, so a
   metric drifting across one line cannot declare and lift it on alternating days.
 - Overrun regions → reported and escalating, not fatal.
-- Securing the republic → an **accolade** with a legacy score. Play continues; a game that ends
-  when you win cannot be endless.
+- Securing the republic → an **accolade** and recovery programs. Play continues; QUICK still
+  evaluates its final outcome on day 40.
 
 Chapter beats recur on a 15-day cycle with rising pressure, replacing three one-shot dates after
 which nothing scripted ever happened again.
@@ -160,7 +171,7 @@ which nothing scripted ever happened again.
 
 ## 7. Save format
 
-Line-based `key=value`, format version 2. Compound records use **named** subfields
+Line-based `key=value`, format version 5. Compound records use **named** subfields
 (`region=id=verhava|stab=78.0|…`), so fields can be added, reordered or dropped. Format 1's
 positional records are still readable, and are migrated on load.
 
@@ -171,7 +182,13 @@ Writes stage to `.tmp` and rename. An unreadable save is renamed `.corrupt`, nev
 
 Persisted: world geometry (so a generated republic reloads as itself), RNG seed and draw count,
 doctrines and lockouts, factions with intel level, diplomacy, debt, posture, chapter, supply hubs
-and cut routes.
+and cut routes. Version 5 also persists the scenario, story branches, promises, figures,
+settlements, recovery, chronicle and chart history. Arbitrary names and narrative slots use
+UTF-8 Base64. Cell faction ownership is stored explicitly; legacy ownership is reconnected on load.
+
+`GameViewModel` keeps an ongoing `campaign.save` and a separate `completed_campaign.save`.
+The latter is read through an independent engine snapshot so inspecting the last chronicle
+does not replace an active campaign.
 
 ---
 
@@ -192,8 +209,8 @@ character grids. `tools/README.md` explains the pipeline and why it exists.
 
 Stated plainly, because a document that only describes what works is how the last one went wrong.
 
-- **No screenshots have ever been taken.** Every UI decision in this codebase is build-checked and
-  reviewed by the player, never seen by its author.
+- **Republic UI has device coverage.** The new hub and archived chronicle were also visually
+  inspected on a Pixel 7a. Other inherited screens still need a broader visual review.
 - **The sound generator is lost.** `res/raw/sfx_*.wav` are seven orphaned binaries with no source.
 - **Generated regions have no localized descriptor** — `Вергав`, not `Столичний округ Вергава`.
 - **Content is thin for the machinery**: 13 dilemmas, 25 doctrines, 23 narrative families. All
@@ -208,5 +225,8 @@ Stated plainly, because a document that only describes what works is how the las
   twelve. A passive advisor *should* lose, so this is a floor rather than a verdict; what it does
   establish is that map size shortens a campaign steeply. Judging real balance needs a harness that
   issues orders, which does not exist yet.
-- **Tests are deliberately minimal** (13, inherited). Verification is done by throwaway JVM
-  harnesses run against `app/build` classes, not committed.
+- **Balance still needs playtesting.** The committed republic tests simulate 100 days on
+  6-, 9- and 12-region maps, issue paid orders, answer modals and repeatedly save/reload.
+  These healthy fixture worlds use a large treasury to check system longevity, not normal-start
+  difficulty. Gradle JVM/Robolectric tests cover engine rules, persistence and localized UI;
+  `RepublicDeviceTest` checks rendered navigation, recovery, resume and the archive on Android.

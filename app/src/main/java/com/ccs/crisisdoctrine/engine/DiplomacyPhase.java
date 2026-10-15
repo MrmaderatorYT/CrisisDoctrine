@@ -73,6 +73,9 @@ final class DiplomacyPhase {
 
         /** Called when an agreement lapses so the engine can drop its modifiers. */
         void onAgreementExpired(Agreement agreement);
+
+        /** Negotiated withdrawal of sponsorship excludes this faction from future funding. */
+        default boolean canSponsor(String factionId) { return true; }
     }
 
     static void run(World world, List<LogEntry> events) {
@@ -187,7 +190,7 @@ final class DiplomacyPhase {
             }
             if (sponsored != null) {
                 Faction faction = world.factions().get(sponsored);
-                if (faction == null || faction.isDefunct()) {
+                if (faction == null || faction.isDefunct() || !world.canSponsor(sponsored)) {
                     diplomacy.setSponsoredFaction(power, null);
                 }
                 maybeExpose(world, diplomacy, power, events);
@@ -228,7 +231,7 @@ final class DiplomacyPhase {
     private static void applySponsorship(World world, DiplomacyState diplomacy) {
         for (Map.Entry<ForeignPower, String> entry : diplomacy.getSponsorships().entrySet()) {
             Faction faction = world.factions().get(entry.getValue());
-            if (faction == null || faction.isDefunct()) {
+            if (faction == null || faction.isDefunct() || !world.canSponsor(faction.getId())) {
                 continue;
             }
             double amount = SPONSOR_FUNDING * entry.getKey().getSubversion();
@@ -246,7 +249,7 @@ final class DiplomacyPhase {
     private static Faction strongestLivingFaction(World world) {
         Faction best = null;
         for (Faction faction : world.factions().values()) {
-            if (faction.isDefunct()) {
+            if (faction.isDefunct() || !world.canSponsor(faction.getId())) {
                 continue;
             }
             if (best == null || faction.getOrganization() > best.getOrganization()) {

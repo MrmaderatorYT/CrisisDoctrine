@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="republic_setup_scenario" formatted="false">Оберіть кризу республіки</string>
+    <string name="republic_hub_title" formatted="false">Жива республіка</string>
+    <string name="republic_hub_desc" formatted="false">Зведення, кризи, обіцянки, діячі та відбудова.</string>
+    <string name="republic_briefing_title" formatted="false">Ранкове зведення</string>
+    <string name="republic_briefing_desc" formatted="false">Сьогоднішні ризики, рішення й найближчі терміни.</string>
+    <string name="republic_briefing_empty" formatted="false">Початкове зведення готується.</string>
+    <string name="republic_changes_title" formatted="false">Чому змінилися показники</string>
+    <string name="republic_changes_desc" formatted="false">Фактичні зміни на кожному етапі дня. Натисніть показник угорі, щоб повернутися сюди.</string>
+    <string name="republic_changes_empty" formatted="false">Змін ще немає. Перейдіть до нового дня або віддайте наказ.</string>
+    <string name="republic_stories_title" formatted="false">Сюжетні кризи</string>
+    <string name="republic_stories_desc" formatted="false">Стежте за рішеннями й наслідками протягом кількох днів.</string>
+    <string name="republic_stories_wait" formatted="false">Розв’язано криз: %1$d. Наступна очікується з дня %2$d.</string>
+    <string name="republic_story_choice_due" formatted="false">Криза очікує вашого рішення</string>
+    <string name="republic_story_choice_due_desc" formatted="false">Відреагуйте до терміну, зазначеного у зведенні.</string>
+    <string name="republic_story_ready" formatted="false">Відреагуйте до дня %1$d; мовчання загострить кризу.</string>
+    <string name="republic_story_followup" formatted="false">Рішення виконується. Наступна подія: день %1$d.</string>
+    <string name="republic_promises_title" formatted="false">Обіцянки та репутація</string>
+    <string name="republic_promises_desc" formatted="false">Виконуйте зобов’язання заради довіри; порушені обіцянки змінюють поведінку людей.</string>
+    <string name="republic_promises_summary" formatted="false">Обіцянки виконані: %1$d · порушені: %2$d</string>
+    <string name="republic_promises_empty" formatted="false">Переговори під час кризи можуть створити конкретну обіцянку з терміном.</string>
+    <string name="republic_promise_details" formatted="false">%1$s · термін: день %2$d\nПоточне: %3$d · ціль: %4$d · %5$s\nНатисніть, щоб віддати регіональні накази.</string>
+    <string name="republic_promise_status_pending" formatted="false">Очікує виконання</string>
+    <string name="republic_promise_status_kept" formatted="false">Виконана</string>
+    <string name="republic_promise_status_broken" formatted="false">Порушена</string>
+    <string name="republic_promise_support" formatted="false">Підвищити підтримку населення</string>
+    <string name="republic_promise_infrastructure" formatted="false">Відновити інфраструктуру</string>
+    <string name="republic_promise_corruption" formatted="false">Зменшити корупцію</string>
+    <string name="republic_promise_peace" formatted="false">Зменшити присутність повстанців</string>
+    <string name="republic_figures_title" formatted="false">Регіональні діячі</string>
+    <string name="republic_figures_desc" formatted="false">Лояльність впливає на співпрацю, компетентність допомагає управлінню, амбіції породжують суперників.</string>
+    <string name="republic_figure_stats" formatted="false">Лояльність %1$d · компетентність %2$d · амбіції %3$d</string>
+    <string name="republic_figure_person" formatted="false">%1$s · %2$s</string>
+    <string name="republic_figure_replaced" formatted="false">Замін на цій посаді: %1$d.</string>
+    <string name="republic_negotiations_title" formatted="false">Переговори з фракціями</string>
+    <string name="republic_negotiations_desc" formatted="false">Встановіть керівників і знизьте ворожість для домовленостей. Військові атаки можуть зірвати перемир’я.</string>
+    <string name="republic_negotiations_empty" formatted="false">Немає активної фракції, що потребує переговорів.</string>
+    <string name="republic_faction_identify" formatted="false">Встановіть керівництво за допомогою розвідки</string>
+    <string name="republic_faction_profile" formatted="false">Ідеологія: %1$s · лідер: %2$s</string>
+    <string name="republic_settlement_none" formatted="false">Домовленостей ще немає.</string>
+    <string name="republic_settlement_since" formatted="false">Остання домовленість: день %1$d</string>
+    <string name="republic_settlement_ceasefire" formatted="false">Перемир’я діє до дня %1$d</string>
+    <string name="republic_settlement_amnesty" formatted="false">Амністію рядовим підписано</string>
+    <string name="republic_settlement_autonomy" formatted="false">Регіональну автономію надано</string>
+    <string name="republic_settlement_sponsor" formatted="false">Іноземне фінансування припинено</string>
+    <string name="republic_recovery_title" formatted="false">Післякризова відбудова</string>
+    <string name="republic_recovery_desc" formatted="false">Поверніть біженців, демобілізуйте сили, відновіть інституції та скасуйте місцеві надзвичайні обмеження.</string>
+    <string name="republic_recovery_progress" formatted="false">Відбудова: %1$d%%. Виконайте чотири програми в кожному регіоні.</string>
+    <string name="republic_recovery_locked" formatted="false">Почнеться після стабілізації держави або одразу в сценарії «Після перемир’я».</string>
+    <string name="republic_objective_progress" formatted="false">Мета сценарію: %1$d%%</string>
+    <string name="republic_objective_complete" formatted="false">Мету сценарію виконано</string>
+    <string name="republic_chronicle_title" formatted="false">Хроніка кампанії</string>
+    <string name="republic_chronicle_desc" formatted="false">Політична спадщина, ключові рішення та історичні графіки.</string>
+    <string name="republic_last_chronicle" formatted="false">Хроніка останньої кампанії</string>
+    <string name="republic_chronicle_summary" formatted="false">Днів: %1$d · розв’язано криз: %2$d\nОбіцянок виконано: %3$d · порушено: %4$d\nВідбудова: %5$d%%</string>
+    <string name="republic_chronicle_assisted" formatted="false">У цій кампанії використовувалася налагоджувальна допомога.</string>
+    <string name="republic_chronicle_empty" formatted="false">Історія республіки починається з ваших перших рішень.</string>
+    <string name="republic_chronicle_entry" formatted="false">День %1$d — %2$s</string>
+    <string name="republic_chart_politics" formatted="false">Політика: зелений — стабільність · бурштиновий — авторитет (0–100)</string>
+    <string name="republic_chart_finance" formatted="false">Фінанси: зелений — скарбниця · бурштиновий — борг (кошти)</string>
+    <string name="republic_chart_sample" formatted="false">День %1$d: перша лінія %2$d, друга лінія %3$d</string>
+    <string name="republic_unavailable_finished" formatted="false">Кампанія завершена; її хроніка залишається доступною.</string>
+    <string name="republic_action_story_negotiate" formatted="false">Укласти домовленість</string>
+    <string name="republic_action_story_negotiate_desc" formatted="false">Знизьте напруження й отримайте співпрацю. Деякі етапи створюють обіцянку з терміном. Один наказ.</string>
+    <string name="republic_action_story_force" formatted="false">Застосувати силу держави</string>
+    <string name="republic_action_story_force_desc" formatted="false">Швидко відновіть контроль. Авторитет зростає, але посилюються опір і політичні наслідки. Один наказ.</string>
+    <string name="republic_action_story_aid" formatted="false">Профінансувати цивільну допомогу</string>
+    <string name="republic_action_story_aid_desc" formatted="false">Інвестуйте в підтримку, інфраструктуру або цивільний нагляд. Дорого, але підвищує довіру. Один наказ.</string>
+    <string name="republic_action_support_figure" formatted="false">Підтримати регіонального діяча</string>
+    <string name="republic_action_support_figure_desc" formatted="false">Лояльність +12, компетентність +2, амбіції +4, підтримка в регіоні +3. Раз на день для діяча; один наказ.</string>
+    <string name="republic_action_investigate_figure" formatted="false">Розслідувати зловживання</string>
+    <string name="republic_action_investigate_figure_desc" formatted="false">За корупції від 35 зменшить її на 15 і підвищить довіру. Без доказів підтримка й довіра падають. Лояльність падає; один наказ.</string>
+    <string name="republic_action_replace_figure" formatted="false">Замінити регіонального діяча</string>
+    <string name="republic_action_replace_figure_desc" formatted="false">Новий діяч: лояльність 68, компетентність 48, амбіції 25. Авторитет +2; стабільність −3 і підтримка падає. Один наказ.</string>
+    <string name="republic_action_ceasefire" formatted="false">Підписати місцеве перемир’я</string>
+    <string name="republic_action_ceasefire_desc" formatted="false">Призупиніть атаки на 7 днів (4 з агресивним лідером). Ворожість −18, довіра +3. Один наказ.</string>
+    <string name="republic_action_amnesty" formatted="false">Амністія рядовим бійцям</string>
+    <string name="republic_action_amnesty_desc" formatted="false">30 відсотків бійців фракції йдуть; ворожість −20, присутність −7. Довіра +4, авторитет −4. Один наказ.</string>
+    <string name="republic_action_autonomy" formatted="false">Надати регіональну автономію</string>
+    <string name="republic_action_autonomy_desc" formatted="false">Завершіть сепаратистський або племінний конфлікт. Виробництво падає на 30 відсотків, авторитет −8; підтримка +10, стабільність +8. Один наказ.</string>
+    <string name="republic_action_cut_sponsor" formatted="false">Припинити іноземне фінансування</string>
+    <string name="republic_action_cut_sponsor_desc" formatted="false">Домовтеся про поступку: фінансування припиниться, кошти фракції зменшаться вдвічі, організація −8, авторитет −3. Один наказ.</string>
+    <string name="republic_action_return_refugees" formatted="false">Повернути переміщених мешканців</string>
+    <string name="republic_action_return_refugees_desc" formatted="false">Населення зростає на 4 відсотки, підтримка +7, стабільність +3, виробництво +3. Потрібна інфраструктура 25. Раз у регіоні; один наказ.</string>
+    <string name="republic_action_demobilize" formatted="false">Демобілізувати та реінтегрувати</string>
+    <string name="republic_action_demobilize_desc" formatted="false">Демобілізуйте 3 підрозділи гарнізону або реінтегруйте місцеве ополчення. Менші витрати; авторитет −2, підтримка +5; повернеться 50 коштів. Раз у регіоні; один наказ.</string>
+    <string name="republic_action_restore_institutions" formatted="false">Відновити цивільні інституції</string>
+    <string name="republic_action_restore_institutions_desc" formatted="false">Корупція −12, інфраструктура +8, стабільність +5, компетентність +5. Раз у регіоні; один наказ.</string>
+    <string name="republic_action_lift_emergency" formatted="false">Скасувати місцеві надзвичайні обмеження</string>
+    <string name="republic_action_lift_emergency_desc" formatted="false">Авторитет −3, довіра +3, підтримка +8; присутність +2. Цивільний нагляд щодня підвищує підтримку, а придушення гарнізоном слабшає на 10 відсотків. Раз у регіоні; один наказ.</string>
+    <string name="republic_unavailable_target" formatted="false">Ціль недоступна.</string>
+    <string name="republic_unavailable_treasury" formatted="false">Недостатньо коштів у скарбниці.</string>
+    <string name="republic_unavailable_figure_busy" formatted="false">Сьогодні ви вже приймали рішення щодо цього діяча.</string>
+    <string name="republic_unavailable_story_wait" formatted="false">Криза очікує наступної події.</string>
+    <string name="republic_unavailable_intel" formatted="false">Спочатку встановіть ідеологію та керівництво фракції.</string>
+    <string name="republic_unavailable_hardliners" formatted="false">Ця фракція відмовляється від політичних домовленостей.</string>
+    <string name="republic_unavailable_deal_active" formatted="false">Домовленість діє або фракція завершила конфлікт.</string>
+    <string name="republic_unavailable_no_sponsor" formatted="false">Іноземного спонсора фракції не встановлено.</string>
+    <string name="republic_unavailable_recovery" formatted="false">Стабілізуйте республіку перед відбудовою.</string>
+    <string name="republic_unavailable_action_done" formatted="false">Програму або домовленість уже виконано.</string>
+    <string name="republic_unavailable_authority" formatted="false">Потрібен авторитет радника 35.</string>
+    <string name="republic_unavailable_trust" formatted="false">Потрібна довіра населення 30.</string>
+    <string name="republic_unavailable_hostility" formatted="false">Ворожість надто висока. Спершу налагодьте співпрацю або запропонуйте амністію.</string>
+    <string name="republic_unavailable_autonomy" formatted="false">Автономія доступна сепаратистським і племінним фракціям.</string>
+    <string name="republic_unavailable_security" formatted="false">Зменште присутність повстанців у регіоні до 30 або нижче.</string>
+    <string name="republic_unavailable_infrastructure" formatted="false">Для повернення біженців потрібна інфраструктура 25.</string>
+    <string name="republic_branch_pending" formatted="false">Відповідь ще не обрана</string>
+    <string name="republic_branch_negotiate" formatted="false">Шлях переговорів</string>
+    <string name="republic_branch_force" formatted="false">Шлях державної сили</string>
+    <string name="republic_branch_aid" formatted="false">Шлях цивільної допомоги</string>
+    <string name="republic_brief_debt" formatted="false">Непогашений борг: %1$s</string>
+    <string name="republic_brief_treasury" formatted="false">У скарбниці мало коштів: %1$s</string>
+    <string name="republic_brief_supply" formatted="false">%1$s: постачання лише %2$s%%</string>
+    <string name="republic_brief_region" formatted="false">%1$s: стабільність %2$s%%</string>
+    <string name="republic_brief_story" formatted="false">%1$s у регіоні %2$s потребує рішення до дня %3$s</string>
+    <string name="republic_brief_story_wait" formatted="false">%1$s у регіоні %2$s продовжиться в день %3$s</string>
+    <string name="republic_brief_promise" formatted="false">%1$s у регіоні %2$s: термін — день %3$s</string>
+    <string name="republic_brief_recovery" formatted="false">Відбудова: %1$s%%</string>
+    <string name="republic_brief_objective" formatted="false">Мета сценарію: %1$s%%</string>
+    <string name="republic_chronicle_scenario" formatted="false">Кампанія розпочалася: %1$s</string>
+    <string name="republic_chronicle_action" formatted="false">%1$s — %2$s</string>
+    <string name="republic_chronicle_figure_rival" formatted="false">%1$s: регіональний діяч оскаржує ваш авторитет</string>
+    <string name="republic_chronicle_ceasefire_expired" formatted="false">%1$s: термін перемир’я закінчився</string>
+    <string name="republic_chronicle_deal_broken" formatted="false">%1$s: урядові сили зірвали домовленість</string>
+    <string name="republic_chronicle_story_stage" formatted="false">%1$s — %2$s</string>
+    <string name="republic_chronicle_story_ignored" formatted="false">%1$s у регіоні %2$s загострилася через відсутність відповіді</string>
+    <string name="republic_chronicle_story_completed" formatted="false">%1$s розв’язано: %2$s</string>
+    <string name="republic_chronicle_promise_made" formatted="false">Обіцяно: %1$s у регіоні %2$s до дня %3$s</string>
+    <string name="republic_chronicle_promise_kept" formatted="false">Обіцянку виконано: %1$s у регіоні %2$s</string>
+    <string name="republic_chronicle_promise_broken" formatted="false">Обіцянку порушено: %1$s у регіоні %2$s</string>
+    <string name="republic_chronicle_recovery_started" formatted="false">Починається відбудова держави</string>
+    <string name="republic_chronicle_recovery_completed" formatted="false">Усі регіони завершили відбудову</string>
+    <string name="republic_chronicle_objective" formatted="false">Мету сценарію виконано: %1$s</string>
+    <string name="republic_chronicle_ending" formatted="false">Кампанія завершена: %1$s. День %2$s · стабільність %3$s · борг %4$s.</string>
+    <string name="republic_change_phase" formatted="false">%1$s: авторитет %2$s · довіра %3$s · стабільність %4$s · підтримка %5$s · скарбниця %6$s · борг %7$s</string>
+    <string name="republic_scenario_standard" formatted="false">Республіка в кризі</string>
+    <string name="republic_scenario_standard_desc" formatted="false">Збалансуйте стабільність, підтримку й контроль повстання.</string>
+    <string name="republic_scenario_standard_objective" formatted="false">Досягніть стабільності 70, підтримки 55 й середньої присутності повстанців не вище 15.</string>
+    <string name="republic_scenario_debt_crisis" formatted="false">Республіка в боргах</string>
+    <string name="republic_scenario_debt_crisis_desc" formatted="false">Початковий борг — 1800, скарбниця скорочена, кредитори вимагають відновлення.</string>
+    <string name="republic_scenario_debt_crisis_objective" formatted="false">Досягніть стабільності 65, скарбниці 400 та боргу не вище 600.</string>
+    <string name="republic_scenario_coalition_crisis" formatted="false">Розколота коаліція</string>
+    <string name="republic_scenario_coalition_crisis_desc" formatted="false">Авторитет і довіра ослаблені; регіональні діячі менш лояльні й більш амбітні.</string>
+    <string name="republic_scenario_coalition_crisis_objective" formatted="false">Досягніть стабільності 65, авторитету 60 й середньої лояльності діячів 65.</string>
+    <string name="republic_scenario_border_crisis" formatted="false">Прикордонна криза</string>
+    <string name="republic_scenario_border_crisis_desc" formatted="false">Ворожий сусід фінансує відому фракцію та порушує прикордонний маршрут.</string>
+    <string name="republic_scenario_border_crisis_objective" formatted="false">Припиніть іноземне фінансування, досягніть стабільності 65 й середньої присутності повстанців не вище 20.</string>
+    <string name="republic_scenario_after_truce" formatted="false">Після перемир’я</string>
+    <string name="republic_scenario_after_truce_desc" formatted="false">Перемир’я на 20 днів дає час на відбудову до повернення насильства.</string>
+    <string name="republic_scenario_after_truce_objective" formatted="false">Завершіть відбудову, досягніть стабільності 70 й середньої присутності повстанців не вище 15.</string>
+    <string name="republic_story_strike" formatted="false">Страйк шахтарів</string>
+    <string name="republic_story_strike_0" formatted="false">Шахтарі в регіоні %1$s вимагають безпечних умов праці. Виробництво зупинене. Домовтеся про зобов’язання, примусьте відновити роботу або профінансуйте допомогу.</string>
+    <string name="republic_story_strike_1" formatted="false">%1$s: криза триває. Оберіть відповідь.</string>
+    <string name="republic_story_strike_1_negotiate" formatted="false">%1$s: Наближаються терміни виконання; працівники очікують підтримки й ремонту. Оберіть наступну відповідь.</string>
+    <string name="republic_story_strike_1_force" formatted="false">%1$s: Примусове відновлення роботи радикалізувало працівників і загрожує постачанню. Оберіть наступну відповідь.</string>
+    <string name="republic_story_strike_1_aid" formatted="false">%1$s: Надзвичайна допомога знизила напруження, але виснажила бюджет. Оберіть наступну відповідь.</string>
+    <string name="republic_story_strike_2" formatted="false">%1$s: криза триває. Оберіть відповідь.</string>
+    <string name="republic_story_strike_2_negotiate" formatted="false">%1$s: Наближаються терміни виконання; працівники очікують підтримки й ремонту. Оберіть наступну відповідь.</string>
+    <string name="republic_story_strike_2_force" formatted="false">%1$s: Примусове відновлення роботи радикалізувало працівників і загрожує постачанню. Оберіть наступну відповідь.</string>
+    <string name="republic_story_strike_2_aid" formatted="false">%1$s: Надзвичайна допомога знизила напруження, але виснажила бюджет. Оберіть наступну відповідь.</string>
+    <string name="republic_story_corruption" formatted="false">Корупційний скандал в армії</string>
+    <string name="republic_story_corruption_0" formatted="false">Зникнення армійських запасів у регіоні %1$s викриває мережу посадовців. Домовтеся з керівниками, проведіть арешти або профінансуйте цивільний нагляд.</string>
+    <string name="republic_story_corruption_1" formatted="false">%1$s: криза триває. Оберіть відповідь.</string>
+    <string name="republic_story_corruption_1_negotiate" formatted="false">%1$s: Захищені посадовці посилюють амбіції, а терміни реформ наближаються. Оберіть наступну відповідь.</string>
+    <string name="republic_story_corruption_1_force" formatted="false">%1$s: Арешти викрили корупцію, але викликали опір посадовців. Оберіть наступну відповідь.</string>
+    <string name="republic_story_corruption_1_aid" formatted="false">%1$s: Цивільні наглядачі підвищують компетентність і підтримку населення. Оберіть наступну відповідь.</string>
+    <string name="republic_story_corruption_2" formatted="false">%1$s: криза триває. Оберіть відповідь.</string>
+    <string name="republic_story_corruption_2_negotiate" formatted="false">%1$s: Захищені посадовці посилюють амбіції, а терміни реформ наближаються. Оберіть наступну відповідь.</string>
+    <string name="republic_story_corruption_2_force" formatted="false">%1$s: Арешти викрили корупцію, але викликали опір посадовців. Оберіть наступну відповідь.</string>
+    <string name="republic_story_corruption_2_aid" formatted="false">%1$s: Цивільні наглядачі підвищують компетентність і підтримку населення. Оберіть наступну відповідь.</string>
+    <string name="republic_story_border" formatted="false">Прикордонна провокація</string>
+    <string name="republic_story_border_0" formatted="false">Прикордонний інцидент у регіоні %1$s перекриває маршрут і посилює зовнішній тиск. Почніть переговори, завдайте відповіді або допоможіть цивільним.</string>
+    <string name="republic_story_border_1" formatted="false">%1$s: криза триває. Оберіть відповідь.</string>
+    <string name="republic_story_border_1_negotiate" formatted="false">%1$s: Крихкі переговори поліпшили зовнішні відносини; мешканці очікують обіцяного миру. Оберіть наступну відповідь.</string>
+    <string name="republic_story_border_1_force" formatted="false">%1$s: Відповідь послабила повстанців, але іноземні санкції загрожують відновленню. Оберіть наступну відповідь.</string>
+    <string name="republic_story_border_1_aid" formatted="false">%1$s: Допомога біженцям сприяла відновленню цивільних і міжнародній співпраці. Оберіть наступну відповідь.</string>
+    <string name="republic_story_border_2" formatted="false">%1$s: криза триває. Оберіть відповідь.</string>
+    <string name="republic_story_border_2_negotiate" formatted="false">%1$s: Крихкі переговори поліпшили зовнішні відносини; мешканці очікують обіцяного миру. Оберіть наступну відповідь.</string>
+    <string name="republic_story_border_2_force" formatted="false">%1$s: Відповідь послабила повстанців, але іноземні санкції загрожують відновленню. Оберіть наступну відповідь.</string>
+    <string name="republic_story_border_2_aid" formatted="false">%1$s: Допомога біженцям сприяла відновленню цивільних і міжнародній співпраці. Оберіть наступну відповідь.</string>
+    <string name="republic_legacy_rebuilt" formatted="false">Відбудована республіка</string>
+    <string name="republic_legacy_rebuilt_desc" formatted="false">Усі регіони завершили відбудову та повернулися до цивільних інституцій.</string>
+    <string name="republic_legacy_iron_order" formatted="false">Залізний порядок</string>
+    <string name="republic_legacy_iron_order_desc" formatted="false">Авторитет залишився високим, але невиконані зобов’язання послабили віру в уряд.</string>
+    <string name="republic_legacy_fragile_peace" formatted="false">Крихкий мир</string>
+    <string name="republic_legacy_fragile_peace_desc" formatted="false">Порушені обіцянки або великі борги роблять республіку вразливою до наступної кризи.</string>
+    <string name="republic_legacy_compromise" formatted="false">Держава компромісів</string>
+    <string name="republic_legacy_compromise_desc" formatted="false">Регіональна автономія завершила конфлікт ціною центрального контролю й доходів.</string>
+    <string name="republic_legacy_consensus" formatted="false">Уряд довіри</string>
+    <string name="republic_legacy_consensus_desc" formatted="false">Виконані обіцянки надали вашим рішенням стійку репутацію.</string>
+    <string name="republic_legacy_survival" formatted="false">Боротьба за виживання</string>
+    <string name="republic_legacy_survival_desc" formatted="false">Ваші рішення сформували республіку, що шукає тривалу рівновагу контролю, довіри та добробуту.</string>
+    <string name="republic_phase_economy" formatted="false">Економіка й утримання</string>
+    <string name="republic_phase_timeline" formatted="false">Попередні рішення</string>
+    <string name="republic_phase_events" formatted="false">Події дня</string>
+    <string name="republic_phase_map" formatted="false">Зміни в регіонах</string>
+    <string name="republic_phase_supply" formatted="false">Мережа постачання</string>
+    <string name="republic_phase_diplomacy" formatted="false">Дипломатія</string>
+    <string name="republic_phase_factions" formatted="false">Операції фракцій</string>
+    <string name="republic_phase_insurgency" formatted="false">Повстання</string>
+    <string name="republic_phase_stability" formatted="false">Стабільність регіонів</string>
+    <string name="republic_phase_advisor" formatted="false">Становище радника</string>
+    <string name="republic_phase_republic" formatted="false">Політика й зобов’язання</string>
+    <string name="republic_phase_order" formatted="false">Наказ гравця</string>
+    <string name="republic_outcome_victory_military" formatted="false">Військова перемога</string>
+    <string name="republic_outcome_victory_political" formatted="false">Політична перемога</string>
+    <string name="republic_outcome_victory_economic" formatted="false">Економічна перемога</string>
+    <string name="republic_outcome_victory_diplomatic" formatted="false">Дипломатична перемога</string>
+    <string name="republic_outcome_defeat_stability" formatted="false">Республіка розпалася</string>
+    <string name="republic_outcome_defeat_authority" formatted="false">Радник утратив владу</string>
+    <string name="republic_outcome_defeat_insurgency" formatted="false">Повстанці захопили республіку</string>
+    <string name="republic_open_negotiation" formatted="false">Відкрити пропозиції домовленостей</string>
+    <string name="log_defeat_objective" formatted="false">Швидка кампанія завершилася до виконання мети: %1$s</string>
+    <string name="ending_defeat_objective_title" formatted="false">Мету не виконано</string>
+    <string name="ending_defeat_objective_desc" formatted="false">Республіка пережила термін кампанії, але мета сценарію залишилася невиконаною.
+%1$s</string>
+    <string name="republic_outcome_defeat_objective" formatted="false">Мету сценарію не виконано</string>
+    <string name="republic_chronicle_final_outcome" formatted="false">Результат: %1$s</string>
+</resources>

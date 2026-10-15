@@ -16,7 +16,9 @@ public enum GameStatus {
     /** The advisor lost all political authority and was dismissed. */
     DEFEAT_AUTHORITY,
     /** Insurgents dominate most of the country. */
-    DEFEAT_INSURGENCY;
+    DEFEAT_INSURGENCY,
+    /** A quick campaign reached its deadline without achieving its scenario objective. */
+    DEFEAT_OBJECTIVE;
 
     public boolean isGameOver() {
         return this != RUNNING;

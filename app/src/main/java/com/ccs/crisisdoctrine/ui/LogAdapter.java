@@ -62,6 +62,7 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
             LogEntry.Kind.AID_STRINGS, LogEntry.Kind.REFUGEE_BACKLASH,
             LogEntry.Kind.DEFEAT_STABILITY,
             LogEntry.Kind.DEFEAT_AUTHORITY, LogEntry.Kind.DEFEAT_INSURGENCY,
+            LogEntry.Kind.DEFEAT_OBJECTIVE,
             LogEntry.Kind.NARRATIVE_GRIM,
             LogEntry.Kind.EMERGENCY_DECLARED, LogEntry.Kind.REGIONS_OVERRUN,
             LogEntry.Kind.TREASURY_DEFAULT,
@@ -130,6 +131,7 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         TEMPLATES.put(LogEntry.Kind.PRESSURE_BREACHED, R.string.log_pressure_breached);
         TEMPLATES.put(LogEntry.Kind.DEFEAT_POST_MORTEM, R.string.log_defeat_post_mortem);
         TEMPLATES.put(LogEntry.Kind.DEFEAT_INSURGENCY, R.string.log_defeat_insurgency);
+        TEMPLATES.put(LogEntry.Kind.DEFEAT_OBJECTIVE, R.string.log_defeat_objective);
         TEMPLATES.put(LogEntry.Kind.DILEMMA_TRUCE_PROMPT, R.string.log_dilemma_truce_prompt);
         TEMPLATES.put(LogEntry.Kind.DILEMMA_TRUCE_ACCEPTED, R.string.log_dilemma_truce_accepted);
         TEMPLATES.put(LogEntry.Kind.DILEMMA_TRUCE_REFUSED, R.string.log_dilemma_truce_refused);
@@ -182,6 +184,8 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
         ICONS.put(LogEntry.Kind.PRESSURE_BREACHED, R.drawable.px_alert);
         ICONS.put(LogEntry.Kind.DEFEAT_POST_MORTEM, R.drawable.px_scroll);
         ICONS.put(LogEntry.Kind.DEFEAT_INSURGENCY, R.drawable.px_skull);
+        ICONS.put(LogEntry.Kind.DEFEAT_OBJECTIVE, R.drawable.px_alert);
+        ICONS.put(LogEntry.Kind.REPUBLIC_EVENT, R.drawable.px_scroll);
         ICONS.put(LogEntry.Kind.DILEMMA_TRUCE_PROMPT, R.drawable.px_alert);
         ICONS.put(LogEntry.Kind.DILEMMA_TRUCE_ACCEPTED, R.drawable.px_whiteflag);
         ICONS.put(LogEntry.Kind.DILEMMA_TRUCE_REFUSED, R.drawable.px_fist);
@@ -273,6 +277,12 @@ public class LogAdapter extends ListAdapter<LogEntry, RecyclerView.ViewHolder> {
 
     /** Turns a language-neutral entry into localized prose. */
     public static String resolveText(Context context, LogEntry entry) {
+        if (entry.getKind() == LogEntry.Kind.REPUBLIC_EVENT) {
+            String[] args = entry.getArgs();
+            if (args.length == 0) return "";
+            return RegionNames.resolve(context, args[0],
+                    (Object[]) java.util.Arrays.copyOfRange(args, 1, args.length));
+        }
         // Generated dispatches have no fixed template: their sentence is chosen from a pool at
         // render time, which is what makes the prose scale without new Kinds.
         if (NarrativeRenderer.isNarrative(entry.getKind())) {

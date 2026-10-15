@@ -23,7 +23,7 @@ import re
 import sys
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RES = os.path.join(PROJECT_DIR, "app", "src", "main", "res", "values", "strings.xml")
+RES = os.path.join(PROJECT_DIR, "app", "src", "main", "res", "values")
 SRC_ROOT = os.path.join(PROJECT_DIR, "app", "src", "main", "java")
 
 STRING_RE = re.compile(r'<string name="([^"]+)"[^>]*>(.*?)</string>', re.S)
@@ -36,10 +36,15 @@ TEXTUAL_HINTS = ("String.valueOf", "getNameKey", "getDescriptionKey", "getRegion
 
 
 def read_templates():
-    body = io.open(RES, encoding="utf-8").read()
     templates = {}
-    for name, value in STRING_RE.findall(body):
-        templates[name] = dict(PLACEHOLDER_RE.findall(value))
+    for filename in sorted(os.listdir(RES)):
+        if not filename.endswith(".xml"):
+            continue
+        body = io.open(os.path.join(RES, filename), encoding="utf-8").read()
+        for name, value in STRING_RE.findall(body):
+            if name in templates:
+                raise ValueError("Duplicate string resource: " + name)
+            templates[name] = dict(PLACEHOLDER_RE.findall(value))
     return templates
 
 
@@ -72,7 +77,7 @@ def split_top_level_args(text, start):
 # doctrine tree shipped rendering "doctrine_branch_security" as its own heading.
 KEY_PREFIXES = (
     "region_", "perk_", "archetype_", "difficulty_", "speaker_", "quote_",
-    "doctrine_", "terrain_", "power_", "diplo_driver_", "faction_prefix_",
+    "doctrine_", "terrain_", "power_", "diplo_driver_", "faction_prefix_", "republic_",
 )
 
 KEY_LITERAL_RE = re.compile(r'"([a-z][a-z0-9_]{3,})"')

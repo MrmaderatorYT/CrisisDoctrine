@@ -121,7 +121,9 @@ public class RegionCardAdapter extends ListAdapter<Region, RegionCardAdapter.Car
                 setTextIfChanged(supplyView, itemView.getContext().getString(
                         R.string.card_supply, region.getSupplyPercent()));
             } else {
-                supplyView.setVisibility(View.GONE);
+                // Preserve the row's height; GONE lets the first card constrain the strip
+                // before a later card needs its supply warning, clipping that card's bars.
+                supplyView.setVisibility(View.INVISIBLE);
             }
             if (insurgencyBar.getProgress() != insurgency) {
                 insurgencyBar.setProgress(insurgency);

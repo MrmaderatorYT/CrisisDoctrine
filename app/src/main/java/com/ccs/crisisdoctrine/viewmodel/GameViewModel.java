@@ -18,6 +18,8 @@ import com.ccs.crisisdoctrine.engine.WorldFactory;
 import com.ccs.crisisdoctrine.engine.WorldGenerator;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.CampaignMode;
+import com.ccs.crisisdoctrine.model.CampaignScenario;
+import com.ccs.crisisdoctrine.model.RepublicAction;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.GameCommand;
 import com.ccs.crisisdoctrine.model.GameState;
@@ -28,6 +30,7 @@ import com.ccs.crisisdoctrine.ui.model.ChoiceFactory;
 import com.ccs.crisisdoctrine.ui.model.ChoiceOption;
 import com.ccs.crisisdoctrine.model.CheatState;
 import com.ccs.crisisdoctrine.ui.model.ChoicePanelState;
+import com.ccs.crisisdoctrine.ui.model.RepublicChoiceFactory;
 import com.ccs.crisisdoctrine.ui.model.TakeoverState;
 
 import java.io.File;
@@ -62,7 +65,7 @@ public class GameViewModel extends AndroidViewModel {
 
     /** Which set of choices the bottom panel is showing. */
     public enum ChoicePanel {
-        SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, SETUP_WORLD,
+        SETUP_HOME, SETUP_ARCHETYPE, SETUP_DIFFICULTY, SETUP_SCENARIO, SETUP_WORLD,
         HOW_TO_PLAY,
         /** Ordinary play. Which options appear is decided by {@link ChoiceSegment}. */
         IN_GAME,
@@ -72,6 +75,7 @@ public class GameViewModel extends AndroidViewModel {
         POSTURES,
         DIPLOMACY,
         INTELLIGENCE,
+        REPUBLIC,
         /** The debug switches. Reached from Settings, and only during a campaign. */
         CHEATS,
         GAME_OVER
@@ -100,6 +104,7 @@ public class GameViewModel extends AndroidViewModel {
     private static final String PREF_REGIONS_EXPANDED = "regions_expanded";
     private static final String PREF_REGION_MAP = "region_map_mode";
     private static final String SAVE_FILE = "campaign.save";
+    private static final String COMPLETED_FILE = "completed_campaign.save";
     private static final String JOURNAL_FILE = "journal.save";
     private static final int JOURNAL_PERSIST_LIMIT = 300;
 
@@ -169,6 +174,11 @@ public class GameViewModel extends AndroidViewModel {
     private AdvisorArchetype pendingArchetype;
     private Difficulty pendingDifficulty;
     private CampaignMode pendingCampaignMode = CampaignMode.STANDARD;
+    private CampaignScenario pendingScenario = CampaignScenario.STANDARD;
+    private final MutableLiveData<Boolean> chronicleAvailable = new MutableLiveData<>(false);
+    private final MutableLiveData<GameState> completedChronicle = new MutableLiveData<>();
+    private String republicPanel = "hub";
+    private String republicTarget;
     private int soundedJournalSize;
 
     public GameViewModel(@NonNull Application application) {
@@ -184,7 +194,10 @@ public class GameViewModel extends AndroidViewModel {
         // Seeded off the main thread: the setup panel renders correctly with no save, and the
         // "Continue campaign" button appears as soon as the check comes back.
         saveAvailable.setValue(false);
-        ioExecutor.execute(() -> saveAvailable.postValue(saveFile().exists()));
+        ioExecutor.execute(() -> {
+            saveAvailable.postValue(saveFile().exists());
+            chronicleAvailable.postValue(completedFile().exists());
+        });
 
         // The panel is derived, not stored. Four inputs decide what the player can do, and every
         // one of them changes independently — which is why the old code re-read GameState from
@@ -193,6 +206,7 @@ public class GameViewModel extends AndroidViewModel {
         choices.addSource(gameState, state -> recomputeChoices());
         choices.addSource(choicePanel, panel -> recomputeChoices());
         choices.addSource(saveAvailable, available -> recomputeChoices());
+        choices.addSource(chronicleAvailable, available -> recomputeChoices());
         choices.addSource(engineFaulted, faulted -> recomputeChoices());
         choices.addSource(segment, value -> recomputeChoices());
         choices.addSource(soundEnabled, value -> recomputeChoices());
@@ -269,7 +283,8 @@ public class GameViewModel extends AndroidViewModel {
         switch (panel) {
             case SETUP_HOME:
                 publishChoices(ChoiceFactory.setupHome(
-                        Boolean.TRUE.equals(saveAvailable.getValue())));
+                        Boolean.TRUE.equals(saveAvailable.getValue()),
+                        Boolean.TRUE.equals(chronicleAvailable.getValue())));
                 return;
             case SETUP_ARCHETYPE:
                 publishChoices(ChoiceFactory.setupArchetype());
@@ -279,6 +294,9 @@ public class GameViewModel extends AndroidViewModel {
                 return;
             case SETUP_WORLD:
                 publishChoices(ChoiceFactory.setupWorld());
+                return;
+            case SETUP_SCENARIO:
+                publishChoices(ChoiceFactory.setupScenario());
                 return;
             case CHEATS: {
                 // Rendered from the snapshot, so the rows show what the engine actually applied
@@ -325,6 +343,10 @@ public class GameViewModel extends AndroidViewModel {
         }
         if (panel == ChoicePanel.INTELLIGENCE) {
             publishChoices(ChoiceFactory.intelligence(state));
+            return;
+        }
+        if (panel == ChoicePanel.REPUBLIC) {
+            publishChoices(RepublicChoiceFactory.create(state, republicPanel, republicTarget));
             return;
         }
 
@@ -391,6 +413,7 @@ public class GameViewModel extends AndroidViewModel {
                 || panel == ChoicePanel.SETUP_HOME
                 || panel == ChoicePanel.SETUP_ARCHETYPE
                 || panel == ChoicePanel.SETUP_DIFFICULTY
+                || panel == ChoicePanel.SETUP_SCENARIO
                 || panel == ChoicePanel.SETUP_WORLD
                 || panel == ChoicePanel.HOW_TO_PLAY
                 || (panel == ChoicePanel.SETTINGS && engine == null);
@@ -452,7 +475,7 @@ public class GameViewModel extends AndroidViewModel {
         }
         ChoicePanel open = choicePanel.getValue();
         if (open == ChoicePanel.POSTURES || open == ChoicePanel.DIPLOMACY
-                || open == ChoicePanel.INTELLIGENCE) {
+                || open == ChoicePanel.INTELLIGENCE || open == ChoicePanel.REPUBLIC) {
             choicePanel.setValue(ChoicePanel.IN_GAME);
         }
         if (segment.getValue() != next) {
@@ -529,6 +552,9 @@ public class GameViewModel extends AndroidViewModel {
         pendingArchetype = null;
         pendingDifficulty = null;
         pendingCampaignMode = CampaignMode.STANDARD;
+        pendingScenario = CampaignScenario.STANDARD;
+        republicPanel = "hub";
+        republicTarget = null;
         engineFaulted.setValue(false);
         choicePanel.setValue(ChoicePanel.SETUP_ARCHETYPE);
     }
@@ -540,6 +566,11 @@ public class GameViewModel extends AndroidViewModel {
 
     public void chooseDifficulty(Difficulty difficulty) {
         pendingDifficulty = difficulty;
+        choicePanel.setValue(ChoicePanel.SETUP_SCENARIO);
+    }
+
+    public void chooseScenario(CampaignScenario scenario) {
+        pendingScenario = scenario;
         choicePanel.setValue(ChoicePanel.SETUP_WORLD);
     }
 
@@ -570,7 +601,7 @@ public class GameViewModel extends AndroidViewModel {
         List<Region> world = regionCount <= 0
                 ? WorldFactory.createInitialWorld()
                 : WorldGenerator.generate(seed, regionCount);
-        engine = new GameEngine(world, seed, archetype, difficulty, campaignMode);
+        engine = new GameEngine(world, seed, archetype, difficulty, campaignMode, pendingScenario);
         wireEngine();
         engine.start();
         choicePanel.setValue(ChoicePanel.IN_GAME);
@@ -646,6 +677,9 @@ public class GameViewModel extends AndroidViewModel {
             case CONTINUE_CAMPAIGN:
                 continueCampaign();
                 break;
+            case LOAD_LAST_CHRONICLE:
+                loadLastChronicle();
+                break;
             case BEGIN_NEW_CAMPAIGN:
                 beginNewCampaignSetup();
                 break;
@@ -678,6 +712,13 @@ public class GameViewModel extends AndroidViewModel {
                 chooseWorld(regions);
                 break;
             }
+            case CHOOSE_SCENARIO:
+                chooseScenario(parseEnum(CampaignScenario.class, option.getOperand(),
+                        CampaignScenario.STANDARD));
+                break;
+            case BACK_TO_SCENARIO:
+                choicePanel.setValue(ChoicePanel.SETUP_SCENARIO);
+                break;
             case BACK_TO_SETUP_HOME:
                 backToSetupHome();
                 break;
@@ -740,6 +781,30 @@ public class GameViewModel extends AndroidViewModel {
                     choicePanel.setValue(ChoicePanel.INTELLIGENCE);
                 }
                 break;
+            case OPEN_REPUBLIC:
+                openRepublicPanel("hub", null);
+                break;
+            case OPEN_REPUBLIC_PANEL:
+                openRepublicPanel(option.getOperand(), null);
+                break;
+            case SELECT_FIGURE:
+                openRepublicPanel("figure", option.getOperand());
+                break;
+            case SELECT_NEGOTIATION:
+                openRepublicPanel("negotiation", option.getOperand());
+                break;
+            case SELECT_RECOVERY:
+                openRepublicPanel("recovery_region", option.getOperand());
+                break;
+            case RUN_REPUBLIC_ACTION:
+                if (engine != null && option.getOperand() != null) {
+                    String[] parts = option.getOperand().split("\\|", 2);
+                    RepublicAction action = parseEnum(RepublicAction.class, parts[0], null);
+                    if (action != null && parts.length == 2) {
+                        engine.requestRepublicAction(action, parts[1]);
+                    }
+                }
+                break;
             case RUN_INTEL_OPERATION:
                 if (engine != null && option.getOperand() != null) {
                     engine.requestIntelOperation(option.getOperand());
@@ -747,7 +812,7 @@ public class GameViewModel extends AndroidViewModel {
                 break;
             case NEGOTIATE_FACTION:
                 if (engine != null && option.getOperand() != null) {
-                    engine.requestFactionNegotiation(option.getOperand());
+                    openRepublicPanel("negotiation", option.getOperand());
                 }
                 break;
             case SIGN_AGREEMENT:
@@ -816,6 +881,21 @@ public class GameViewModel extends AndroidViewModel {
         choicePanel.setValue(ChoicePanel.IN_GAME);
     }
 
+    public void openRepublicPanel(String panel, String target) {
+        if (engine == null) return;
+        republicPanel = panel == null ? "hub" : panel;
+        republicTarget = target;
+        // Reopening a subsection uses the same enum value; recompute explicitly as the route
+        // changes independently of LiveData's outer panel state.
+        choicePanel.setValue(ChoicePanel.REPUBLIC);
+        recomputeChoices();
+    }
+
+    public void backFromRepublic() {
+        if ("hub".equals(republicPanel)) backToMain();
+        else openRepublicPanel("hub", null);
+    }
+
     public void issueOrder(PolicyDecision decision) {
         if (engine != null && orderRegionId != null) {
             engine.requestOrder(new GameCommand(decision, orderRegionId));
@@ -826,6 +906,7 @@ public class GameViewModel extends AndroidViewModel {
     public void nextDay() {
         if (engine != null) {
             engine.requestNextDay();
+            openRepublicPanel("briefing", null);
         }
     }
 
@@ -1017,6 +1098,33 @@ public class GameViewModel extends AndroidViewModel {
         return new File(getApplication().getFilesDir(), SAVE_FILE);
     }
 
+    private File completedFile() {
+        return new File(getApplication().getFilesDir(), COMPLETED_FILE);
+    }
+
+    public LiveData<GameState> getCompletedChronicle() { return completedChronicle; }
+
+    public void clearCompletedChronicle() { completedChronicle.setValue(null); }
+
+    /** A detached read-only engine publishes the archive without replacing a running campaign. */
+    private void loadLastChronicle() {
+        ioExecutor.execute(() -> {
+            try {
+                String saved = new String(Files.readAllBytes(completedFile().toPath()),
+                        StandardCharsets.UTF_8);
+                GameEngine archived = GameEngine.fromSave(saved);
+                archived.setListener(state -> {
+                    completedChronicle.postValue(state);
+                    archived.shutdown();
+                });
+                archived.startRestored();
+            } catch (IOException | RuntimeException e) {
+                LOG.log(Level.WARNING, "Could not read last campaign chronicle", e);
+                chronicleAvailable.postValue(false);
+            }
+        });
+    }
+
     private File journalFile() {
         return new File(getApplication().getFilesDir(), JOURNAL_FILE);
     }
@@ -1045,8 +1153,15 @@ public class GameViewModel extends AndroidViewModel {
                 LOG.log(Level.WARNING, "Could not encode campaign autosave", e);
                 return;
             }
-            if (writeAtomically(saveFile(), encodedCampaign)) {
-                saveAvailable.postValue(true);
+            boolean completed = data.getStatus().isGameOver();
+            if (writeAtomically(completed ? completedFile() : saveFile(), encodedCampaign)) {
+                if (completed) {
+                    chronicleAvailable.postValue(true);
+                    // An older running snapshot may have completed its I/O after the terminal
+                    // listener cleared this flag. The archive commit is the final write.
+                    saveAvailable.postValue(false);
+                }
+                else saveAvailable.postValue(true);
             }
         });
     }

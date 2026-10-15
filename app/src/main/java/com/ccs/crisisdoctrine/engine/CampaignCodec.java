@@ -4,6 +4,7 @@ import com.ccs.crisisdoctrine.model.Advisor;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.CheatState;
 import com.ccs.crisisdoctrine.model.CampaignMode;
+import com.ccs.crisisdoctrine.model.CampaignScenario;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.Faction;
@@ -17,8 +18,11 @@ import com.ccs.crisisdoctrine.model.PendingDilemma;
 import com.ccs.crisisdoctrine.model.PendingPerkOffer;
 import com.ccs.crisisdoctrine.model.Perk;
 import com.ccs.crisisdoctrine.model.Region;
+import com.ccs.crisisdoctrine.model.RegionalFigure;
+import com.ccs.crisisdoctrine.model.RepublicState;
 import com.ccs.crisisdoctrine.model.Terrain;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -32,10 +36,10 @@ import java.util.Set;
 /**
  * Serializes a campaign to a line-based {@code key=value} text format and back.
  *
- * <p>Deliberately not JSON: every value in the schema is a number, an enum name or a
- * region id — controlled tokens with no spaces or quoting — so a line format parses
- * trivially, stays human-readable in a bug report, and needs zero dependencies (the
- * codec runs on the plain JVM, like the rest of the engine).</p>
+ * <p>The core values are numbers, enum names and controlled ids. Format 5 stores
+ * player-facing names and narrative arguments as UTF-8 Base64 subfields, so arbitrary
+ * text (including newlines and record separators) cannot alter the save structure.
+ * The codec stays dependency-free and runs on the plain JVM.</p>
  *
  * <h2>Compound records are named, not positional</h2>
  *
@@ -63,9 +67,11 @@ import java.util.Set;
 final class CampaignCodec {
 
     /** Bump when the schema changes; older saves are migrated, never rejected. */
-    private static final int FORMAT_VERSION = 4;
+    private static final int FORMAT_VERSION = 5;
 
     private static final String NONE = "-";
+    private static final String BASE64_ALPHABET =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
     private CampaignCodec() {
         // Static utility class.
@@ -132,6 +138,7 @@ final class CampaignCodec {
         String pendingDilemmaRegionId;
         PendingPerkOffer pendingPerkOffer;
         final List<GameEngine.DelayedEvent> delayedEvents = new ArrayList<>();
+        RepublicState republic = new RepublicState();
 
         /** Faction id → decoded subfields. */
         final Map<String, Map<String, String>> factionStates = new LinkedHashMap<>();
@@ -255,12 +262,14 @@ final class CampaignCodec {
         }
         out.append("delayed=").append(delayed.length() == 0 ? NONE : delayed).append('\n');
 
+        encodeRepublic(out, save.republic);
+
         for (Faction faction : factions) {
             out.append("faction=")
                     .append("id=").append(faction.getId()).append('|')
                     .append("prefix=").append(faction.getNamePrefixId()).append('|')
-                    .append("root=").append(faction.getRootName()).append('|')
-                    .append("leader=").append(faction.getLeaderName()).append('|')
+                    .append("root64=").append(encodeText(faction.getRootName())).append('|')
+                    .append("leader64=").append(encodeText(faction.getLeaderName())).append('|')
                     .append("ideology=").append(faction.getIdeology().name()).append('|')
                     .append("home=").append(faction.getHomeRegionId()).append('|')
                     .append("treasury=").append(faction.getTreasury()).append('|')
@@ -278,6 +287,7 @@ final class CampaignCodec {
         for (Region region : regions) {
             Army garrison = region.getGarrison();
             InsurgentCell cell = region.getInsurgentCell();
+            RegionalFigure figure = region.getRegionalFigure();
             out.append("region=")
                     .append("id=").append(region.getId()).append('|')
                     .append("stab=").append(region.getStability()).append('|')
@@ -289,6 +299,7 @@ final class CampaignCodec {
                     .append("budget=").append(region.getBudgetPerTick()).append('|')
                     .append("fighters=").append(cell.getFighters()).append('|')
                     .append("funding=").append(cell.getFunding()).append('|')
+                    .append("cellFaction64=").append(encodeText(cell.getFactionId())).append('|')
                     .append("army=").append(garrison == null
                             ? NONE : garrison.getUnitCount() + ":" + garrison.getExperience())
                     .append('|')
@@ -297,7 +308,7 @@ final class CampaignCodec {
                     // hardcoded and silently fatal the moment one was generated: restore
                     // rebuilt Veridia and matched saved metrics by id, so a generated
                     // campaign came back as a different country with none of its state.
-                    .append("name=").append(region.getNameKey()).append('|')
+                    .append("name64=").append(encodeText(region.getNameKey())).append('|')
                     .append("terrain=").append(region.getTerrain().name()).append('|')
                     .append("x=").append(region.getMapX()).append('|')
                     .append("y=").append(region.getMapY()).append('|')
@@ -306,6 +317,10 @@ final class CampaignCodec {
                     .append("hub=").append(region.isSupplyHub()).append('|')
                     .append("portClosed=").append(region.getPortClosedDays()).append('|')
                     .append("escort=").append(region.getConvoyEscortDays()).append('|')
+                    .append("figureName64=").append(encodeText(
+                            figure == null ? null : figure.getName())).append('|')
+                    .append("figureRole=").append(figure == null ? NONE : figure.getRole().name())
+                    .append('|')
                     .append("cut=").append(joinCuts(region))
                     .append('\n');
         }
@@ -503,6 +518,8 @@ final class CampaignCodec {
                 }
                 case "faction": {
                     Map<String, String> f = parseRecord(value);
+                    readEncodedText(f, "root");
+                    readEncodedText(f, "leader");
                     String id = f.get("id");
                     if (id != null) {
                         save.factionStates.put(id, f);
@@ -511,12 +528,25 @@ final class CampaignCodec {
                 }
                 case "region": {
                     Map<String, String> f = parseRecord(value, REGION_FIELDS);
+                    readEncodedText(f, "name");
                     String id = f.get("id");
                     if (id != null) {
                         save.regionStates.put(id, f);
                     }
                     break;
                 }
+                case "republic":
+                case "republicStory":
+                case "republicPromise":
+                case "republicFigure":
+                case "republicSettlement":
+                case "republicRecoveryAction":
+                case "republicChronicle":
+                case "republicHistory":
+                case "republicBriefing":
+                case "republicChange":
+                    decodeRepublicRecord(save.republic, key, parseRecord(value));
+                    break;
                 default:
                     break; // Unknown keys are ignored for forward compatibility.
             }
@@ -535,6 +565,220 @@ final class CampaignCodec {
         return save;
     }
 
+    private static void encodeRepublic(StringBuilder out, RepublicState state) {
+        RepublicState r = state == null ? new RepublicState() : state;
+        out.append("republic=scenario=").append(r.scenario == null
+                        ? CampaignScenario.STANDARD : r.scenario)
+                .append("|initialized=").append(r.initialized)
+                .append("|nextStoryDay=").append(r.nextStoryDay)
+                .append("|storySequence=").append(r.storySequence)
+                .append("|recoveryActive=").append(r.recoveryActive)
+                .append("|recoveryProgress=").append(r.recoveryProgress)
+                .append("|completedStories=").append(r.completedStories)
+                .append("|keptPromises=").append(r.keptPromises)
+                .append("|brokenPromises=").append(r.brokenPromises)
+                .append("|objectiveCompleted=").append(r.objectiveCompleted)
+                .append("|objectiveProgress=").append(r.objectiveProgress).append('\n');
+        if (r.story != null) {
+            RepublicState.Story s = r.story;
+            out.append("republicStory=id64=").append(encodeText(s.id))
+                    .append("|region64=").append(encodeText(s.regionId))
+                    .append("|stage=").append(s.stage)
+                    .append("|due=").append(s.dueDay)
+                    .append("|branch64=").append(encodeText(s.branch))
+                    .append("|awaitingChoice=").append(s.awaitingChoice)
+                    .append("|lostOutput=").append(s.lostOutput).append('\n');
+        }
+        for (RepublicState.Promise p : r.promises) {
+            out.append("republicPromise=id64=").append(encodeText(p.id))
+                    .append("|region64=").append(encodeText(p.regionId))
+                    .append("|deadline=").append(p.deadline)
+                    .append("|status=").append(p.status == null
+                            ? RepublicState.PromiseStatus.PENDING : p.status)
+                    .append("|objective64=").append(encodeText(p.objective))
+                    .append("|target=").append(p.targetProgress)
+                    .append("|progress=").append(p.progress).append('\n');
+        }
+        for (Map.Entry<String, RepublicState.FigureStats> entry : r.figures.entrySet()) {
+            RepublicState.FigureStats f = entry.getValue();
+            out.append("republicFigure=region64=").append(encodeText(entry.getKey()))
+                    .append("|loyalty=").append(f.loyalty)
+                    .append("|competence=").append(f.competence)
+                    .append("|ambition=").append(f.ambition)
+                    .append("|lastAction=").append(f.lastActionDay)
+                    .append("|replacements=").append(f.replacements).append('\n');
+        }
+        for (Map.Entry<String, RepublicState.Settlement> entry : r.settlements.entrySet()) {
+            RepublicState.Settlement s = entry.getValue();
+            out.append("republicSettlement=faction64=").append(encodeText(entry.getKey()))
+                    .append("|ceasefireUntil=").append(s.ceasefireUntil)
+                    .append("|autonomous=").append(s.autonomous)
+                    .append("|amnesty=").append(s.amnesty)
+                    .append("|sponsorCut=").append(s.sponsorCut)
+                    .append("|agreementDay=").append(s.agreementDay).append('\n');
+        }
+        for (String action : r.recoveryActions) {
+            out.append("republicRecoveryAction=id64=").append(encodeText(action)).append('\n');
+        }
+        for (RepublicState.ChronicleEntry e : r.chronicle) {
+            out.append("republicChronicle=day=").append(e.day).append('|');
+            encodeBriefingItem(out, e);
+        }
+        for (RepublicState.HistoryPoint h : r.history) {
+            out.append("republicHistory=day=").append(h.day)
+                    .append("|authority=").append(h.authority)
+                    .append("|stability=").append(h.stability)
+                    .append("|treasury=").append(h.treasury)
+                    .append("|debt=").append(h.debt).append('\n');
+        }
+        for (RepublicState.BriefingItem b : r.briefing) {
+            out.append("republicBriefing=");
+            encodeBriefingItem(out, b);
+        }
+        for (RepublicState.BriefingItem b : r.changes) {
+            out.append("republicChange=");
+            encodeBriefingItem(out, b);
+        }
+    }
+
+    private static void encodeBriefingItem(StringBuilder out, RepublicState.BriefingItem item) {
+        String[] args = item.args == null ? new String[0] : item.args;
+        out.append("key64=").append(encodeText(item.key)).append("|argCount=").append(args.length);
+        for (int i = 0; i < args.length; i++) {
+            out.append("|arg").append(i).append("64=").append(encodeText(args[i]));
+        }
+        out.append('\n');
+    }
+
+    /** Optional feature records fail locally; older campaigns retain their core simulation. */
+    private static void decodeRepublicRecord(RepublicState r, String key, Map<String, String> f) {
+        switch (key) {
+            case "republic":
+                try { r.scenario = CampaignScenario.valueOf(f.get("scenario")); }
+                catch (RuntimeException ignored) { r.scenario = CampaignScenario.STANDARD; }
+                r.initialized = Boolean.parseBoolean(f.get("initialized"));
+                r.nextStoryDay = readLong(f, "nextStoryDay", r.nextStoryDay);
+                r.storySequence = readInt(f, "storySequence", 0);
+                r.recoveryActive = Boolean.parseBoolean(f.get("recoveryActive"));
+                r.recoveryProgress = readFinite(f, "recoveryProgress", 0.0);
+                r.completedStories = readInt(f, "completedStories", 0);
+                r.keptPromises = readInt(f, "keptPromises", 0);
+                r.brokenPromises = readInt(f, "brokenPromises", 0);
+                r.objectiveCompleted = Boolean.parseBoolean(f.get("objectiveCompleted"));
+                r.objectiveProgress = readFinite(f, "objectiveProgress", 0.0);
+                break;
+            case "republicStory": {
+                RepublicState.Story s = new RepublicState.Story();
+                s.id = decodeText(f.get("id64"), null);
+                s.regionId = decodeText(f.get("region64"), null);
+                if (s.id == null || s.regionId == null) break;
+                s.stage = readInt(f, "stage", 0);
+                s.dueDay = readLong(f, "due", 0);
+                s.branch = decodeText(f.get("branch64"), "");
+                s.awaitingChoice = !f.containsKey("awaitingChoice")
+                        || Boolean.parseBoolean(f.get("awaitingChoice"));
+                s.lostOutput = readFinite(f, "lostOutput", 0.0);
+                r.story = s;
+                break;
+            }
+            case "republicPromise": {
+                RepublicState.Promise p = new RepublicState.Promise();
+                p.id = decodeText(f.get("id64"), null);
+                p.regionId = decodeText(f.get("region64"), null);
+                p.objective = decodeText(f.get("objective64"), null);
+                if (p.id == null || p.regionId == null || p.objective == null) break;
+                p.deadline = readLong(f, "deadline", 0);
+                try { p.status = RepublicState.PromiseStatus.valueOf(f.get("status")); }
+                catch (RuntimeException ignored) { p.status = RepublicState.PromiseStatus.PENDING; }
+                p.targetProgress = readFinite(f, "target", 0.0);
+                p.progress = readFinite(f, "progress", 0.0);
+                r.promises.add(p);
+                break;
+            }
+            case "republicFigure": {
+                String region = decodeText(f.get("region64"), null);
+                if (region == null) break;
+                RepublicState.FigureStats figure = new RepublicState.FigureStats();
+                figure.loyalty = readFinite(f, "loyalty", 50.0);
+                figure.competence = readFinite(f, "competence", 50.0);
+                figure.ambition = readFinite(f, "ambition", 50.0);
+                figure.lastActionDay = readLong(f, "lastAction", -1);
+                figure.replacements = readInt(f, "replacements", 0);
+                r.figures.put(region, figure);
+                break;
+            }
+            case "republicSettlement": {
+                String faction = decodeText(f.get("faction64"), null);
+                if (faction == null) break;
+                RepublicState.Settlement s = new RepublicState.Settlement();
+                s.ceasefireUntil = readLong(f, "ceasefireUntil", 0);
+                s.autonomous = Boolean.parseBoolean(f.get("autonomous"));
+                s.amnesty = Boolean.parseBoolean(f.get("amnesty"));
+                s.sponsorCut = Boolean.parseBoolean(f.get("sponsorCut"));
+                s.agreementDay = readLong(f, "agreementDay", 0);
+                r.settlements.put(faction, s);
+                break;
+            }
+            case "republicRecoveryAction": {
+                String action = decodeText(f.get("id64"), null);
+                if (action != null) r.recoveryActions.add(action);
+                break;
+            }
+            case "republicChronicle": {
+                RepublicState.BriefingItem b = decodeBriefingItem(f);
+                if (b != null) r.chronicle.add(new RepublicState.ChronicleEntry(
+                        readLong(f, "day", 0), b.key, b.args));
+                break;
+            }
+            case "republicHistory":
+                r.history.add(new RepublicState.HistoryPoint(readLong(f, "day", 0),
+                        readFinite(f, "authority", 0.0), readFinite(f, "stability", 0.0),
+                        readFinite(f, "treasury", 0.0), readFinite(f, "debt", 0.0)));
+                break;
+            case "republicBriefing": {
+                RepublicState.BriefingItem b = decodeBriefingItem(f);
+                if (b != null) r.briefing.add(b);
+                break;
+            }
+            case "republicChange": {
+                RepublicState.BriefingItem b = decodeBriefingItem(f);
+                if (b != null) r.changes.add(b);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
+    private static RepublicState.BriefingItem decodeBriefingItem(Map<String, String> fields) {
+        String key = decodeText(fields.get("key64"), null);
+        if (key == null) return null;
+        int count = readInt(fields, "argCount", 0);
+        // No retention trimming here: the director bounds histories, and reload must preserve
+        // every retained entry. Only a corrupted allocation request is refused locally.
+        if (count < 0 || count > 1024) return null;
+        String[] args = new String[count];
+        for (int i = 0; i < count; i++) {
+            args[i] = decodeText(fields.get("arg" + i + "64"), null);
+        }
+        return new RepublicState.BriefingItem(key, args);
+    }
+
+    private static long readLong(Map<String, String> fields, String name, long fallback) {
+        try { return Long.parseLong(fields.get(name)); }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+
+    private static int readInt(Map<String, String> fields, String name, int fallback) {
+        try { return Integer.parseInt(fields.get(name)); }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+
+    private static double readFinite(Map<String, String> fields, String name, double fallback) {
+        double value = readDouble(fields, name, fallback);
+        return Double.isNaN(value) || Double.isInfinite(value) ? fallback : value;
+    }
+
     private static String joinOrNone(Set<String> ids) {
         if (ids.isEmpty()) {
             return NONE;
@@ -547,6 +791,63 @@ final class CampaignCodec {
             out.append(id);
         }
         return out.toString();
+    }
+
+    private static String encodeText(String text) {
+        if (text == null) return NONE;
+        // java.util.Base64 requires Android 26; the campaign still supports Android 24.
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        StringBuilder encoded = new StringBuilder((bytes.length + 2) / 3 * 4);
+        for (int i = 0; i < bytes.length; i += 3) {
+            int a = bytes[i] & 0xff;
+            int b = i + 1 < bytes.length ? bytes[i + 1] & 0xff : 0;
+            int c = i + 2 < bytes.length ? bytes[i + 2] & 0xff : 0;
+            encoded.append(BASE64_ALPHABET.charAt(a >>> 2));
+            encoded.append(BASE64_ALPHABET.charAt(((a & 3) << 4) | (b >>> 4)));
+            encoded.append(i + 1 < bytes.length
+                    ? BASE64_ALPHABET.charAt(((b & 15) << 2) | (c >>> 6)) : '=');
+            encoded.append(i + 2 < bytes.length ? BASE64_ALPHABET.charAt(c & 63) : '=');
+        }
+        return encoded.toString();
+    }
+
+    private static String decodeText(String token, String fallback) {
+        if (token == null || NONE.equals(token)) {
+            return fallback;
+        }
+        try {
+            if (token.length() % 4 != 0) return fallback;
+            int padding = token.endsWith("==") ? 2 : token.endsWith("=") ? 1 : 0;
+            byte[] bytes = new byte[token.length() / 4 * 3 - padding];
+            int out = 0;
+            for (int i = 0; i < token.length(); i += 4) {
+                int a = BASE64_ALPHABET.indexOf(token.charAt(i));
+                int b = BASE64_ALPHABET.indexOf(token.charAt(i + 1));
+                char cToken = token.charAt(i + 2);
+                char dToken = token.charAt(i + 3);
+                int c = cToken == '=' ? 0 : BASE64_ALPHABET.indexOf(cToken);
+                int d = dToken == '=' ? 0 : BASE64_ALPHABET.indexOf(dToken);
+                if (a < 0 || b < 0 || c < 0 || d < 0
+                        || (cToken == '=' && dToken != '=')
+                        || ((cToken == '=' || dToken == '=') && i + 4 != token.length())) {
+                    return fallback;
+                }
+                bytes[out++] = (byte) ((a << 2) | (b >>> 4));
+                if (out < bytes.length) bytes[out++] = (byte) ((b << 4) | (c >>> 2));
+                if (out < bytes.length) bytes[out++] = (byte) ((c << 6) | d);
+            }
+            return new String(bytes, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException ignored) {
+            return fallback;
+        }
+    }
+
+    /** Keeps the old raw field when an encoded field is absent or damaged. */
+    private static void readEncodedText(Map<String, String> fields, String name) {
+        String decoded = decodeText(fields.get(name + "64"), fields.get(name));
+        if (decoded != null) {
+            fields.put(name, decoded);
+        }
     }
 
     private static void readIds(String value, Set<String> into) {
@@ -631,6 +932,15 @@ final class CampaignCodec {
                     (int) readDouble(f, "x", 0.0), (int) readDouble(f, "y", 0.0),
                     readDouble(f, "pop", 100.0));
             rebuilt.setSupplyHub(Boolean.parseBoolean(f.get("hub")));
+            String figureName = decodeText(f.get("figureName64"), null);
+            if (figureName != null) {
+                try {
+                    rebuilt.setRegionalFigure(new RegionalFigure(figureName,
+                            RegionalFigure.Role.valueOf(f.get("figureRole"))));
+                } catch (RuntimeException ignored) {
+                    // Missing figures are deterministically filled by the restored engine.
+                }
+            }
             String cut = f.get("cut");
             if (cut != null && !NONE.equals(cut)) {
                 for (String pair : cut.split(",")) {
@@ -861,8 +1171,11 @@ final class CampaignCodec {
             region.setBudgetPerTick(readDouble(f, "budget", region.getBudgetPerTick()));
             region.closePort((int) readDouble(f, "portClosed", 0.0));
             region.protectConvoys((int) readDouble(f, "escort", 0.0));
-            region.setInsurgentCell(new InsurgentCell(
-                    (int) readDouble(f, "fighters", 0.0), readDouble(f, "funding", 0.0)));
+            InsurgentCell cell = new InsurgentCell(
+                    (int) readDouble(f, "fighters", 0.0), readDouble(f, "funding", 0.0));
+            String factionId = decodeText(f.get("cellFaction64"), null);
+            if (factionId != null) cell.setFactionId(factionId);
+            region.setInsurgentCell(cell);
 
             String army = f.get("army");
             if (army == null || NONE.equals(army)) {

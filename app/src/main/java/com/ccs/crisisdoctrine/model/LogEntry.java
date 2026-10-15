@@ -42,6 +42,8 @@ public final class LogEntry {
         QUOTE,
         // Persistence
         CAMPAIGN_RESUMED,
+        /** Localized republic chronicle event: resource key followed by substitution slots. */
+        REPUBLIC_EVENT,
         // Order results
         ORDER_DEPLOY, ORDER_WITHDRAW, ORDER_SWEEP, ORDER_INFRA, ORDER_ANTICORR, ORDER_HEARTS,
         ORDER_DEPOT,
@@ -65,7 +67,7 @@ public final class LogEntry {
         AGREEMENT_SIGNED,
         // Endings
         VICTORY_MILITARY, VICTORY_POLITICAL, VICTORY_ECONOMIC, VICTORY_DIPLOMATIC,
-        DEFEAT_STABILITY, DEFEAT_AUTHORITY, DEFEAT_INSURGENCY,
+        DEFEAT_STABILITY, DEFEAT_AUTHORITY, DEFEAT_INSURGENCY, DEFEAT_OBJECTIVE,
         /** Two-step pressure warnings, and the line that explains a loss after it happens. */
         PRESSURE_WARNING, PRESSURE_CRITICAL, PRESSURE_BREACHED, DEFEAT_POST_MORTEM
     }

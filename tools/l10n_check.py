@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Localization guard for values/strings.xml against every values-<locale>/strings.xml.
+Localization guard for all XML string resources against every translated values folder.
 
 Checks, in order of how quietly each one breaks in production:
 
@@ -35,6 +35,18 @@ def read_strings(path):
     return dict(STRING_RE.findall(body))
 
 
+def read_folder_strings(folder):
+    result = {}
+    for filename in sorted(os.listdir(os.path.join(RES_DIR, folder))):
+        if not filename.endswith(".xml"):
+            continue
+        for key, value in read_strings(os.path.join(RES_DIR, folder, filename)).items():
+            if key in result:
+                raise ValueError("Duplicate string resource in %s: %s" % (folder, key))
+            result[key] = value
+    return result
+
+
 def read_arrays(folder):
     """
     Narrative pools, as {name: item count}.
@@ -63,7 +75,7 @@ def main():
     base_path = os.path.join(RES_DIR, "values", "strings.xml")
     if not os.path.exists(base_path):
         sys.exit("base strings.xml not found at %s" % base_path)
-    base = read_strings(base_path)
+    base = read_folder_strings("values")
 
     problems = []
 
@@ -82,12 +94,14 @@ def main():
     # names neither the file nor the string, so it is expensive to find by hand — and easy to
     # reintroduce every time prose is added.
     for folder in ["values"] + [n for n in os.listdir(RES_DIR) if n.startswith("values-")]:
-        for filename in ("strings.xml", "narrative.xml"):
+        for filename in sorted(os.listdir(os.path.join(RES_DIR, folder))):
+            if not filename.endswith(".xml"):
+                continue
             path = os.path.join(RES_DIR, folder, filename)
             if not os.path.exists(path):
                 continue
             body = io.open(path, encoding="utf-8").read()
-            for pattern in (r"<string name=\"([^\"]+)\">(.*?)</string>",
+            for pattern in (r"<string name=\"([^\"]+)\"[^>]*>(.*?)</string>",
                             r"<item>(.*?)</item>"):
                 for match in re.finditer(pattern, body, re.S):
                     text = match.group(match.lastindex)
@@ -114,8 +128,8 @@ def main():
 
     for locale in locales:
         path = os.path.join(RES_DIR, locale, "strings.xml")
-        translated = read_strings(path)
-        label = "%s/strings.xml" % locale
+        translated = read_folder_strings(locale)
+        label = "%s" % locale
 
         for key in sorted(set(base) - set(translated)):
             problems.append("%s: missing key %s" % (label, key))

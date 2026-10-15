@@ -60,6 +60,9 @@ final class FactionPhase {
 
         /** Read-only view of the modifier bag; the phase never writes to it. */
         double modifier(ModifierKey key);
+
+        /** Settlements suspend hostile actions while retaining passive intelligence gathering. */
+        default boolean hasSettlement(String factionId) { return false; }
     }
 
     static void run(Map<String, Faction> factions, World world, List<LogEntry> events) {
@@ -85,6 +88,9 @@ final class FactionPhase {
 
             accrueIncome(faction, held);
             advanceIntel(faction, held, world, events);
+            if (world.hasSettlement(faction.getId())) {
+                continue;
+            }
             driftOrganization(faction, held);
 
             if (faction.getOrganization() < ORGANIZATION_TO_ACT) {

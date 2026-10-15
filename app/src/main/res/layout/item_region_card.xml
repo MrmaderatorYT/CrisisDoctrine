@@ -106,6 +106,8 @@
             three-word one and the metric bars below stay on a single baseline across the strip.
         -->
 
+        <!-- Keep the supply row measured even without a warning: horizontal RecyclerView
+             cards must reserve the same height so an unsupplied garrison cannot clip bars. -->
         <TextView
             android:id="@+id/txt_card_supply"
             android:layout_width="match_parent"
@@ -114,7 +116,7 @@
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.CD.Metric"
             android:textColor="@color/log_negative"
-            android:visibility="gone"
+            android:visibility="invisible"
             tools:text="SUPPLY 38%"
             tools:visibility="visible" />
 

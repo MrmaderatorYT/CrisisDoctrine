@@ -8,11 +8,13 @@
                        entirely — it is reference material and the journal is what gets read.
       3. Journal       the narrative dispatches. Given all remaining height, because reading it
                        is the game.
-      4. Choice panel  exactly three options tall; the rest scrolls inside it, so a long
-                       order list never squeezes the journal.
+      4. Choice panel  up to three options tall; the rest scrolls inside it.
 
-    The journal is the only weighted child, so the panel growing never starves it below its own
-    minimum: layout_weight resolves after the panel's measured height is capped.
+    The whole campaign can also scroll when the map, warnings or larger fonts make its
+    minimum content taller than the window. The journal has a 160dp base and expands to
+    fill remaining space; it never measures its entire history into the outer scroll view.
+
+    Takeovers remain outside this scroll surface, covering the full window.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -23,11 +25,16 @@
     android:background="@color/surface_base"
     tools:context=".MainActivity">
 
-<LinearLayout
-    android:id="@+id/campaign_surface"
+<androidx.core.widget.NestedScrollView
+    android:id="@+id/campaign_scroll"
     android:visibility="gone"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true">
+<LinearLayout
+    android:id="@+id/campaign_surface"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical">
 
     <include layout="@layout/view_hud" />
@@ -101,7 +108,7 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_journal"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="160dp"
         android:layout_weight="1"
         android:clipToPadding="false"
         android:contentDescription="@string/cd_journal"
@@ -193,6 +200,7 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>
+</androidx.core.widget.NestedScrollView>
 
     <!-- The start screen. A sibling of the campaign surface, not a layer over it: exactly one of
          the two is ever shown, so the HUD never measures behind an opaque page. -->

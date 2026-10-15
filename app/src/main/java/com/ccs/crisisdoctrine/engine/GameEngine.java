@@ -8,6 +8,9 @@ import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.Army;
 import com.ccs.crisisdoctrine.model.BudgetPosture;
 import com.ccs.crisisdoctrine.model.CampaignMode;
+import com.ccs.crisisdoctrine.model.CampaignScenario;
+import com.ccs.crisisdoctrine.model.RepublicAction;
+import com.ccs.crisisdoctrine.model.RepublicState;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.Faction;
 import com.ccs.crisisdoctrine.model.ForeignPower;
@@ -105,6 +108,8 @@ public final class GameEngine {
         public String encode() {
             return CampaignCodec.encode(save, regions, factions);
         }
+
+        public GameStatus getStatus() { return save.status; }
     }
 
     /** One scheduled consequence of an earlier choice; fires when its day arrives. */
@@ -299,6 +304,37 @@ public final class GameEngine {
     private final AdvisorArchetype archetype;
     private final Difficulty difficulty;
     private final CampaignMode campaignMode;
+    private RepublicState republic = new RepublicState();
+    private RepublicDirector republicDirector = new RepublicDirector(republic);
+    private RepublicState.ChronicleEntry lastPublishedChronicle;
+
+    /** The director shares the engine's single writer and never holds an Android dependency. */
+    private final RepublicDirector.World republicWorld = new RepublicDirector.World() {
+        @Override public List<Region> regions() {
+            return new ArrayList<>(GameEngine.this.regions.values());
+        }
+        @Override public List<Faction> factions() {
+            return new ArrayList<>(GameEngine.this.factions.values());
+        }
+        @Override public Advisor advisor() { return GameEngine.this.advisor; }
+        @Override public long day() { return GameEngine.this.day; }
+        @Override public double treasury() { return GameEngine.this.treasury; }
+        @Override public double debt() { return GameEngine.this.debt; }
+        @Override public boolean spend(double amount) {
+            if (!Double.isFinite(amount) || amount < 0 || GameEngine.this.treasury < amount) {
+                return false;
+            }
+            GameEngine.this.treasury -= amount;
+            return true;
+        }
+        @Override public void addTreasury(double amount) {
+            GameEngine.this.treasury = Math.max(0, GameEngine.this.treasury + amount);
+        }
+        @Override public void addDebt(double amount) {
+            GameEngine.this.debt = Math.max(0, GameEngine.this.debt + amount);
+        }
+        @Override public DiplomacyState diplomacy() { return GameEngine.this.diplomacy; }
+    };
     private final Rng random;
     private final List<DelayedEvent> delayedEvents = new ArrayList<>();
 
@@ -429,6 +465,14 @@ public final class GameEngine {
                 new Advisor(archetype.getAuthority(), archetype.getTrust(), archetype.getResolve()),
                 archetype, difficulty,
                 difficulty.getStartingTreasury() + archetype.getTreasuryBonus(), campaignMode);
+    }
+
+    public GameEngine(List<Region> initialRegions, long randomSeed,
+                      AdvisorArchetype archetype, Difficulty difficulty, CampaignMode campaignMode,
+                      CampaignScenario scenario) {
+        this(initialRegions, randomSeed, archetype, difficulty, campaignMode);
+        republic.scenario = scenario == null ? CampaignScenario.STANDARD : scenario;
+        republicDirector.initialize(republicWorld);
     }
 
     private GameEngine(List<Region> initialRegions, long randomSeed, Advisor advisor,
@@ -696,6 +740,7 @@ public final class GameEngine {
             engine.modifiers.add(EMERGENCY_SOURCE, ModifierKey.TRUST_GAIN_MULT, -0.30);
         }
         CampaignCodec.applyRegionStates(saved, engine.regions);
+        engine.reconnectLegacyCells(saved);
         engine.enforceCheats();
         if (saved.pendingDilemmaId != null) {
             Region region = engine.regions.get(saved.pendingDilemmaRegionId);
@@ -705,7 +750,35 @@ public final class GameEngine {
             }
         }
         engine.pendingPerkOffer = saved.pendingPerkOffer;
+        engine.republic = new RepublicState(saved.republic);
+        engine.republicDirector = new RepublicDirector(engine.republic);
+        engine.republicDirector.initialize(engine.republicWorld);
+        if (!engine.republic.chronicle.isEmpty()) {
+            engine.lastPublishedChronicle = engine.republic.chronicle.get(engine.republic.chronicle.size() - 1);
+        }
         return engine;
+    }
+
+    /** Version 4 did not save cell ownership. Reconnect legacy cells without consuming RNG. */
+    private void reconnectLegacyCells(CampaignCodec.CampaignSave saved) {
+        for (Region region : regions.values()) {
+            Map<String, String> fields = saved.regionStates.get(region.getId());
+            if (fields != null && fields.containsKey("cellFaction64")) continue;
+            Faction nearest = null;
+            long bestDistance = Long.MAX_VALUE;
+            for (Faction faction : factions.values()) {
+                Region home = regions.get(faction.getHomeRegionId());
+                if (home == null) continue;
+                long dx = home.getMapX() - region.getMapX();
+                long dy = home.getMapY() - region.getMapY();
+                long distance = dx * dx + dy * dy;
+                if (distance < bestDistance) { nearest = faction; bestDistance = distance; }
+            }
+            if (nearest != null && (region.getInsurgentCell().isActive()
+                    || region.getId().equals(nearest.getHomeRegionId()))) {
+                region.getInsurgentCell().setFactionId(nearest.getId());
+            }
+        }
     }
 
     /** Publishes a "campaign resumed" entry plus the restored snapshot. */
@@ -732,6 +805,7 @@ public final class GameEngine {
     /** Publishes the opening scene and the initial snapshot. */
     public void start() {
         runOnSimulationThread(() -> {
+            republicDirector.initialize(republicWorld);
             List<LogEntry> events = new ArrayList<>();
             events.add(new LogEntry(LogEntry.Kind.INTRO_ARRIVAL, day));
             events.add(new LogEntry(LogEntry.Kind.INTRO_BRIEFING, day));
@@ -747,6 +821,22 @@ public final class GameEngine {
     /** Ends the planning phase and advances the world by one day. */
     public void requestNextDay() {
         runOnSimulationThread(this::advanceDay);
+    }
+
+    /** Every republic decision is revalidated on the simulation thread before spending an order. */
+    public void requestRepublicAction(RepublicAction action, String targetId) {
+        runOnSimulationThread(() -> {
+            if (action == null || status.isGameOver() || actionPointsLeft <= 0
+                    || pendingDilemma != null || pendingPerkOffer != null) return;
+            double[] before = republicMetrics();
+            if (!republicDirector.act(republicWorld, action, targetId)) return;
+            actionPointsLeft--;
+            recordRepublicChanges("republic_phase_republic", before);
+            awardExperience(XP_PER_ORDER);
+            List<LogEntry> events = new ArrayList<>();
+            evaluateEnding(events);
+            publishSnapshot(events);
+        });
     }
 
     /** Answers the pending story dilemma with option 0 or 1. */
@@ -872,6 +962,7 @@ public final class GameEngine {
         }
 
         List<LogEntry> events = new ArrayList<>(2);
+        double[] beforeOrder = republicMetrics();
         double stabilityBefore = region.getStability();
         double insurgencyBefore = region.getInsurgentPresence();
         double infrastructureBefore = region.getInfrastructure();
@@ -941,6 +1032,8 @@ public final class GameEngine {
         }
         changeAdvisorAuthority(decision.getAuthorityDelta());
         changeAdvisorTrust(decision.getTrustDelta());
+        republicDirector.onOrder(republicWorld, decision, region.getId());
+        recordRepublicChanges("republic_phase_order", beforeOrder);
         awardExperience(XP_PER_ORDER);
         publishSnapshot(events);
     }
@@ -961,27 +1054,9 @@ public final class GameEngine {
         });
     }
 
-    /** Opens talks with a known, non-zealot faction and weakens its ability to sustain the war. */
+    /** Compatibility entry point; negotiations now create an enforced settlement. */
     public void requestFactionNegotiation(String factionId) {
-        runOnSimulationThread(() -> {
-            Faction faction = factions.get(factionId);
-            if (faction == null || faction.getKnownLevel() < Faction.INTEL_IDENTIFIED
-                    || !faction.canNegotiate() || politicalCapital < 35) {
-                return;
-            }
-            politicalCapital -= 35;
-            faction.setHostility(faction.getHostility() - 24.0);
-            faction.setOrganization(faction.getOrganization() - 12.0);
-            faction.setTreasury(faction.getTreasury() - 18.0);
-            for (Region region : regions.values()) {
-                if (factionId.equals(region.getInsurgentCell().getFactionId())) {
-                    region.setInsurgentPresence(region.getInsurgentPresence() - 5.0);
-                    region.setPopulationSupport(region.getPopulationSupport() + 3.0);
-                }
-            }
-            publishSnapshot(java.util.Collections.singletonList(entry(LogEntry.Kind.FACTION_NEGOTIATED,
-                    faction.getNameKey())));
-        });
+        requestRepublicAction(RepublicAction.CEASEFIRE, factionId);
     }
 
     private static String signedDelta(double value) {
@@ -1060,6 +1135,9 @@ public final class GameEngine {
                 region.getGarrison().getSuppressionPower()
                         * region.getTerrain().getSuppressionFactor()
                         * SupplyNetwork.suppressionFactor(region));
+        if (republic.recoveryActions.contains(RepublicAction.LIFT_EMERGENCY.name() + ":" + region.getId())) {
+            suppression *= 0.9;
+        }
         return region.getRegionalFigure() != null
                 && region.getRegionalFigure().getRole()
                 == com.ccs.crisisdoctrine.model.RegionalFigure.Role.COMMANDER
@@ -1145,17 +1223,19 @@ public final class GameEngine {
                     new double[] {region.getStability(), region.getInsurgentPresence()});
         }
 
-        processDelayedConsequences(events);
-        runEconomyPhase(events);
-        runTimelinePhase(events);
-        maybeRunRandomEvent(events);
-        runMapEventPhase(events);
-        runSupplyPhase();
-        runDiplomacyPhase(events);
-        runFactionPhase(events);
-        runInsurgencyPhase(events);
-        runStabilityPhase();
-        narrateCrossingsAndDriftAdvisor(morning, events);
+        republic.changes.clear();
+        trackRepublicPhase("republic_phase_events", () -> processDelayedConsequences(events));
+        trackRepublicPhase("republic_phase_economy", () -> runEconomyPhase(events));
+        trackRepublicPhase("republic_phase_timeline", () -> runTimelinePhase(events));
+        trackRepublicPhase("republic_phase_events", () -> maybeRunRandomEvent(events));
+        trackRepublicPhase("republic_phase_map", () -> runMapEventPhase(events));
+        trackRepublicPhase("republic_phase_supply", this::runSupplyPhase);
+        trackRepublicPhase("republic_phase_diplomacy", () -> runDiplomacyPhase(events));
+        trackRepublicPhase("republic_phase_factions", () -> runFactionPhase(events));
+        trackRepublicPhase("republic_phase_insurgency", () -> runInsurgencyPhase(events));
+        trackRepublicPhase("republic_phase_stability", this::runStabilityPhase);
+        trackRepublicPhase("republic_phase_advisor", () -> narrateCrossingsAndDriftAdvisor(morning, events));
+        trackRepublicPhase("republic_phase_republic", () -> republicDirector.onDay(republicWorld));
         awardExperience(XP_PER_DAY);
         updatePressure(events);
         relaxWarnings();
@@ -1168,6 +1248,34 @@ public final class GameEngine {
         // have to be re-applied or "infinite" would only mean "infinite until tomorrow".
         enforceCheats();
         publishSnapshot(events);
+    }
+
+    private double[] republicMetrics() {
+        return new double[] {advisor.getAuthority(), advisor.getTrust(), averageStability(),
+                regions.values().stream().mapToDouble(Region::getPopulationSupport).average().orElse(0),
+                treasury, debt};
+    }
+
+    private void trackRepublicPhase(String phase, Runnable step) {
+        double[] before = republicMetrics();
+        step.run();
+        recordRepublicChanges(phase, before);
+    }
+
+    private void recordRepublicChanges(String phase, double[] before) {
+        double[] after = republicMetrics();
+        boolean changed = false;
+        String[] args = new String[7];
+        args[0] = phase;
+        for (int i = 0; i < before.length; i++) {
+            double delta = after[i] - before[i];
+            changed |= Math.abs(delta) >= 0.05;
+            args[i + 1] = String.format(java.util.Locale.US, "%+.1f", delta);
+        }
+        if (changed) {
+            republic.changes.add(new RepublicState.BriefingItem("republic_change_phase", args));
+            while (republic.changes.size() > 60) republic.changes.remove(0);
+        }
     }
 
     /** Fires the delayed consequences of earlier dilemma choices whose day has come. */
@@ -1277,9 +1385,16 @@ public final class GameEngine {
     }
 
     private void runOffensiveBeat(List<LogEntry> events) {
-        Region first = pickMostInsurgentRegion(new ArrayList<>(regions.values()));
-        Region second = null;
+        List<Region> combatRegions = new ArrayList<>();
         for (Region region : regions.values()) {
+            if (!republicDirector.isCeasefireActive(region.getInsurgentCell().getFactionId(), day)) {
+                combatRegions.add(region);
+            }
+        }
+        if (combatRegions.isEmpty()) return;
+        Region first = pickMostInsurgentRegion(combatRegions);
+        Region second = null;
+        for (Region region : combatRegions) {
             if (region == first) {
                 continue;
             }
@@ -1680,6 +1795,11 @@ public final class GameEngine {
                 // tracking was built for.
                 modifiers.removeSource(agreement.getModifierSourceId());
             }
+
+            @Override public boolean canSponsor(String factionId) {
+                return !republicDirector.isSponsorCut(factionId)
+                        && !republicDirector.isAutonomous(factionId);
+            }
         }, events);
     }
 
@@ -1784,6 +1904,10 @@ public final class GameEngine {
             @Override
             public double modifier(ModifierKey key) {
                 return modifiers.get(key);
+            }
+
+            @Override public boolean hasSettlement(String factionId) {
+                return republicDirector.isCeasefireActive(factionId, day);
             }
         }, events);
     }
@@ -1896,7 +2020,13 @@ public final class GameEngine {
                 events.add(narrate("aid", Tone.HOPEFUL, variant, region));
                 break;
             case 2: {
-                Region garrisoned = pickGarrisonedRegion(all);
+                List<Region> hostile = new ArrayList<>();
+                for (Region candidate : all) {
+                    if (!republicDirector.isCeasefireActive(candidate.getInsurgentCell().getFactionId(), day)) {
+                        hostile.add(candidate);
+                    }
+                }
+                Region garrisoned = pickGarrisonedRegion(hostile);
                 if (garrisoned == null) {
                     // Nothing to ambush. Fall through to funding, which always applies.
                     fundInsurgents(all, variant, events);
@@ -1929,7 +2059,15 @@ public final class GameEngine {
     }
 
     private void fundInsurgents(List<Region> all, long variant, List<LogEntry> events) {
-        Region hottest = pickMostInsurgentRegion(all);
+        List<Region> hostile = new ArrayList<>();
+        for (Region candidate : all) {
+            if (!republicDirector.isCeasefireActive(candidate.getInsurgentCell().getFactionId(), day)
+                    && !republicDirector.isSponsorCut(candidate.getInsurgentCell().getFactionId())) {
+                hostile.add(candidate);
+            }
+        }
+        if (hostile.isEmpty()) return;
+        Region hottest = pickMostInsurgentRegion(hostile);
         InsurgentCell cell = hottest.getInsurgentCell();
         cell.setFunding(modifiers.scale(ModifierKey.INSURGENT_FUNDING_MULT,
                 cell.getFunding() + EVENT_FUNDING_BOOST));
@@ -1970,11 +2108,14 @@ public final class GameEngine {
 
         for (Region region : regions.values()) {
             InsurgentCell cell = region.getInsurgentCell();
+            // A signed settlement suspends combat and spread, including ambient recruitment.
+            if (republicDirector.isCeasefireActive(cell.getFactionId(), day)) continue;
             double suppression = effectiveSuppression(region);
 
             // Insurgent logistics: presence generates funding, funding decays. After the
             // attrition beat, foreign backers add a steady drip to every active cell.
-            double foreignDrip = attritionActive && cell.isActive() ? ATTRITION_FUNDING_PER_DAY : 0.0;
+            double foreignDrip = attritionActive && cell.isActive()
+                    && !republicDirector.isSponsorCut(cell.getFactionId()) ? ATTRITION_FUNDING_PER_DAY : 0.0;
             cell.setFunding(cell.getFunding()
                     + region.getInsurgentPresence() * INSURGENT_FUNDING_PER_PRESENCE
                     + foreignDrip
@@ -2020,6 +2161,7 @@ public final class GameEngine {
             if (neighbour == null) {
                 continue;
             }
+            if (republicDirector.isCeasefireActive(neighbour.getInsurgentCell().getFactionId(), day)) continue;
             neighbour.setInsurgentPresence(neighbour.getInsurgentPresence() + spread.getValue());
             InsurgentCell cell = neighbour.getInsurgentCell();
             if (!cell.isActive()) {
@@ -2322,8 +2464,9 @@ public final class GameEngine {
             securedThisChapter = true;
             legacyScore += LEGACY_PER_SECURED_CHAPTER;
             politicalCapital += SECURED_CAPITAL_REWARD;
-            status = chooseVictoryStatus(avgStability);
-            events.add(entry(victoryKind(status), String.valueOf(legacyScore)));
+            // Securing a full campaign opens reconstruction while play continues.
+            republicDirector.startRecovery(republicWorld);
+            events.add(entry(LogEntry.Kind.REPUBLIC_SECURED, String.valueOf(legacyScore)));
         } else if (anyInsurgency) {
             securedThisChapter = false;
         }
@@ -2333,7 +2476,10 @@ public final class GameEngine {
         // shortened campaign that demands the same total cleanup.
         if (campaignMode == CampaignMode.QUICK && day >= campaignMode.getTargetDays()
                 && !status.isGameOver()) {
-            if (avgStability >= 45.0 && overrun < DEFEAT_OVERRUN_REGIONS) {
+            if (republic.scenario != CampaignScenario.STANDARD && !republic.objectiveCompleted) {
+                status = GameStatus.DEFEAT_OBJECTIVE;
+                events.add(entry(LogEntry.Kind.DEFEAT_OBJECTIVE, republic.scenario.getObjectiveKey()));
+            } else if (avgStability >= 45.0 && overrun < DEFEAT_OVERRUN_REGIONS) {
                 status = chooseVictoryStatus(avgStability);
                 events.add(entry(victoryKind(status), String.valueOf(legacyScore)));
             } else {
@@ -2393,6 +2539,29 @@ public final class GameEngine {
     }
 
     private void publishSnapshot(List<LogEntry> events) {
+        if (status.isGameOver() && republic.chronicle.stream()
+                .noneMatch(item -> "republic_chronicle_ending".equals(item.key))) {
+            republic.chronicle.add(new RepublicState.ChronicleEntry(day, "republic_chronicle_ending",
+                    "republic_outcome_" + status.name().toLowerCase(java.util.Locale.ROOT),
+                    String.valueOf(day), String.valueOf(Math.round(averageStability())),
+                    String.valueOf(Math.round(debt))));
+            while (republic.chronicle.size() > 160) republic.chronicle.remove(0);
+        }
+        republicDirector.updateBriefing(republicWorld);
+        republicDirector.recordHistory(republicWorld);
+        List<LogEntry> publishedEvents = new ArrayList<>(events);
+        int first = lastPublishedChronicle == null ? 0
+                : republic.chronicle.indexOf(lastPublishedChronicle) + 1;
+        for (int i = first; i < republic.chronicle.size(); i++) {
+            RepublicState.ChronicleEntry item = republic.chronicle.get(i);
+            String[] args = new String[item.args.length + 1];
+            args[0] = item.key;
+            System.arraycopy(item.args, 0, args, 1, item.args.length);
+            publishedEvents.add(new LogEntry(LogEntry.Kind.REPUBLIC_EVENT, item.day, args));
+        }
+        if (!republic.chronicle.isEmpty()) {
+            lastPublishedChronicle = republic.chronicle.get(republic.chronicle.size() - 1);
+        }
         List<Region> copies = new ArrayList<>(regions.size());
         for (Region region : regions.values()) {
             copies.add(region.copy());
@@ -2401,13 +2570,13 @@ public final class GameEngine {
                 new ArrayList<>(factions.values()),
                 advisor.copy(), actionPointsLeft, status, pendingDilemma, pendingPerkOffer,
                 politicalCapital, doctrines, debt, posture, canChangePosture(), diplomacy,
-                modifiers.get(ModifierKey.ORDER_COST_MULT), cheats, cheatsUsed, pressure, events);
+                modifiers.get(ModifierKey.ORDER_COST_MULT), cheats, cheatsUsed, pressure, republic, publishedEvents);
         Listener currentListener = listener;
         if (currentListener != null) {
             currentListener.onGameStateUpdated(snapshot);
         }
         Consumer<SaveData> sink = saveSink;
-        if (sink != null && !status.isGameOver()) {
+        if (sink != null) {
             sink.accept(captureSave(snapshot.getRegions(), snapshot.getFactions()));
         }
     }
@@ -2428,6 +2597,7 @@ public final class GameEngine {
         save.archetype = archetype;
         save.difficulty = difficulty;
         save.campaignMode = campaignMode;
+        save.republic = new RepublicState(republic);
         save.advisor = advisor.copy();
         save.hasSeed = true;
         save.randomSeed = random.getSeed();

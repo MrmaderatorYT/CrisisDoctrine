@@ -27,6 +27,7 @@ import com.ccs.crisisdoctrine.ui.LogAdapter;
 import com.ccs.crisisdoctrine.ui.RegionCardAdapter;
 import com.ccs.crisisdoctrine.ui.RegionMapView;
 import com.ccs.crisisdoctrine.ui.RegionNames;
+import com.ccs.crisisdoctrine.ui.RepublicChronicleDialog;
 import com.ccs.crisisdoctrine.model.Pressure;
 import com.ccs.crisisdoctrine.ui.SoundManager;
 import com.ccs.crisisdoctrine.ui.model.ChoiceOption;
@@ -176,6 +177,12 @@ public class MainActivity extends AppCompatActivity {
         viewModel.getRegionMapMode().observe(this, this::renderRegionMapMode);
         viewModel.getSegment().observe(this, this::renderSegment);
         viewModel.getChoicePanel().observe(this, this::renderSegmentVisibility);
+        viewModel.getCompletedChronicle().observe(this, state -> {
+            if (state != null) {
+                RepublicChronicleDialog.show(this, state);
+                viewModel.clearCompletedChronicle();
+            }
+        });
 
         setUpBackHandling();
     }
@@ -213,6 +220,10 @@ public class MainActivity extends AppCompatActivity {
                     return; // Modal: answer it.
                 }
                 GameViewModel.ChoicePanel panel = viewModel.getChoicePanel().getValue();
+                if (panel == GameViewModel.ChoicePanel.REPUBLIC) {
+                    viewModel.backFromRepublic();
+                    return;
+                }
                 // Only a sub-panel is worth backing out of now: tabs are switched with the control,
                 // not with the back gesture, so intercepting back for them would trap the player.
                 if (panel == GameViewModel.ChoicePanel.POSTURES
@@ -259,7 +270,7 @@ public class MainActivity extends AppCompatActivity {
         regionCardsView = findViewById(R.id.recycler_region_cards);
         toggleRegionsButton = findViewById(R.id.btn_toggle_regions);
         regionModeButton = findViewById(R.id.btn_region_mode);
-        campaignSurface = findViewById(R.id.campaign_surface);
+        campaignSurface = findViewById(R.id.campaign_scroll);
         titleSurface = findViewById(R.id.title_surface);
         titleStepView = findViewById(R.id.txt_title_step);
         titleChoicesView = findViewById(R.id.recycler_title_choices);
@@ -278,13 +289,18 @@ public class MainActivity extends AppCompatActivity {
 
         takeoverStub = findViewById(R.id.stub_takeover);
         levelView.setOnClickListener(v -> showSpecializations());
+        stabilityGroup.setOnClickListener(v -> viewModel.openRepublicPanel("changes", null));
+        authorityGroup.setOnClickListener(v -> viewModel.openRepublicPanel("changes", null));
+        trustGroup.setOnClickListener(v -> viewModel.openRepublicPanel("changes", null));
+        resolveGroup.setOnClickListener(v -> viewModel.openRepublicPanel("changes", null));
+        treasuryView.setOnClickListener(v -> viewModel.openRepublicPanel("changes", null));
     }
 
     private void setUpChoices() {
-        choiceAdapter = new ChoiceAdapter(option -> viewModel.perform(option));
+        choiceAdapter = new ChoiceAdapter(this::performChoice);
         // A second adapter over the same option model. Sharing one instance between two
         // RecyclerViews would have them fight over the same ViewHolders.
-        titleChoiceAdapter = new ChoiceAdapter(option -> viewModel.perform(option));
+        titleChoiceAdapter = new ChoiceAdapter(this::performChoice);
         titleChoicesView.setLayoutManager(new LinearLayoutManager(this));
         titleChoicesView.setAdapter(titleChoiceAdapter);
         titleChoicesView.setItemAnimator(null);
@@ -298,6 +314,15 @@ public class MainActivity extends AppCompatActivity {
             }
             viewModel.selectSegment(segmentOf(checkedId));
         });
+    }
+
+    private void performChoice(ChoiceOption option) {
+        if (option.getAction() == ChoiceOption.Action.SHOW_CHRONICLE) {
+            GameState state = viewModel.getGameState().getValue();
+            if (state != null) RepublicChronicleDialog.show(this, state);
+        } else {
+            viewModel.perform(option);
+        }
     }
 
     private static GameViewModel.ChoiceSegment segmentOf(int buttonId) {
@@ -328,7 +353,8 @@ public class MainActivity extends AppCompatActivity {
         boolean inPlay = panel == GameViewModel.ChoicePanel.IN_GAME
                 || panel == GameViewModel.ChoicePanel.POSTURES
                 || panel == GameViewModel.ChoicePanel.DIPLOMACY
-                || panel == GameViewModel.ChoicePanel.INTELLIGENCE;
+                || panel == GameViewModel.ChoicePanel.INTELLIGENCE
+                || panel == GameViewModel.ChoicePanel.REPUBLIC;
         segmentGroup.setVisibility(inPlay ? View.VISIBLE : View.GONE);
     }
 
@@ -381,7 +407,7 @@ public class MainActivity extends AppCompatActivity {
         if (takeoverRequiresConfirmation) {
             setTakeoverArmed(true);
         } else {
-            viewModel.perform(option);
+            performChoice(option);
         }
     }
 
@@ -648,7 +674,7 @@ public class MainActivity extends AppCompatActivity {
     /** Sfx enum order doubles as drama priority: BLIP < DAY < ALERT < ... < DEFEAT. */
     private SoundManager.Sfx sfxFor(LogEntry.Kind kind) {
         if (kind == LogEntry.Kind.DEFEAT_STABILITY || kind == LogEntry.Kind.DEFEAT_AUTHORITY
-                || kind == LogEntry.Kind.DEFEAT_INSURGENCY) {
+                || kind == LogEntry.Kind.DEFEAT_INSURGENCY || kind == LogEntry.Kind.DEFEAT_OBJECTIVE) {
             return SoundManager.Sfx.DEFEAT;
         }
         if (kind == LogEntry.Kind.VICTORY_MILITARY || kind == LogEntry.Kind.VICTORY_POLITICAL

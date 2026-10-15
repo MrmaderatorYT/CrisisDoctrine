@@ -59,6 +59,7 @@ public final class GameState {
     private final CheatState cheats;
     private final boolean cheatsUsed;
     private final Pressure pressure;
+    private final RepublicState republic;
 
     public GameState(long day,
                      double treasury,
@@ -80,6 +81,34 @@ public final class GameState {
                      CheatState cheats,
                      boolean cheatsUsed,
                      Pressure pressure,
+                     List<LogEntry> events) {
+        this(day, treasury, armiesInReserve, regionCopies, factionCopies, advisorCopy,
+                actionPointsLeft, status, pendingDilemma, pendingPerkOffer, politicalCapital,
+                doctrineState, debt, posture, postureChangeable, diplomacyState,
+                orderCostMultiplier, cheats, cheatsUsed, pressure, new RepublicState(), events);
+    }
+
+    public GameState(long day,
+                     double treasury,
+                     int armiesInReserve,
+                     List<Region> regionCopies,
+                     List<Faction> factionCopies,
+                     Advisor advisorCopy,
+                     int actionPointsLeft,
+                     GameStatus status,
+                     PendingDilemma pendingDilemma,
+                     PendingPerkOffer pendingPerkOffer,
+                     double politicalCapital,
+                     DoctrineState doctrineState,
+                     double debt,
+                     BudgetPosture posture,
+                     boolean postureChangeable,
+                     DiplomacyState diplomacyState,
+                     double orderCostMultiplier,
+                     CheatState cheats,
+                     boolean cheatsUsed,
+                     Pressure pressure,
+                     RepublicState republic,
                      List<LogEntry> events) {
         this.day = day;
         this.treasury = treasury;
@@ -105,6 +134,7 @@ public final class GameState {
         this.cheats = cheats == null ? CheatState.OFF : cheats;
         this.cheatsUsed = cheatsUsed;
         this.pressure = pressure == null ? Pressure.NONE : pressure;
+        this.republic = republic == null ? new RepublicState() : new RepublicState(republic);
         this.events = Collections.unmodifiableList(new ArrayList<>(events));
 
         double stabilitySum = 0.0;
@@ -123,6 +153,11 @@ public final class GameState {
 
     public DiplomacyState getDiplomacy() {
         return diplomacy;
+    }
+
+    /** A defensive copy, so presentation code cannot mutate the published snapshot. */
+    public RepublicState getRepublic() {
+        return new RepublicState(republic);
     }
 
     public BudgetPosture getPosture() {

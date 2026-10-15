@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="republic_setup_scenario" formatted="false">Choose the republic\'s crisis</string>
+    <string name="republic_hub_title" formatted="false">Living republic</string>
+    <string name="republic_hub_desc" formatted="false">Briefing, crises, promises, people and rebuilding.</string>
+    <string name="republic_briefing_title" formatted="false">Morning briefing</string>
+    <string name="republic_briefing_desc" formatted="false">Today\'s risks, decisions and approaching deadlines.</string>
+    <string name="republic_briefing_empty" formatted="false">The opening briefing is being prepared.</string>
+    <string name="republic_changes_title" formatted="false">Why the indicators changed</string>
+    <string name="republic_changes_desc" formatted="false">Actual changes in each phase of today. Tap a status indicator to return here.</string>
+    <string name="republic_changes_empty" formatted="false">No changes recorded yet. Advance a day or issue an order.</string>
+    <string name="republic_stories_title" formatted="false">Ongoing crises</string>
+    <string name="republic_stories_desc" formatted="false">Follow decisions and consequences across several days.</string>
+    <string name="republic_stories_wait" formatted="false">Crises resolved: %1$d. Next expected from day %2$d.</string>
+    <string name="republic_story_choice_due" formatted="false">A crisis needs your decision</string>
+    <string name="republic_story_choice_due_desc" formatted="false">Respond before the deadline in the briefing.</string>
+    <string name="republic_story_ready" formatted="false">Respond before day %1$d; silence escalates the crisis.</string>
+    <string name="republic_story_followup" formatted="false">Your decision is in motion. Next development: day %1$d.</string>
+    <string name="republic_promises_title" formatted="false">Promises and reputation</string>
+    <string name="republic_promises_desc" formatted="false">Keep commitments to earn trust; broken promises change people\'s behaviour.</string>
+    <string name="republic_promises_summary" formatted="false">Promises kept: %1$d · broken: %2$d</string>
+    <string name="republic_promises_empty" formatted="false">Negotiating a crisis can create a concrete promise with a deadline.</string>
+    <string name="republic_promise_details" formatted="false">%1$s · deadline day %2$d\nCurrent: %3$d · target: %4$d · %5$s\nTap to issue regional orders.</string>
+    <string name="republic_promise_status_pending" formatted="false">Pending</string>
+    <string name="republic_promise_status_kept" formatted="false">Fulfilled</string>
+    <string name="republic_promise_status_broken" formatted="false">Broken</string>
+    <string name="republic_promise_support" formatted="false">Raise public support</string>
+    <string name="republic_promise_infrastructure" formatted="false">Restore infrastructure</string>
+    <string name="republic_promise_corruption" formatted="false">Reduce corruption</string>
+    <string name="republic_promise_peace" formatted="false">Reduce insurgent presence</string>
+    <string name="republic_figures_title" formatted="false">Regional figures</string>
+    <string name="republic_figures_desc" formatted="false">Loyalty affects cooperation, competence helps administration, ambition can create rivals.</string>
+    <string name="republic_figure_stats" formatted="false">Loyalty %1$d · competence %2$d · ambition %3$d</string>
+    <string name="republic_figure_person" formatted="false">%1$s · %2$s</string>
+    <string name="republic_figure_replaced" formatted="false">Replacements in this office: %1$d.</string>
+    <string name="republic_negotiations_title" formatted="false">Faction negotiations</string>
+    <string name="republic_negotiations_desc" formatted="false">Identify leaders and reduce hostility to sign agreements. Military attacks can break a ceasefire.</string>
+    <string name="republic_negotiations_empty" formatted="false">No active faction requires negotiations.</string>
+    <string name="republic_faction_identify" formatted="false">Identify the leadership through intelligence</string>
+    <string name="republic_faction_profile" formatted="false">Ideology: %1$s · leader: %2$s</string>
+    <string name="republic_settlement_none" formatted="false">No settlement has been signed.</string>
+    <string name="republic_settlement_since" formatted="false">Last agreement: day %1$d</string>
+    <string name="republic_settlement_ceasefire" formatted="false">Ceasefire active until day %1$d</string>
+    <string name="republic_settlement_amnesty" formatted="false">Rank-and-file amnesty signed</string>
+    <string name="republic_settlement_autonomy" formatted="false">Regional autonomy granted</string>
+    <string name="republic_settlement_sponsor" formatted="false">Foreign funding cut off</string>
+    <string name="republic_recovery_title" formatted="false">Post-crisis reconstruction</string>
+    <string name="republic_recovery_desc" formatted="false">Return refugees, demobilize, restore institutions and end local emergency restrictions.</string>
+    <string name="republic_recovery_progress" formatted="false">Reconstruction: %1$d%%. Complete four programs in every region.</string>
+    <string name="republic_recovery_locked" formatted="false">Opens after national stabilization, or immediately in After the truce.</string>
+    <string name="republic_objective_progress" formatted="false">Scenario objective: %1$d%%</string>
+    <string name="republic_objective_complete" formatted="false">Scenario objective fulfilled</string>
+    <string name="republic_chronicle_title" formatted="false">Campaign chronicle</string>
+    <string name="republic_chronicle_desc" formatted="false">Political legacy, key decisions and history charts.</string>
+    <string name="republic_last_chronicle" formatted="false">Last campaign chronicle</string>
+    <string name="republic_chronicle_summary" formatted="false">Days: %1$d · crises resolved: %2$d\nPromises kept: %3$d · broken: %4$d\nReconstruction: %5$d%%</string>
+    <string name="republic_chronicle_assisted" formatted="false">This campaign used debug assistance.</string>
+    <string name="republic_chronicle_empty" formatted="false">The republic\'s story begins with your first decisions.</string>
+    <string name="republic_chronicle_entry" formatted="false">Day %1$d — %2$s</string>
+    <string name="republic_chart_politics" formatted="false">Politics: green stability · amber authority (0–100)</string>
+    <string name="republic_chart_finance" formatted="false">Finances: green treasury · amber debt (funds)</string>
+    <string name="republic_chart_sample" formatted="false">Day %1$d: first line %2$d, second line %3$d</string>
+    <string name="republic_unavailable_finished" formatted="false">The campaign has ended; its chronicle remains available.</string>
+    <string name="republic_action_story_negotiate" formatted="false">Negotiate a settlement</string>
+    <string name="republic_action_story_negotiate_desc" formatted="false">Reduce tensions and gain cooperation. Some stages create a promise with a deadline. One order.</string>
+    <string name="republic_action_story_force" formatted="false">Use government force</string>
+    <string name="republic_action_story_force_desc" formatted="false">Restore control quickly. Authority rises, but opposition and political consequences grow. One order.</string>
+    <string name="republic_action_story_aid" formatted="false">Fund civilian assistance</string>
+    <string name="republic_action_story_aid_desc" formatted="false">Invest in support, infrastructure or civilian oversight. Expensive, but improves trust. One order.</string>
+    <string name="republic_action_support_figure" formatted="false">Support the regional figure</string>
+    <string name="republic_action_support_figure_desc" formatted="false">Loyalty +12, competence +2, ambition +4, regional support +3. Once per figure per day; one order.</string>
+    <string name="republic_action_investigate_figure" formatted="false">Investigate misconduct</string>
+    <string name="republic_action_investigate_figure_desc" formatted="false">At corruption 35+, reduce corruption 15 and gain trust. Without evidence, support and trust fall. Loyalty falls; one order.</string>
+    <string name="republic_action_replace_figure" formatted="false">Replace the regional figure</string>
+    <string name="republic_action_replace_figure_desc" formatted="false">New figure: loyalty 68, competence 48, ambition 25. Authority +2; stability −3 and support falls. One order.</string>
+    <string name="republic_action_ceasefire" formatted="false">Sign a local ceasefire</string>
+    <string name="republic_action_ceasefire_desc" formatted="false">Pause faction attacks for 7 days (4 with an aggressive leader). Hostility −18, trust +3. One order.</string>
+    <string name="republic_action_amnesty" formatted="false">Amnesty for rank-and-file fighters</string>
+    <string name="republic_action_amnesty_desc" formatted="false">30 percent of faction fighters leave; hostility −20, presence −7. Trust +4, authority −4. One order.</string>
+    <string name="republic_action_autonomy" formatted="false">Grant regional autonomy</string>
+    <string name="republic_action_autonomy_desc" formatted="false">End a separatist or tribal conflict. Regional output falls 30 percent, authority −8; support +10, stability +8. One order.</string>
+    <string name="republic_action_cut_sponsor" formatted="false">End foreign sponsorship</string>
+    <string name="republic_action_cut_sponsor_desc" formatted="false">Negotiate a concession: funding stops, faction funds halve, organization −8, authority −3. One order.</string>
+    <string name="republic_action_return_refugees" formatted="false">Return displaced residents</string>
+    <string name="republic_action_return_refugees_desc" formatted="false">Population rises 4 percent, support +7, stability +3, output +3. Needs infrastructure 25. Once per region; one order.</string>
+    <string name="republic_action_demobilize" formatted="false">Demobilize and reintegrate</string>
+    <string name="republic_action_demobilize_desc" formatted="false">Demobilize 3 garrison units or reintegrate local militia. Reduce upkeep; authority −2, support +5; 50 funds returned. Once per region; one order.</string>
+    <string name="republic_action_restore_institutions" formatted="false">Restore civilian institutions</string>
+    <string name="republic_action_restore_institutions_desc" formatted="false">Corruption −12, infrastructure +8, stability +5, competence +5. Once per region; one order.</string>
+    <string name="republic_action_lift_emergency" formatted="false">End local emergency restrictions</string>
+    <string name="republic_action_lift_emergency_desc" formatted="false">Authority −3, trust +3, support +8; presence +2. Civilian oversight adds daily support, while garrison suppression is 10 percent weaker. Once per region; one order.</string>
+    <string name="republic_unavailable_target" formatted="false">This target is unavailable.</string>
+    <string name="republic_unavailable_treasury" formatted="false">Insufficient treasury funds.</string>
+    <string name="republic_unavailable_figure_busy" formatted="false">This figure has already been managed today.</string>
+    <string name="republic_unavailable_story_wait" formatted="false">The crisis awaits its next development.</string>
+    <string name="republic_unavailable_intel" formatted="false">Identify the faction\'s ideology and leadership first.</string>
+    <string name="republic_unavailable_hardliners" formatted="false">This faction refuses political settlements.</string>
+    <string name="republic_unavailable_deal_active" formatted="false">A settlement is active or this faction\'s conflict has ended.</string>
+    <string name="republic_unavailable_no_sponsor" formatted="false">No foreign sponsor is known for this faction.</string>
+    <string name="republic_unavailable_recovery" formatted="false">Stabilize the republic before reconstruction.</string>
+    <string name="republic_unavailable_action_done" formatted="false">This program or agreement is already complete.</string>
+    <string name="republic_unavailable_authority" formatted="false">Requires advisor authority 35.</string>
+    <string name="republic_unavailable_trust" formatted="false">Requires public trust 30.</string>
+    <string name="republic_unavailable_hostility" formatted="false">Hostility is too high. Build cooperation or offer amnesty first.</string>
+    <string name="republic_unavailable_autonomy" formatted="false">Autonomy is available to separatist and tribal factions.</string>
+    <string name="republic_unavailable_security" formatted="false">Reduce regional insurgent presence to 30 or lower.</string>
+    <string name="republic_unavailable_infrastructure" formatted="false">Refugee return requires infrastructure 25.</string>
+    <string name="republic_branch_pending" formatted="false">No response selected yet</string>
+    <string name="republic_branch_negotiate" formatted="false">Path of negotiation</string>
+    <string name="republic_branch_force" formatted="false">Path of government force</string>
+    <string name="republic_branch_aid" formatted="false">Path of civilian assistance</string>
+    <string name="republic_brief_debt" formatted="false">Outstanding debt: %1$s</string>
+    <string name="republic_brief_treasury" formatted="false">Treasury is low: %1$s</string>
+    <string name="republic_brief_supply" formatted="false">%1$s: supply only %2$s%%</string>
+    <string name="republic_brief_region" formatted="false">%1$s: stability %2$s%%</string>
+    <string name="republic_brief_story" formatted="false">%1$s in %2$s needs a decision by day %3$s</string>
+    <string name="republic_brief_story_wait" formatted="false">%1$s in %2$s continues on day %3$s</string>
+    <string name="republic_brief_promise" formatted="false">%1$s in %2$s: deadline day %3$s</string>
+    <string name="republic_brief_recovery" formatted="false">Reconstruction: %1$s%%</string>
+    <string name="republic_brief_objective" formatted="false">Scenario objective: %1$s%%</string>
+    <string name="republic_chronicle_scenario" formatted="false">Campaign started: %1$s</string>
+    <string name="republic_chronicle_action" formatted="false">%1$s — %2$s</string>
+    <string name="republic_chronicle_figure_rival" formatted="false">%1$s: a regional figure challenges your authority</string>
+    <string name="republic_chronicle_ceasefire_expired" formatted="false">%1$s: ceasefire expired</string>
+    <string name="republic_chronicle_deal_broken" formatted="false">%1$s: government force broke the agreement</string>
+    <string name="republic_chronicle_story_stage" formatted="false">%1$s — %2$s</string>
+    <string name="republic_chronicle_story_ignored" formatted="false">%1$s in %2$s escalated after no response</string>
+    <string name="republic_chronicle_story_completed" formatted="false">%1$s resolved: %2$s</string>
+    <string name="republic_chronicle_promise_made" formatted="false">Promised %1$s in %2$s by day %3$s</string>
+    <string name="republic_chronicle_promise_kept" formatted="false">Promise fulfilled: %1$s in %2$s</string>
+    <string name="republic_chronicle_promise_broken" formatted="false">Promise broken: %1$s in %2$s</string>
+    <string name="republic_chronicle_recovery_started" formatted="false">National reconstruction begins</string>
+    <string name="republic_chronicle_recovery_completed" formatted="false">All regions completed reconstruction</string>
+    <string name="republic_chronicle_objective" formatted="false">Scenario objective fulfilled: %1$s</string>
+    <string name="republic_chronicle_ending" formatted="false">Campaign ended: %1$s. Day %2$s · stability %3$s · debt %4$s.</string>
+    <string name="republic_change_phase" formatted="false">%1$s: authority %2$s · trust %3$s · stability %4$s · support %5$s · treasury %6$s · debt %7$s</string>
+    <string name="republic_scenario_standard" formatted="false">The republic in crisis</string>
+    <string name="republic_scenario_standard_desc" formatted="false">Balance stability, support and control of insurgency.</string>
+    <string name="republic_scenario_standard_objective" formatted="false">Reach stability 70, support 55 and average insurgency 15 or lower.</string>
+    <string name="republic_scenario_debt_crisis" formatted="false">Republic in debt</string>
+    <string name="republic_scenario_debt_crisis_desc" formatted="false">Debt starts at 1800, treasury is reduced and creditors demand recovery.</string>
+    <string name="republic_scenario_debt_crisis_objective" formatted="false">Reach stability 65, treasury 400 and debt 600 or lower.</string>
+    <string name="republic_scenario_coalition_crisis" formatted="false">Divided coalition</string>
+    <string name="republic_scenario_coalition_crisis_desc" formatted="false">Authority and trust are weak; regional figures are less loyal and more ambitious.</string>
+    <string name="republic_scenario_coalition_crisis_objective" formatted="false">Reach stability 65, authority 60 and average figure loyalty 65.</string>
+    <string name="republic_scenario_border_crisis" formatted="false">Border crisis</string>
+    <string name="republic_scenario_border_crisis_desc" formatted="false">A hostile neighbour funds a known faction and disrupts a border route.</string>
+    <string name="republic_scenario_border_crisis_objective" formatted="false">Cut foreign sponsorship, reach stability 65 and average insurgency 20 or lower.</string>
+    <string name="republic_scenario_after_truce" formatted="false">After the truce</string>
+    <string name="republic_scenario_after_truce_desc" formatted="false">A 20-day ceasefire offers time to rebuild before violence returns.</string>
+    <string name="republic_scenario_after_truce_objective" formatted="false">Complete reconstruction, reach stability 70 and average insurgency 15 or lower.</string>
+    <string name="republic_story_strike" formatted="false">The miners\' strike</string>
+    <string name="republic_story_strike_0" formatted="false">Miners in %1$s demand safe working conditions. Production stops. Negotiate commitments, force reopening or fund immediate aid.</string>
+    <string name="republic_story_strike_1" formatted="false">%1$s: the crisis continues. Choose a response.</string>
+    <string name="republic_story_strike_1_negotiate" formatted="false">%1$s: Delivery commitments are coming due; workers expect visible support and repairs. Choose the next response.</string>
+    <string name="republic_story_strike_1_force" formatted="false">%1$s: Forced reopening radicalized workers and endangered supply routes. Choose the next response.</string>
+    <string name="republic_story_strike_1_aid" formatted="false">%1$s: Emergency assistance eased tensions but depleted public funds. Choose the next response.</string>
+    <string name="republic_story_strike_2" formatted="false">%1$s: the crisis continues. Choose a response.</string>
+    <string name="republic_story_strike_2_negotiate" formatted="false">%1$s: Delivery commitments are coming due; workers expect visible support and repairs. Choose the next response.</string>
+    <string name="republic_story_strike_2_force" formatted="false">%1$s: Forced reopening radicalized workers and endangered supply routes. Choose the next response.</string>
+    <string name="republic_story_strike_2_aid" formatted="false">%1$s: Emergency assistance eased tensions but depleted public funds. Choose the next response.</string>
+    <string name="republic_story_corruption" formatted="false">The army corruption scandal</string>
+    <string name="republic_story_corruption_0" formatted="false">Missing army supplies in %1$s expose an insider network. Bargain with its leaders, conduct arrests or fund civilian oversight.</string>
+    <string name="republic_story_corruption_1" formatted="false">%1$s: the crisis continues. Choose a response.</string>
+    <string name="republic_story_corruption_1_negotiate" formatted="false">%1$s: Protected insiders strengthen their ambitions while reform commitments come due. Choose the next response.</string>
+    <string name="republic_story_corruption_1_force" formatted="false">%1$s: Arrests exposed corruption but provoked a backlash among officials. Choose the next response.</string>
+    <string name="republic_story_corruption_1_aid" formatted="false">%1$s: Civilian watchdogs build competence and public support. Choose the next response.</string>
+    <string name="republic_story_corruption_2" formatted="false">%1$s: the crisis continues. Choose a response.</string>
+    <string name="republic_story_corruption_2_negotiate" formatted="false">%1$s: Protected insiders strengthen their ambitions while reform commitments come due. Choose the next response.</string>
+    <string name="republic_story_corruption_2_force" formatted="false">%1$s: Arrests exposed corruption but provoked a backlash among officials. Choose the next response.</string>
+    <string name="republic_story_corruption_2_aid" formatted="false">%1$s: Civilian watchdogs build competence and public support. Choose the next response.</string>
+    <string name="republic_story_border" formatted="false">The border provocation</string>
+    <string name="republic_story_border_0" formatted="false">A border incident in %1$s closes a route and raises foreign pressure. Open talks, retaliate or aid civilians.</string>
+    <string name="republic_story_border_1" formatted="false">%1$s: the crisis continues. Choose a response.</string>
+    <string name="republic_story_border_1_negotiate" formatted="false">%1$s: Fragile talks improved foreign relations; residents expect the promised peace. Choose the next response.</string>
+    <string name="republic_story_border_1_force" formatted="false">%1$s: Retaliation weakened insurgents, but foreign sanctions threaten recovery. Choose the next response.</string>
+    <string name="republic_story_border_1_aid" formatted="false">%1$s: Refugee aid helped civilians recover and attracted international cooperation. Choose the next response.</string>
+    <string name="republic_story_border_2" formatted="false">%1$s: the crisis continues. Choose a response.</string>
+    <string name="republic_story_border_2_negotiate" formatted="false">%1$s: Fragile talks improved foreign relations; residents expect the promised peace. Choose the next response.</string>
+    <string name="republic_story_border_2_force" formatted="false">%1$s: Retaliation weakened insurgents, but foreign sanctions threaten recovery. Choose the next response.</string>
+    <string name="republic_story_border_2_aid" formatted="false">%1$s: Refugee aid helped civilians recover and attracted international cooperation. Choose the next response.</string>
+    <string name="republic_legacy_rebuilt" formatted="false">A rebuilt republic</string>
+    <string name="republic_legacy_rebuilt_desc" formatted="false">Every region completed recovery and returned to civilian institutions.</string>
+    <string name="republic_legacy_iron_order" formatted="false">Iron order</string>
+    <string name="republic_legacy_iron_order_desc" formatted="false">Authority stayed strong, but unfulfilled commitments weakened faith in government.</string>
+    <string name="republic_legacy_fragile_peace" formatted="false">Fragile peace</string>
+    <string name="republic_legacy_fragile_peace_desc" formatted="false">Broken promises or heavy debt leave the republic exposed to its next crisis.</string>
+    <string name="republic_legacy_compromise" formatted="false">A state of compromises</string>
+    <string name="republic_legacy_compromise_desc" formatted="false">Regional autonomy ended a conflict, at the cost of central control and revenue.</string>
+    <string name="republic_legacy_consensus" formatted="false">Government by trust</string>
+    <string name="republic_legacy_consensus_desc" formatted="false">Keeping promises gave your decisions a lasting reputation.</string>
+    <string name="republic_legacy_survival" formatted="false">A struggle for survival</string>
+    <string name="republic_legacy_survival_desc" formatted="false">Your decisions shaped a republic seeking a lasting balance of control, trust and prosperity.</string>
+    <string name="republic_phase_economy" formatted="false">Economy and upkeep</string>
+    <string name="republic_phase_timeline" formatted="false">Earlier decisions</string>
+    <string name="republic_phase_events" formatted="false">Daily events</string>
+    <string name="republic_phase_map" formatted="false">Regional changes</string>
+    <string name="republic_phase_supply" formatted="false">Supply network</string>
+    <string name="republic_phase_diplomacy" formatted="false">Diplomacy</string>
+    <string name="republic_phase_factions" formatted="false">Faction operations</string>
+    <string name="republic_phase_insurgency" formatted="false">Insurgency</string>
+    <string name="republic_phase_stability" formatted="false">Regional stability</string>
+    <string name="republic_phase_advisor" formatted="false">Advisor\'s standing</string>
+    <string name="republic_phase_republic" formatted="false">Politics and commitments</string>
+    <string name="republic_phase_order" formatted="false">Player order</string>
+    <string name="republic_outcome_victory_military" formatted="false">Military victory</string>
+    <string name="republic_outcome_victory_political" formatted="false">Political victory</string>
+    <string name="republic_outcome_victory_economic" formatted="false">Economic victory</string>
+    <string name="republic_outcome_victory_diplomatic" formatted="false">Diplomatic victory</string>
+    <string name="republic_outcome_defeat_stability" formatted="false">The republic collapsed</string>
+    <string name="republic_outcome_defeat_authority" formatted="false">The advisor lost power</string>
+    <string name="republic_outcome_defeat_insurgency" formatted="false">Insurgents overran the republic</string>
+    <string name="republic_open_negotiation" formatted="false">Open settlement proposals</string>
+    <string name="log_defeat_objective" formatted="false">The quick campaign ended before its objective was achieved: %1$s</string>
+    <string name="ending_defeat_objective_title" formatted="false">Objective not achieved</string>
+    <string name="ending_defeat_objective_desc" formatted="false">The republic survived the deadline, but the scenario objective remains unfinished.
+%1$s</string>
+    <string name="republic_outcome_defeat_objective" formatted="false">Scenario objective not achieved</string>
+    <string name="republic_chronicle_final_outcome" formatted="false">Outcome: %1$s</string>
+</resources>

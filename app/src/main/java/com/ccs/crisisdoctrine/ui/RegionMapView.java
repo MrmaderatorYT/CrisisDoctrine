@@ -555,6 +555,7 @@ public class RegionMapView extends View {
         scaleDetector.onTouchEvent(event);
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 lastTouchX = event.getX();
                 lastTouchY = event.getY();
                 dragging = false;
@@ -579,6 +580,7 @@ public class RegionMapView extends View {
                 return true;
             }
             case MotionEvent.ACTION_UP: {
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
                 if (dragging || scaleDetector.isInProgress()) {
                     dragging = false;
                     return true;
@@ -600,6 +602,10 @@ public class RegionMapView extends View {
                 }
                 return true;
             }
+            case MotionEvent.ACTION_CANCEL:
+                dragging = false;
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                return true;
             default:
                 return super.onTouchEvent(event);
         }

@@ -12,6 +12,7 @@ import com.ccs.crisisdoctrine.engine.OrderRules;
 import com.ccs.crisisdoctrine.engine.WorldGenerator;
 import com.ccs.crisisdoctrine.model.AdvisorArchetype;
 import com.ccs.crisisdoctrine.model.BudgetPosture;
+import com.ccs.crisisdoctrine.model.CampaignScenario;
 import com.ccs.crisisdoctrine.model.CheatState;
 import com.ccs.crisisdoctrine.model.Difficulty;
 import com.ccs.crisisdoctrine.model.DilemmaTemplate;
@@ -58,6 +59,10 @@ public final class ChoiceFactory {
     // ------------------------------------------------------------------
 
     public static ChoicePanelState setupHome(boolean saveAvailable) {
+        return setupHome(saveAvailable, false);
+    }
+
+    public static ChoicePanelState setupHome(boolean saveAvailable, boolean archiveAvailable) {
         List<ChoiceOption> options = new ArrayList<>();
         if (saveAvailable) {
             options.add(ChoiceOption.of(
@@ -73,6 +78,12 @@ public final class ChoiceFactory {
                 .accent(saveAvailable ? ChoiceOption.Accent.NEUTRAL : ChoiceOption.Accent.PRIMARY)
                 .icon(R.drawable.px_sunrise)
                 .build());
+        if (archiveAvailable) {
+            options.add(ChoiceOption.of(ChoiceOption.Action.LOAD_LAST_CHRONICLE,
+                            TextRef.res(R.string.republic_last_chronicle))
+                    .subtitle(TextRef.res(R.string.republic_chronicle_desc))
+                    .icon(R.drawable.px_trophy).build());
+        }
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.OPEN_HOW_TO_PLAY,
                         TextRef.res(R.string.how_to_play_title))
@@ -176,10 +187,26 @@ public final class ChoiceFactory {
                     .icon(R.drawable.px_scroll)
                     .build());
         }
-        options.add(ChoiceOption.of(ChoiceOption.Action.BEGIN_NEW_CAMPAIGN,
+        options.add(ChoiceOption.of(ChoiceOption.Action.BACK_TO_SCENARIO,
                         TextRef.res(R.string.choice_back))
                 .build());
         return new ChoicePanelState(TextRef.res(R.string.setup_world_title), options);
+    }
+
+    public static ChoicePanelState setupScenario() {
+        List<ChoiceOption> options = new ArrayList<>();
+        for (CampaignScenario scenario : CampaignScenario.values()) {
+            options.add(ChoiceOption.of(ChoiceOption.Action.CHOOSE_SCENARIO,
+                            TextRef.nameKey(scenario.getNameKey()))
+                    .operand(scenario.name())
+                    .subtitle(TextRef.nameKey(scenario.getDescriptionKey()))
+                    .icon(R.drawable.px_scroll)
+                    .accent(scenario == CampaignScenario.STANDARD
+                            ? ChoiceOption.Accent.PRIMARY : ChoiceOption.Accent.NEUTRAL)
+                    .build());
+        }
+        options.add(back(ChoiceOption.Action.BEGIN_NEW_CAMPAIGN));
+        return new ChoicePanelState(TextRef.res(R.string.republic_setup_scenario), options);
     }
 
     // ------------------------------------------------------------------
@@ -199,6 +226,12 @@ public final class ChoiceFactory {
                         TextRef.res(R.string.choice_next_day))
                 .accent(ChoiceOption.Accent.PRIMARY)
                 .icon(R.drawable.px_sunrise)
+                .build());
+        options.add(ChoiceOption.of(ChoiceOption.Action.OPEN_REPUBLIC,
+                        TextRef.res(R.string.republic_hub_title))
+                .subtitle(TextRef.res(R.string.republic_hub_desc))
+                .icon(R.drawable.px_scroll)
+                .accent(ChoiceOption.Accent.POSITIVE)
                 .build());
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.OPEN_POSTURES,
@@ -644,12 +677,10 @@ public final class ChoiceFactory {
             }
             if (identified && faction.canNegotiate()) {
                 ChoiceOption.Builder negotiation = ChoiceOption.of(ChoiceOption.Action.NEGOTIATE_FACTION,
-                                TextRef.res(R.string.faction_negotiate_title))
-                        .operand(faction.getId()).subtitle(TextRef.res(R.string.faction_negotiate_desc))
-                        .icon(R.drawable.px_whiteflag).cost(35, ChoiceOption.CostKind.POLITICAL_CAPITAL)
+                                TextRef.res(R.string.republic_open_negotiation))
+                        .operand(faction.getId()).subtitle(TextRef.res(R.string.republic_negotiations_desc))
+                        .icon(R.drawable.px_whiteflag)
                         .accent(ChoiceOption.Accent.WARNING);
-                if (state.getPoliticalCapital() < 35) negotiation.disabled(
-                        TextRef.res(R.string.reason_doctrine_capital, 35));
                 options.add(negotiation.build());
             }
         }
@@ -815,6 +846,10 @@ public final class ChoiceFactory {
                 || state.getStatus() == GameStatus.VICTORY_ECONOMIC
                 || state.getStatus() == GameStatus.VICTORY_DIPLOMATIC;
         List<ChoiceOption> options = new ArrayList<>();
+        options.add(ChoiceOption.of(ChoiceOption.Action.SHOW_CHRONICLE,
+                        TextRef.res(R.string.republic_chronicle_title))
+                .subtitle(TextRef.res(R.string.republic_chronicle_desc))
+                .icon(R.drawable.px_trophy).build());
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.BEGIN_NEW_CAMPAIGN,
                         TextRef.res(R.string.choice_new_game))
@@ -828,19 +863,27 @@ public final class ChoiceFactory {
         return TakeoverState.of(
                         won ? TakeoverState.Mood.TRIUMPH : TakeoverState.Mood.DISASTER,
                         TextRef.res(won ? endingTitle(state.getStatus())
-                                : R.string.ending_defeat_title),
+                                : state.getStatus() == GameStatus.DEFEAT_OBJECTIVE
+                                        ? R.string.ending_defeat_objective_title
+                                        : R.string.ending_defeat_title),
                         options)
                 .kicker(TextRef.res(R.string.ending_kicker, String.valueOf(state.getDay())))
-                .body(TextRef.res(R.string.campaign_summary, state.getDay(),
-                        state.getNationalStabilityPercent(), (int) Math.round(state.getTreasury()),
-                        state.getDoctrines().getOwnedIds().size(), destroyed,
-                        state.getFactions().size()))
+                .body(state.getStatus() == GameStatus.DEFEAT_OBJECTIVE
+                        ? TextRef.res(R.string.ending_defeat_objective_desc,
+                                state.getRepublic().scenario.getObjectiveKey())
+                        : TextRef.res(R.string.campaign_summary, state.getDay(),
+                                state.getNationalStabilityPercent(), (int) Math.round(state.getTreasury()),
+                                state.getDoctrines().getOwnedIds().size(), destroyed,
+                                state.getFactions().size()))
                 .icon(won ? R.drawable.px_trophy : R.drawable.px_ruins)
                 .build();
     }
 
     public static ChoicePanelState gameOver() {
         List<ChoiceOption> options = new ArrayList<>();
+        options.add(ChoiceOption.of(ChoiceOption.Action.SHOW_CHRONICLE,
+                        TextRef.res(R.string.republic_chronicle_title))
+                .icon(R.drawable.px_trophy).build());
         options.add(ChoiceOption.of(
                         ChoiceOption.Action.BEGIN_NEW_CAMPAIGN,
                         TextRef.res(R.string.choice_new_game))
@@ -1063,6 +1106,8 @@ public final class ChoiceFactory {
                 return R.string.log_defeat_authority;
             case DEFEAT_INSURGENCY:
                 return R.string.log_defeat_insurgency;
+            case DEFEAT_OBJECTIVE:
+                return R.string.ending_defeat_objective_desc;
             case DEFEAT_STABILITY:
             default:
                 return R.string.log_defeat_stability;
